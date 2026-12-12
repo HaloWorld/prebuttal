@@ -5,7 +5,7 @@ The released author tool reads the versioned standards distributed in the packag
 | Directory | Purpose and replay entry |
 | --- | --- |
 | [benchmark_v1](benchmark_v1/reports/reviewer_criteria/formal/reproduce.md) | Signed historical tier benchmarks and prospective ICLR 2027 predictions. Verify with the original programs and relative paths in the packet. |
-| [calibration](calibration/) | Rebuild the six packaged reference profiles from the released aggregate inputs. [Recompute script](calibration/recompute.py) |
+| [calibration](calibration/) | Verify the [CCF development set](../datasets/README.md) and rebuild the six packaged reference profiles. [Recompute script](calibration/recompute.py) |
 | [fulltext_ruler](fulltext_ruler/README.md) | Full-text Stages 0–3B. Paired development experiments and time-bounded retrieval led to the frozen Stage 1B Arm B protocol. Its independent [Stage 3B test on 300 ICLR 2025 papers](fulltext_ruler/README.md#stage-3b-independent-confirmation) is archived as a negative result. |
 | [eda_report](eda_report/README.md) | Closed introduction study of score distributions, early reviewer agreement, repeatability and individual cases. |
 | [heldout_k4_confirmation](heldout_k4_confirmation/README.md) | Closed introduction confirmation on 200 historical submissions, with two independent four-read groups. |
@@ -48,6 +48,8 @@ From the repository root, the Python standard library is sufficient to check the
 ```sh
 python evaluation/calibration/recompute.py prebuttal/standards/v1/reference_profiles.json
 ```
+
+Both calibration scripts read [`datasets/ccf_dev/`](../datasets/ccf_dev/) by default. An external `--project DIR` passed to `study.py` still selects `DIR/data/benchmark/`. See the [path changes for existing scripts](../datasets/README.md#paths-for-existing-scripts) and the [historical replay instructions](reliability_audit/README.md#historical-replay-environment).
 
 `calibration/grades.json.gz` contains per-paper dimension scores, denominators, missing counts and aggregate provenance hashes. Maintainers with the original billing receipts and research checkout `c5cece92e2ddd1c73f823cb6eac4a5f9d8fbc7fc` can regenerate the export. The data custodian retains private answers and credentials. Only the explicit `submit-dev` action submits new paid requests.
 
