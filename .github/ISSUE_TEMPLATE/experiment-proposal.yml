@@ -21,7 +21,7 @@ body:
     attributes:
       label: Cohort and anti-leakage checklist
       options:
-        - label: I will use the development pool only and keep the permanent 600-paper vault sealed.
+        - label: I will use only fresh development data, exclude past confirmation cohorts and keep the next independent test set sealed.
           required: true
         - label: I will compare the same papers within edition and carrier, balance contribution types and report any companion cohort separately.
           required: true

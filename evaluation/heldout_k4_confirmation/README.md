@@ -1,6 +1,6 @@
 # Introduction-only confirmation study
 
-This closed study tested the frozen v1.2.0 introduction reader on 200 historical initial submissions. It compared two independent groups of four reads per paper. The 600-paper permanent full-text holdout is a separate, sealed cohort. The [published evidence](../../docs/evidence.md#independent-confirmation-on-200-manuscripts) gives the results.
+This closed study tested the frozen v1.2.0 introduction reader on 200 historical initial submissions. It compared two independent groups of four reads per paper. The [full-text confirmation](../fulltext_ruler/README.md#stage-3b-independent-confirmation) used a separate cohort. The [published evidence](../../docs/evidence.md#independent-confirmation-on-200-manuscripts) gives the introduction results.
 
 ## Offline replay
 

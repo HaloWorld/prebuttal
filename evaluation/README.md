@@ -6,7 +6,7 @@ The released author tool reads the versioned standards distributed in the packag
 | --- | --- |
 | [benchmark_v1](benchmark_v1/reports/reviewer_criteria/formal/reproduce.md) | Signed historical tier benchmarks and prospective ICLR 2027 predictions. Verify with the original programs and relative paths in the packet. |
 | [calibration](calibration/) | Rebuild the six packaged reference profiles from the released aggregate inputs. [Recompute script](calibration/recompute.py) |
-| [fulltext_ruler](fulltext_ruler/README.md) | Full-text Stages 0–2C. Development cohorts, time-bounded retrieval, paired experiments and the frozen Stage 1B Arm B scoring protocol. The 600-paper test set remains sealed. |
+| [fulltext_ruler](fulltext_ruler/README.md) | Full-text Stages 0–3B. Paired development experiments and time-bounded retrieval led to the frozen Stage 1B Arm B protocol. Its independent [Stage 3B test on 300 ICLR 2025 papers](fulltext_ruler/README.md#stage-3b-independent-confirmation) is archived as a negative result. |
 | [eda_report](eda_report/README.md) | Closed introduction study of score distributions, early reviewer agreement, repeatability and individual cases. |
 | [heldout_k4_confirmation](heldout_k4_confirmation/README.md) | Closed introduction confirmation on 200 historical submissions, with two independent four-read groups. |
 | [reliability_audit](reliability_audit/README.md) | Closed introduction study separating evidence-selection and grading variability. Includes historical replay setup. |

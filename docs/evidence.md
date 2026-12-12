@@ -10,7 +10,7 @@ In v1.2.0 at least three of four independent reads must be valid. The total is t
 
 ### Independent confirmation on 200 manuscripts
 
-Two separate groups of four reads, A and B, scored each of 200 anonymous initial conference submissions. Group A returned scores for 182 papers, group B for 177, and both groups for 176. This historical introduction confirmation cohort is separate from the 600-paper full-text vault.
+Two separate groups of four reads, A and B, scored each of 200 anonymous initial conference submissions. Group A returned scores for 182 papers, group B for 177, and both groups for 176. This historical introduction study used a separate cohort from the full-text confirmation below.
 
 | Measurement | Result |
 | --- | --- |
@@ -48,6 +48,18 @@ The historical product-reader reference comprises 254 accepted papers and 78 rej
 
 Body checks independently report risks and conditions to verify. The report records missing bodies, attachments or receipts and the reason. Locations refer to the extracted, anonymized and numbered text. Authors should check the interpretation, derivation and experimental conclusion against the paper.
 
-## Full-text development
+## Full-text development and independent confirmation
 
-Stage 1B Arm B scored 99/100 ICLR 2023 papers in one carrier format. Its seven-dimension mean had ρ_mean 0.335, ρ_one 0.212 and accept–reject AUC 0.676. On that cohort the human split-half and pairwise references were 0.222 and 0.143, and single-human AUC was 0.746. Agreement on the separate native-PDF companion was much lower (16/17 scored, ρ_mean −0.089). The permanent 600-paper test set remains sealed. [Full-text results, intervals, repeats and costs](../evaluation/fulltext_ruler/README.md)
+**Development.** Stage 1B Arm B scored 99/100 ICLR 2023 papers in one carrier format. Its seven-dimension mean had ρ_mean 0.335, ρ_one 0.212 and accept–reject AUC 0.676. On that cohort the human split-half and pairwise references were 0.222 and 0.143, and single-human AUC was 0.746. Agreement on the separate native-PDF companion was much lower (16/17 scored, ρ_mean −0.089). [Development comparisons](../evaluation/fulltext_ruler/README.md#main-cohort-comparison)
+
+**Independent test.** Stage 3A inspected 600 published papers sampled by CCF tier across 540 conference editions. There were no rejections or early human ratings, so scoring stopped before any model call. Stage 3A-v2 enrolled 300 independent ICLR 2025 submissions with pre-review arXiv v1 PDFs and at least two early ratings each. The primary comparison grouped 60 post-review withdrawals with 120 rejections against 120 accepts.
+
+Stage 3B tested the frozen Arm B mean against one introduction-only V1 read with reservations generated before scores. Arm B scored 281 papers and V1 scored 246. On the 243 papers both scored, **Δρ_mean was +0.230** (95% CI +0.087 to +0.373) and **ΔAUC was +0.138** (+0.052 to +0.223). Both intervals exclude zero. This comparison concerns the single-read control. The released product averages multiple reads.
+
+| Primary cohort | Arm B | Promotion requirement | Same-cohort human reference |
+| --- | ---: | ---: | --- |
+| Agreement with the human mean, ρ_mean | 0.405 | Paired improvement tested in gate 1 | 0.516 split-half |
+| Agreement with one reviewer, ρ_one | 0.328 | ≥0.378 | 0.444 between reviewers |
+| Accept vs reject or withdrawal, AUC | 0.673 | ≥0.720 | 0.837 for one reviewer |
+
+**Stage 3B failed one of five gates.** The paired improvement, repeatability, quotation and cost requirements were met. Both measures in the human-reference gate fell short. Excluding withdrawals gave the same verdict on 240 papers (ρ_one 0.280, AUC 0.643). The study is archived as a negative result. The 300 papers are retired from tuning and future confirmation. [Gates, missing-score bounds, paired intervals and costs](../evaluation/fulltext_ruler/README.md#stage-3b-independent-confirmation)
