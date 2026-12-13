@@ -146,6 +146,97 @@ The counts only apply to the finite paths in our sample.
     )
 
 
+def test_citation_order_locators_and_manuscript_scope(tmp_path):
+    tex = r"""\documentclass{article}
+\newcommand{\unused}{\cite{MacroKey}}\cite{PreambleKey}
+\begin{document}
+\section{Introduction}
+\nocite{*}\iffalse\cite{DraftKey}\fi% \cite{CommentKey}
+Lee et al.~\cite{PrivateKey} compare paths~\citep*[see][section~2]{ other, PrivateKey }.
+\textcite{privatekey} confirms the result.
+\input{results}
+\section{Discussion}The proof follows~\cite[Lemma~1]{other}.
+\end{document}"""
+    write(
+        tmp_path / "results.tex",
+        r"\section{Results}We reproduce \citet*{PrivateKey,other}.",
+    )
+    path = write(tmp_path / "main.tex", tex)
+    source = prepare(load_input(path, "full", tmp_path, True), "full")
+    assert list(source.intro.values()) == [
+        "Lee et al.[R1] compare paths [R2,R1, section 2].",
+        "[R3] confirms the result.",
+    ]
+    assert list(source.body.values()) == [
+        "We reproduce [R1,R2].",
+        "The proof follows [R2, Lemma 1].",
+    ]
+    write(path, r"\section{Introduction}We follow~\cite{other}.")
+    second = load_input(path, "intro", tmp_path, True)
+    assert second["introduction"] == "We follow [R1]."
+
+
+def test_private_citations_and_untrusted_notes_do_not_escape(tmp_path):
+    tex = r"""\author{Private Author}\begin{document}
+\section{Introduction}
+We follow~\citep*[person@example.org][section~2 https://example.org/secret]{SecretKey}.
+\begin{acks}We thank Private Helper~\cite{HiddenKey}.\end{acks}
+We compare \cite{\input{never-read}} and \cite[person@example.org]{SecondKey}.
+Mixed sources~\cite{SecondKey,\choose{a,HiddenKey,b},SecretKey}.
+\section{Results}Both counters agree with \parencite[see][Lemma~1]{SecretKey}.
+\section{Acknowledgments}Private funding~\cite{HiddenGrant}.
+\subsection{Support}A private note~\cite{HiddenSupport}.
+\section{Discussion}Our evidence extends~\cite{LastKey}.
+\end{document}"""
+    paper = load_input(write(tmp_path / "main.tex", tex), "full", tmp_path, True)
+    author = prepare(paper, "full", "author")
+    assert list(author.intro.values()) == [
+        "We follow [R1].",
+        "We compare [citation] and [R2].",
+        "Mixed sources [R2,citation,R1].",
+    ]
+    assert list(author.body.values()) == [
+        "Both counters agree with [R1, Lemma 1].",
+        "Our evidence extends [R3].",
+    ]
+    assert (
+        author.intro_check["anonymity"] == author.body_check["anonymity"] == "screened"
+    )
+    strict = prepare(paper, "full", "strict")
+    assert (
+        strict.intro_check["anonymity"] == strict.body_check["anonymity"] == "blocked"
+    )
+
+
+def test_citation_arguments_in_headings_stay_private(tmp_path):
+    tex = r"""\section{Introduction}We compare two methods for counting endpoints.
+\subsection{Methods~\textcite*[private@example.org][note]{SecretHeadingKey}}
+Both methods use the same observations.
+\section{Results~\parencite[https://example.org/secret]{SecretResultKey}}
+The two counts agree.
+\section{Discussion}The claim applies to finite paths."""
+    paper = load_input(write(tmp_path / "main.tex", tex), "full", tmp_path, True)
+    text = json.dumps(paper)
+    assert "Methods" in text and "Results" in text
+    assert "Secret" not in text and "example.org" not in text
+
+
+def test_only_citation_ties_change(tmp_path):
+    text = r"Keep a~tie and $x~y$ with \~{n} and 95\%."
+    path = write(tmp_path / "main.tex", r"\section{Introduction}" + text)
+    expected = "Keep a~tie and $x~y$ with ñ and 95%."
+    assert load_input(path, "intro", tmp_path, True)["introduction"] == expected
+    write(
+        path,
+        r"\section{Introduction}"
+        + text
+        + r" Next~\cite{NeverShown}, then~\nocite{*}done~\label{a}\cite{NeverShown}.",
+    )
+    assert load_input(path, "intro", tmp_path, True)["introduction"] == (
+        expected + " Next [R1], then~done~[R1]."
+    )
+
+
 def test_body_only_identity_leaves_anonymous_introduction_usable(tmp_path):
     tex = r"""\author{Anonymous Authors}\begin{document}\section{Introduction}
 We compare two independent counters in several finite graphs.
@@ -156,6 +247,54 @@ We compare two independent counters in several finite graphs.
     strict = prepare(paper, "full", "strict")
     assert strict.intro_check["anonymity"] == "screened"
     assert strict.body_check["anonymity"] == "blocked"
+
+
+def test_math_letter_arguments_in_included_text_with_citation(tmp_path):
+    path = write(tmp_path / "main.tex", r"\section{Introduction}\input{case}")
+    write(
+        tmp_path / "case.tex",
+        r"We use $\mathbb E+\mathcal F+\bar pL+\overline X_{e,n}$ from~\cite{Ref}.",
+    )
+    paper = load_input(path, "intro", tmp_path, True)
+    assert paper["introduction"] == (
+        r"We use $\mathbb{E}+\mathcal{F}+\bar{p}L+\overline{X}_{e,n}$ from [R1]."
+    )
+
+
+def test_nested_and_multiple_arguments_in_display_math(tmp_path):
+    path = write(
+        tmp_path / "main.tex",
+        r"\section{Introduction}We obtain "
+        r"\[\sqrt a+\widetilde h+\sqrt{\mathbf P+\bar x}+\hat y+\frac a2.\]",
+    )
+    assert load_input(path, "intro", tmp_path, True)["introduction"] == (
+        r"We obtain \[\sqrt{a}+\widetilde{h}+\sqrt{\mathbf{P}+\bar{x}}+\hat{y}+\frac{a}2.\]"
+    )
+
+
+def test_math_boundaries_leave_other_tokens_and_prose_alone(tmp_path):
+    path = write(
+        tmp_path / "main.tex",
+        r"\section{Introduction}Plain \mathbb E and "
+        r"$\mathbb{E}+\mathbbE+\sqrt[3]a+\frac12+\hat\theta+\mathbf 1+\bar α$.% $\bar x$",
+    )
+    assert load_input(path, "intro", tmp_path, True)["introduction"] == (
+        r"Plain \mathbbE and $\mathbb{E}+\mathbbE+\sqrt[3]a+\frac12+\hat\theta+\mathbf1+\barα$."
+    )
+
+
+def test_math_and_citation_keep_the_42_word_boundary(tmp_path):
+    prefix = "word " * 38
+    path = write(
+        tmp_path / "main.tex",
+        r"\section{Introduction}" + prefix + r"$\mathbb E$ follows~\cite{Ref} called later today.",
+    )
+    source = prepare(load_input(path, "intro", tmp_path, True), "intro")
+    assert source.intro == source.original_excerpts == {
+        "I0001": prefix + r"$\mathbb{E}$ follows [R1] called",
+        "I0002": "later today.",
+    }
+    assert not source.joined_tails
 
 
 def test_theorem_environments_and_math_source(tmp_path):
