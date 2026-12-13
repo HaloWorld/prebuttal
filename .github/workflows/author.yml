@@ -1,0 +1,49 @@
+name: Author experience
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  author:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      OPENAI_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build tools
+        run: python -m pip install uv
+      - name: Test the checkout and reproduce public reports
+        env:
+          PREBUTTAL_CACHE: ${{ runner.temp }}/prebuttal-cache
+        run: |
+          uv sync --locked --python 3.12
+          .venv/bin/python -m pytest -q --tb=short
+          .venv/bin/python -m examples.prebuttal.reproduce "$RUNNER_TEMP/examples"
+      - name: Build the source distribution and install its wheel
+        run: |
+          uv build --out-dir "$RUNNER_TEMP/dist"
+          uv venv --python 3.12 "$RUNNER_TEMP/wheel"
+          uv pip install --python "$RUNNER_TEMP/wheel/bin/python" "$RUNNER_TEMP"/dist/*.whl
+      - name: Exercise the installed CLI in a terminal
+        run: |
+          mkdir "$RUNNER_TEMP/author"
+          cd "$RUNNER_TEMP/author"
+          "$RUNNER_TEMP/wheel/bin/python" "$GITHUB_WORKSPACE/tests/installed_cli.py"
+      - name: Open the generated reports at desktop and phone widths
+        run: |
+          uv venv --python 3.12 "$RUNNER_TEMP/browser"
+          uv pip install --python "$RUNNER_TEMP/browser/bin/python" playwright==1.61.0
+          "$RUNNER_TEMP/browser/bin/python" -m playwright install --with-deps chromium
+          cd "$RUNNER_TEMP/author"
+          "$RUNNER_TEMP/browser/bin/python" "$GITHUB_WORKSPACE/tests/report_browser.py"

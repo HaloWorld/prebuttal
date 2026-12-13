@@ -28,6 +28,8 @@ python -m pip install .
 prebuttal --version
 ```
 
+This checkout prints `prebuttal 1.3.0.dev0`. The report format remains at schema v1.2.0. If the command still shows 1.2.0, check the active environment and run `python -m prebuttal --version` from outside the repository with the Python interpreter used for installation.
+
 ```sh
 prebuttal paper.pdf
 prebuttal paper.pdf -o my-review
@@ -42,16 +44,16 @@ prebuttal 'https://openreview.net/forum?id=Bkg6RiCqY7' --out openreview-review
 | --- | --- | --- |
 | `manuscript` | Required | Path, URL, identifier or text of one introduction. |
 | `--intro-only` | Off | Score the introduction and skip the body check. The CLI otherwise runs both. |
-| `-q`, `--quiet` | Off | Hide progress. The report path, reasons for missing results and errors are still printed. |
-| `-o OUT`, `--out OUT` | `prebuttal-report` | Write the three report files to this directory. |
+| `-q`, `--quiet` | Off | Hide progress and routine cost messages. Errors, unconfirmed costs, missing results and the report path remain visible. |
+| `-o OUT`, `--out OUT` | `prebuttal-report` | Write the current report here. Keep earlier versions together under `OUT/history/`. |
 | `--version` | | Print the installed version and exit. |
 | `-h`, `--help` | | Print help and exit. |
 
 An interactive terminal updates a cyan spinner and elapsed time in place for each active step. Finished steps show their duration and a green ✓ for completion, yellow ! for missing or interrupted work, or red × for failure. Set `NO_COLOR=1` to disable colors. Redirecting standard error gives one line per step. Standard output contains the HTML report path.
 
-Downloads and reader receipts go to the user's system cache. Set `PREBUTTAL_CACHE` to choose another directory. The older `PUBLICATION_REVIEW_CACHE` name is also supported. Only missing reads with matching instructions are requested. Four matching cached receipts reproduce the mean and quotations offline.
+Downloads and reader receipts go to the user's system cache. Set `PREBUTTAL_CACHE` to choose another directory. The older `PUBLICATION_REVIEW_CACHE` name is also supported. The CLI announces missing reads before contacting the model and summarizes new requests, cached responses and estimated new cost. A complete replay costs $0.00. A connection failure can leave charges unconfirmed. Check provider usage before retrying. For a strictly offline run use `review(..., offline=True)` in Python.
 
-**Upgrading from Chinese reviews.** The first English review of an existing manuscript makes new billable requests and may produce a different score. The old cache remains intact. Use a different output directory to keep the earlier reports. Rendering an existing JSON report preserves its original feedback.
+**Upgrading from Chinese reviews.** The first English review of an existing manuscript makes new billable requests and may produce a different score. The old cache remains intact. Rendering an existing JSON report preserves its original feedback.
 
 ### Reports and exit codes
 
@@ -60,6 +62,10 @@ Downloads and reader receipts go to the user's system cache. Set `PREBUTTAL_CACH
 | `report.html` | Open locally to inspect quotes, switch reference groups and expand the rubric. |
 | `report.md` | Review the text in an editor or share revision notes with coauthors. |
 | `report.json` | Read scores, risks, quote locations and billing evidence from a script. |
+
+**Reviewing a revision.** The CLI checks the output directory before requesting any reads. If the new files differ, it copies the previous set into a timestamped subdirectory of `history/` before replacing them, even for an incomplete result. The terminal prints the backup location. History contains manuscript excerpts and has no automatic expiry. Share only the intended files. The Python `save()` function writes directly to the directory you supply.
+
+**What to check first.** The overview links to at most three checks. High-risk body findings come first, followed by introduction dimensions below level 2 on every valid read, then minor body issues. Within each group, checks follow the rubric or checklist order. An older single-read report labels that limitation. Scores that cross level 2 between reads carry a warning on the dimension card. Reference group means provide context only. The list can be empty. Check the cited passage and its context before accepting a suggestion.
 
 The six required top-level fields are `schema_version`, `mode`, `source_id`, `intro`, `body` and `quality`. They identify the contract version, reading mode and numbered introduction, then store the four introduction dimensions and total, body findings, and the input, citation and billing audits. A missing `intro.total` is `null`. Body status is `ready`, `withheld` or `not_requested`. Reports from v1.1.0 also carry `generated_at`, and a text citation can carry up to 400 characters of context. Older reports can still be opened and rendered. [Example JSON](examples/prebuttal/6a0e7009/report.json) · [Report schema](prebuttal/standards/v1/report.schema.json)
 
@@ -73,7 +79,7 @@ If a body quotation joins a wrapped line with a space, Prebuttal can restore the
 
 For any remaining failure, the terminal and report show the quote, block identifier and reason, including an absent match, multiple matches in the block or identical context across blocks. If the block contains an alternative passage, rerunning the same full-review command can reuse the review and request at most one additional citation reselection. A missing block, an abstention on reselection or a failed recheck leaves the body result withheld.
 
-Exit code `0` means all requested modules completed, `1` means a report was saved with a missing module, and `2` means input, download or output failed. The terminal and report identify the reason.
+Exit code `0` means all requested modules completed, `1` means a report was saved with a missing module, and `2` means input, download or output failed. An interrupted review returns `130`. The terminal and report identify the reason for missing results.
 
 | English translation of an earlier single read | Introduction score | Files (download HTML to open locally) |
 | --- | ---: | --- |
@@ -131,6 +137,7 @@ report = review(
 | Entry | Contents |
 | --- | --- |
 | [Author tool](prebuttal/) | Installable CLI and Python package. [Frozen V1 rubric, reference data and contract manifest](prebuttal/standards/v1/manifest.json) |
+| [Author walkthrough](docs/author-acceptance.md) | Reproduce the installed CLI and browser checks with synthetic manuscripts and no API key. |
 | [CCF development set](datasets/README.md) | A standalone manifest and 120 introduction texts used to calibrate four reference groups. |
 | [Evaluation index](evaluation/README.md) | Benchmark V1, reference calibration, the sealed first 512 ICLR 2027 predictions, the closed introduction studies and full-text development. |
 | [Pre-V1 research archive](https://github.com/HaloWorld/prebuttal/tree/b81ac28c4f40f3ee981146215a6865e8e6483604) | The `archive/pre-v1-research` tag preserves the repository and commit history before the product split. |

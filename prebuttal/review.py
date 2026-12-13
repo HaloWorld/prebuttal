@@ -22,7 +22,7 @@ from .model import (
 )
 from .progress import Progress
 from .reader import Reader, Unavailable, billing
-from .source import blocked, prepare
+from .source import blocked, input_issue, prepare
 from .storage import cache_dir
 
 
@@ -272,7 +272,7 @@ def read_body(source, reader, evidence, progress):
 
 def run_source(source, mode, reader, progress):
     evidence, body_evidence = Evidence(), Evidence()
-    body_reader = Reader(reader.cache, reader.transport, reader.offline)
+    body_reader = Reader(reader.cache, reader.transport, reader.offline, before_submit=reader.before_submit)
     body_progress = progress.branch()
     body_notes = list(source.body_check["notes"])
     intro_ok = not blocked(source.intro_check)
@@ -282,6 +282,8 @@ def run_source(source, mode, reader, progress):
 
     # The executor starts a thread only for a full synchronous review. Claims
     # must pass their citation check before the dependent body request is sent.
+    if mode == "full" and intro_ok and not body_ok:
+        body_progress.note("Body input incomplete. Only the introduction will be scored.")
     with ThreadPoolExecutor(max_workers=1, thread_name_prefix="review-intro") as worker:
         if intro_ok:
             progress.start(f"Scoring the introduction ({INTRO_RUNS} independent reads)")
@@ -292,7 +294,8 @@ def run_source(source, mode, reader, progress):
             else:
                 intro = assess_intro(source, reader, evidence, progress)
         else:
-            intro = no_intro("The introduction failed the input checks.", source.paper_type)
+            intro = no_intro("Check the introduction. " + input_issue(source.intro_check), source.paper_type)
+            progress.finish("withheld")
         if body_ok:
             try:
                 targets, answer = read_body(
@@ -309,8 +312,10 @@ def run_source(source, mode, reader, progress):
     receipts = reader.receipts + body_reader.receipts
     if mode == "intro":
         body = no_body("not_requested", "Introduction-only review.")
+    elif not intro_ok:
+        body = no_body("withheld", "Resolve the introduction input issue before checking the body.")
     elif not body_ok:
-        body = no_body("withheld", "The introduction or body failed the input checks.")
+        body = no_body("withheld", "Check the body. " + input_issue(source.body_check))
     elif answer is not None:
         citation_note = ""
         try:
@@ -380,8 +385,8 @@ def review(
     if mode not in ("intro", "full") or anonymity not in ("author", "strict"):
         raise ValueError("Choose a valid review mode and anonymity setting.")
     directory = cache_dir(cache)
-    reader = Reader(directory, transport, offline)
     notify = progress if isinstance(progress, Progress) else Progress(progress)
+    reader = Reader(directory, transport, offline, before_submit=notify.before_submit)
     notify.start("Reading manuscript")
     paper = load_input(manuscript, mode, directory, offline)
     notify.start("Checking and numbering passages")

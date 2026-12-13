@@ -341,6 +341,10 @@ def foreign_intro_heading(line):
     return main_heading(title) and len(title.rstrip(":：.").split()) == 1
 
 
+SCREEN_NOTE = "Screening covers the supplied text, explicit identity markers and known identities."
+BODY_NOTE = "The review covers readable body text, tables and included appendices. Check figures, external supplements and proof correctness separately."
+
+
 def check(raw, identities, urls, limitations):
     identity = reasons(raw, identities, urls)
     return {
@@ -348,7 +352,7 @@ def check(raw, identities, urls, limitations):
         "completeness": "blocked" if limitations else "screened",
         "notes": identity
         + limitations
-        + ["Screening covers the supplied text, explicit identity markers and known identities."],
+        + [SCREEN_NOTE],
     }
 
 
@@ -358,6 +362,10 @@ def off():
 
 def blocked(checks):
     return "blocked" in (checks["anonymity"], checks["completeness"])
+
+
+def input_issue(checks):
+    return " ".join(note for note in checks["notes"] if note not in (SCREEN_NOTE, AUTHOR_NOTE, BODY_NOTE))
 
 
 @dataclass
@@ -492,9 +500,7 @@ def prepare(paper, mode, anonymity="author"):
         bc = check(front_for_check + "\n" + joined, identities, urls, lim)
         if anonymity == "author":
             bc["notes"].append(AUTHOR_NOTE)
-        bc["notes"].append(
-            "The review covers readable body text, tables and included appendices. Check figures, external supplements and proof correctness separately."
-        )
+        bc["notes"].append(BODY_NOTE)
     # A body revision changes its reader request fingerprint, while the same
     # anonymous introduction remains joinable across the two product modes.
     return Source(

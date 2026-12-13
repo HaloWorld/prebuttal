@@ -174,30 +174,49 @@ class Priority(NamedTuple):
     basis: str
 
 
-def top_three(intro, body, accepted):
-    margins = intro_margins(intro, accepted)
-    intro_rows = [
-        Priority(
-            f"intro-{dim}",
-            f"{NUMBERS[list(INTRO).index(dim)]} {SHORT_INTRO[dim]} {score_text(intro['items'][dim]['score'])}/4",
-            delta_text(margins[dim]),
-        )
-        for dim in sorted(margins, key=margins.get)
-    ]
+def below_level_two(item):
+    scores = item.get("run_scores", [item["score"]])
+    return max(n for n in scores if n is not None) < 2
+
+
+def top_three(intro, body):
+    """Order checks by risk and consistent rubric gaps, never by reference group."""
+    intro_rows = []
+    if intro["status"] == "ready":
+        for dim in INTRO:
+            item = intro["items"][dim]
+            if below_level_two(item):
+                basis = "All valid reads below level 2" if "run_scores" in item else "Single read below level 2"
+                intro_rows.append(Priority(
+                    f"intro-{dim}", item["reservation"], f"{SHORT_INTRO[dim]} · {basis}",
+                ))
     high, minor = [], []
     for axis, anchor, finding in risk_list(body):
         level = finding["level"]
         if level in ("high", "minor"):
-            row = Priority(anchor, finding_text(axis, finding)[0], f"{SHORT_LEVEL[level]} · {AXES[axis]}")
+            title = finding_text(axis, finding)[0]
+            if title == AXES[axis]:
+                title = finding["question"]
+            row = Priority(anchor, title, f"{SHORT_LEVEL[level]} · {AXES[axis]}")
             (high if level == "high" else minor).append(row)
-    if high:
-        return (high + intro_rows)[:3]
-    alternating = []
-    for i in range(3):
-        for rows in (intro_rows, minor):
-            if i < len(rows):
-                alternating.append(rows[i])
-    return alternating[:3]
+    return (high + intro_rows + minor)[:3]
+
+
+def check_guidance(intro, priorities):
+    if intro["status"] != "ready" and not priorities:
+        return "Resolve the missing results before deciding what to revise."
+    if not priorities:
+        return "No specific revision flagged. Check the source passages before acting on the suggestions."
+    return "Check each suggestion against the cited passage. A verbatim quote can still leave the interpretation open."
+
+
+def body_link(body, counts, priorities):
+    if body["status"] == "withheld":
+        return "See why the body review is incomplete"
+    total = counts["high"] + counts["minor"]
+    if total > sum(row.anchor.startswith("risk-") for row in priorities):
+        return f"See all body issues ({total})"
+    return ""
 
 
 def body_summary(body, counts):
@@ -404,7 +423,7 @@ def overview(report, profiles, accepted, records, priorities):
     out.append('</div><div class="hero-summary">')
     if intro["status"] == "ready":
         out.append(f'<h2>Central claim</h2><blockquote class="claim">{esc(intro["claim"])}</blockquote>')
-    out.append(f'<section id="priorities"><h2>Top revision priorities</h2><p class="conclusion">{body_summary(body, counts)}</p>')
+    out.append(f'<section id="priorities"><h2>What to check first</h2><p class="conclusion">{body_summary(body, counts)}</p>')
     if counts:
         out.append('<div class="counts" aria-label="Body findings by severity">' + "".join(
             f'<span class="count {k}">{SHORT_LEVEL[k]} ({counts[k]})</span>'
@@ -415,8 +434,9 @@ def overview(report, profiles, accepted, records, priorities):
         for anchor, title, basis in priorities:
             out.append(f'<li><a href="#{anchor}" title="{esc(title)}">{esc(title)}</a><span>{esc(basis)}</span></li>')
         out.append("</ol>")
-    else:
-        out.append('<p class="no-data">No revision priorities are available.</p>')
+    if label := body_link(body, counts, priorities):
+        out.append(f'<a href="#body-heading">{label}</a>')
+    out.append(f'<p class="standing-note">{check_guidance(intro, priorities)}</p>')
     out.append("</section></div></div>")
     if intro["status"] == "ready":
         out.append(switches(profiles))
@@ -438,15 +458,14 @@ def intro_section(intro, profiles, accepted):
         return "".join(out) + '<p class="no-data">No verified introduction scores are available.</p></section>'
     cells = rubric_cells()
     margins = intro_margins(intro, accepted)
-    weakest = min(margins, key=margins.get)
     out.append('<div class="intro-grid">')
     for i, (dim, name) in enumerate(INTRO.items()):
         item = intro["items"][dim]
         score = item["score"]
-        weak = dim == weakest
-        tag = '<span class="weak-label">Weakest area</span>' if weak else ""
+        weak = below_level_two(item)
+        tag = '<span class="weak-label">Below level 2</span>' if weak else ""
         out.extend([
-            f'<article class="panel{" weakest" if weak else ""}" id="intro-{dim}" tabindex="-1"><div class="item-head"><h3>{NUMBERS[i]} {name}</h3>{tag}</div>',
+            f'<article class="panel{" flagged" if weak else ""}" id="intro-{dim}" tabindex="-1"><div class="item-head"><h3>{NUMBERS[i]} {name}</h3>{tag}</div>',
             f'<div class="score-row"><div><span class="grade">{score_text(score)} <small>/ 4</small></span>{score_units(score)}</div>',
             dot_plot(intro["items"], profiles, dimension=dim),
             f'</div><p class="delta">{delta_text(margins[dim])}</p>',
@@ -513,6 +532,8 @@ def fee_text(amount):
     if amount is None:
         return "Cost unconfirmed"
     value = Decimal(amount)
+    if value == 0:
+        return "$0.00"
     return "<$0.01" if value < Decimal(".01") else f"${value.quantize(Decimal('.01'), rounding=ROUND_HALF_UP)}"
 
 
@@ -953,14 +974,13 @@ def md_intro(intro, accepted):
     if intro["status"] != "ready":
         return [*out, "Introduction score unavailable. " + formatted_reason(intro["reason"], md=True)]
     margins = intro_margins(intro, accepted)
-    weakest = min(margins, key=margins.get)
     cells = rubric_cells()
     for i, (dim, name) in enumerate(INTRO.items()):
         item = intro["items"][dim]
         score = item["score"]
         out.extend([
             f'<a id="intro-{dim}"></a>', f"### {NUMBERS[i]} {name} {score_text(score)} / 4",
-            ("**Weakest area** · " if dim == weakest else "") + delta_text(margins[dim]),
+            ("**Below level 2** · " if below_level_two(item) else "") + delta_text(margins[dim]),
             "**Main concern** " + md_safe(item["reservation"]), "**Suggested revision** " + md_safe(item["revision"]),
         ])
         if note := boundary_note(item):
@@ -983,7 +1003,7 @@ def md_intro(intro, accepted):
 def md_body(body, records):
     if body["status"] == "not_requested":
         return []
-    out = ["## Body review checklist"]
+    out = ['<a id="body-heading"></a>', "## Body review checklist"]
     if body["status"] != "ready":
         return [*out, formatted_reason(body["reason"], md=True)]
     targets = body["targets"]
@@ -1026,14 +1046,18 @@ def markdown(r):
             f'**Introduction score {score_text(intro["total"])} / 16**', standing_text(intro, accepted), STANDING_NOTE,
             "## Central claim", "> " + md_safe(intro["claim"]),
         ])
-    out.extend(["## Top revision priorities", body_summary(body, counts)])
+    out.extend(["## What to check first", body_summary(body, counts)])
     if counts:
         out.append(" · ".join(f"{SHORT_LEVEL[k]} ({counts[k]})" for k in URGENCY if counts[k]))
-    priorities = top_three(intro, body, accepted)
-    out.append("\n".join(
-        f"{i}. [{md_safe(row.title)}](#{row.anchor}) {row.basis}"
-        for i, row in enumerate(priorities, 1)
-    ) or "No revision priorities are available.")
+    priorities = top_three(intro, body)
+    if priorities:
+        out.append("\n".join(
+            f"{i}. [{md_safe(row.title)}](#{row.anchor}) {row.basis}"
+            for i, row in enumerate(priorities, 1)
+        ))
+    if label := body_link(body, counts, priorities):
+        out.append(f"[{label}](#body-heading)")
+    out.append(check_guidance(intro, priorities))
     if intro["status"] == "ready":
         out.extend([
             "<details><summary>Introduction scores and reference means</summary>",
@@ -1054,7 +1078,7 @@ def html_report(r):
     accepted = next(p for p in profiles if p["id"] == "accepted")
     records = risk_list(r["body"])
     nav = [("overview", "Overview"), ("priorities", "Priorities"), ("intro-heading", "Introduction")]
-    if r["body"]["status"] == "ready":
+    if r["body"]["status"] != "not_requested":
         nav.append(("body-heading", "Body"))
     nav.append(("audit", "Audit"))
     return "".join([
@@ -1067,7 +1091,7 @@ def html_report(r):
         '<nav class="section-nav" aria-label="Report sections"><div class="nav-links">',
         "".join(f'<a href="#{anchor}">{label}</a>' for anchor, label in nav),
         '</div><button type="button" data-expand aria-expanded="false">Expand evidence</button></nav>',
-        overview(r, profiles, accepted, records, top_three(r["intro"], r["body"], accepted)),
+        overview(r, profiles, accepted, records, top_three(r["intro"], r["body"])),
         intro_section(r["intro"], profiles, accepted), body_section(r["body"], records),
         '<details class="audit" id="audit"><summary>Technical audit and receipts</summary>', audit(r), "</details></main>",
         standards(profiles, accepted), '<script type="text/javascript">',

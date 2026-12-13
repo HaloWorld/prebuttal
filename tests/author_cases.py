@@ -1,0 +1,143 @@
+"""Synthetic input and deterministic provider replies for source and wheel tests."""
+
+import io
+import json
+from copy import deepcopy
+
+from jsonschema import Draft202012Validator
+from pypdf import PdfWriter
+from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
+
+from prebuttal.model import AXES, INTRO
+
+INTRO_TEXT = "We present a listening test for speech quality under unseen recording conditions. Matched judgments are compared with the strongest existing speech metric."
+PAPER = {
+    "introduction": INTRO_TEXT,
+    "body": [
+        {
+            "section": "Methods",
+            "text": "A matched budget controls the total number of evaluations for each comparator.",
+        },
+        {
+            "section": "Results",
+            "text": "The broad transfer claim was tested on a single recording environment.",
+        },
+        {
+            "section": "Discussion",
+            "text": "Seed variation is described in a separate supplementary document.",
+        },
+    ],
+}
+
+
+def answers():
+    one = {
+        "excerpt_ids": [1],
+        "reason_zh": "The introduction specifies the subject and measurement.",
+        "half_step_zh": "",
+        "level": 2,
+    }
+    v1 = {
+        "main_claim_zh": "Listeners can verify the results independently.",
+        "listed_order_tiebreak": False,
+        "recognized": False,
+        "unusable": False,
+        "exclusion_reason_zh": "",
+        "reservations_zh": {k: "The measurement scope remains unclear." for k in INTRO},
+        "judgments": {k: deepcopy(one) for k in INTRO},
+        "support_roles": {"scope": [1], "results": [1]},
+        "paper_type": "resource",
+        "revisions": {k: "State the recording conditions and the baseline metric." for k in INTRO},
+    }
+    claims = {
+        "status": "ready",
+        "claims": [
+            {
+                "claim": "The comparison spans recording environments.",
+                "block": "I0001",
+                "quote": "listening test for speech quality",
+            }
+        ],
+    }
+    seq = [
+        ("high", "B0002", "tested on a single recording environment"),
+        ("minor", "B0001", "A matched budget"),
+        ("clear", "B0001", "for each comparator"),
+        ("external", "B0003", "in a separate supplementary document"),
+    ]
+    body = {
+        "status": "ready",
+        "items": {
+            a: [
+                {
+                    "level": v,
+                    "question": "Which conditions does the claim cover?",
+                    "action": "Check the conditions defined in the manuscript.",
+                    "references": [{"block": b, "quote": q}],
+                }
+            ]
+            for a, (v, b, q) in zip(AXES, seq)
+        },
+    }
+    return {"v1": v1, "claims": claims, "risks": body}
+
+
+def fake_transport(replies, requests):
+    def record(req):
+        wire = req["body"]
+        stage = wire["text"]["format"]["name"].removeprefix("publication_")
+        requests.append((stage, json.loads(wire["input"][1]["content"])))
+        assert (
+            wire["model"] == "gpt-6.2-sol"
+            and wire["reasoning"] == {"effort": "medium"}
+            and req["url"] == "/v1/responses"
+        )
+        Draft202012Validator(wire["text"]["format"]["schema"]).validate(replies[stage])
+        key = req["custom_id"]
+        return {
+            "fingerprint": key,
+            "model": wire["model"],
+            "route": "Batch",
+            "response_id": "resp_" + key,
+            "status": "completed",
+            "usage": {
+                "input_tokens": 100,
+                "output_tokens": 10,
+                "cached_input_tokens": 5,
+                "cache_write_tokens": 0,
+            },
+            "answer": replies[stage],
+        }
+
+    def run(batch, cache):
+        return {row["custom_id"]: record(row) for row in batch}
+
+    return run
+
+
+def pdf_bytes(lines):
+    writer = PdfWriter()
+    page = writer.add_blank_page(612, 792)
+    face = DictionaryObject(
+        {
+            NameObject("/Type"): NameObject("/Font"),
+            NameObject("/Subtype"): NameObject("/Type1"),
+            NameObject("/BaseFont"): NameObject("/Helvetica"),
+        }
+    )
+    page[NameObject("/Resources")] = DictionaryObject(
+        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): face})}
+    )
+    stream = DecodedStreamObject()
+    stream.set_data(
+        (
+            "BT /F1 11 Tf 12 TL 45 745 Td "
+            + " ".join(f"({line}) Tj T*" for line in lines)
+            + " ET"
+        ).encode()
+    )
+    page[NameObject("/Contents")] = writer._add_object(stream)
+    writer.add_metadata({"/Author": "Nina Example"})
+    output = io.BytesIO()
+    writer.write(output)
+    return output.getvalue()

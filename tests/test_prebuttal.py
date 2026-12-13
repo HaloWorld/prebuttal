@@ -13,6 +13,7 @@ from unittest.mock import patch
 import pytest
 from jsonschema import Draft202012Validator, ValidationError
 
+from author_cases import INTRO_TEXT, PAPER, answers, fake_transport
 from examples.prebuttal.reproduce import SAMPLES, sample
 from prebuttal import SCHEMA_PATH, review, validate
 from prebuttal.__main__ import main
@@ -23,111 +24,6 @@ from prebuttal.source import markdown as read_md
 from prebuttal.source import mask, prepare
 
 ROOT = Path(__file__).resolve().parents[1]
-
-INTRO_TEXT = "We present a listening test for speech quality under unseen recording conditions. Matched judgments are compared with the strongest existing speech metric."
-PAPER = {
-    "introduction": INTRO_TEXT,
-    "body": [
-        {
-            "section": "Methods",
-            "text": "A matched budget controls the total number of evaluations for each comparator.",
-        },
-        {
-            "section": "Results",
-            "text": "The broad transfer claim was tested on a single recording environment.",
-        },
-        {
-            "section": "Discussion",
-            "text": "Seed variation is described in a separate supplementary document.",
-        },
-    ],
-}
-
-
-def answers():
-    one = {
-        "excerpt_ids": [1],
-        "reason_zh": "The introduction specifies the subject and measurement.",
-        "half_step_zh": "",
-        "level": 2,
-    }
-    v1 = {
-        "main_claim_zh": "Listeners can verify the results independently.",
-        "listed_order_tiebreak": False,
-        "recognized": False,
-        "unusable": False,
-        "exclusion_reason_zh": "",
-        "reservations_zh": {k: "The measurement scope remains unclear." for k in INTRO},
-        "judgments": {k: deepcopy(one) for k in INTRO},
-        "support_roles": {"scope": [1], "results": [1]},
-        "paper_type": "resource",
-        "revisions": {k: "State the recording conditions and the baseline metric." for k in INTRO},
-    }
-    claims = {
-        "status": "ready",
-        "claims": [
-            {
-                "claim": "The comparison spans recording environments.",
-                "block": "I0001",
-                "quote": "listening test for speech quality",
-            }
-        ],
-    }
-    seq = [
-        ("high", "B0002", "tested on a single recording environment"),
-        ("minor", "B0001", "A matched budget"),
-        ("clear", "B0001", "for each comparator"),
-        ("external", "B0003", "in a separate supplementary document"),
-    ]
-    body = {
-        "status": "ready",
-        "items": {
-            a: [
-                {
-                    "level": v,
-                    "question": "Which conditions does the claim cover?",
-                    "action": "Check the conditions defined in the manuscript.",
-                    "references": [{"block": b, "quote": q}],
-                }
-            ]
-            for a, (v, b, q) in zip(AXES, seq)
-        },
-    }
-    return {"v1": v1, "claims": claims, "risks": body}
-
-
-def fake_transport(replies, requests):
-    def record(req):
-        wire = req["body"]
-        stage = wire["text"]["format"]["name"].removeprefix("publication_")
-        requests.append((stage, json.loads(wire["input"][1]["content"])))
-        assert (
-            wire["model"] == "gpt-6.2-sol"
-            and wire["reasoning"] == {"effort": "medium"}
-            and req["url"] == "/v1/responses"
-        )
-        Draft202012Validator(wire["text"]["format"]["schema"]).validate(replies[stage])
-        key = req["custom_id"]
-        return {
-            "fingerprint": key,
-            "model": wire["model"],
-            "route": "Batch",
-            "response_id": "resp_" + key,
-            "status": "completed",
-            "usage": {
-                "input_tokens": 100,
-                "output_tokens": 10,
-                "cached_input_tokens": 5,
-                "cache_write_tokens": 0,
-            },
-            "answer": replies[stage],
-        }
-
-    def run(batch, cache):
-        return {row["custom_id"]: record(row) for row in batch}
-
-    return run
-
 
 def intro_reads(answer):
     return [IntroRead(deepcopy(answer), f"resp_{r}", "") for r in range(1, 5)]
@@ -435,8 +331,13 @@ def test_terminal_progress_reports_withheld_and_write_errors(tmp_path, monkeypat
     assert not any("✓ Done\033[0m  Scoring the introduction" in row for row in history)
     stream.seek(0)
     stream.truncate()
-    with patch("prebuttal.reader.Reader.read_intro", return_value=intro_reads(answers()["v1"])):
+    with patch("prebuttal.reader.Reader.read_intro") as read:
         assert main([str(doc), "--intro-only", "-o", str(doc)]) == 2
+        read.assert_not_called()
+    assert "not a directory" in stream.getvalue()
+    with patch("prebuttal.reader.Reader.read_intro", return_value=intro_reads(answers()["v1"])), \
+            patch("prebuttal.__main__.save", side_effect=OSError("Full disk")):
+        assert main([str(doc), "--intro-only", "-o", str(tmp_path / "out")]) == 2
     assert "\033[31m× Failed\033[0m  Writing reports" in stream.getvalue()
 
     monkeypatch.setenv("NO_COLOR", "1")
@@ -1044,9 +945,12 @@ def test_context_limits_and_visible_part_of_long_quote():
 
 
 def test_current_and_archived_report_versions(tmp_path, capsys):
+    from importlib.metadata import version
+
     with pytest.raises(SystemExit) as result:
         main(["--version"])
-    assert result.value.code == 0 and capsys.readouterr().out.strip() == "prebuttal 1.2.0"
+    assert result.value.code == 0
+    assert capsys.readouterr().out.strip() == f"prebuttal {version('prebuttal')}"
     new = review({"introduction": ""}, offline=True, cache=tmp_path)
     assert new["schema_version"] == "1.2.0"
     assert date.fromisoformat(new["generated_at"]) == date.today()

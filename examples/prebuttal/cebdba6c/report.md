@@ -12,15 +12,19 @@ This comparison shows where the introduction ranks among accepted papers. It can
 
 > Near convergence, training deep ReLU networks by mini-batch SGD with weight decay biases the weight matrices toward low rank. Smaller batches tend to produce lower ranks.
 
-## Top revision priorities
+## What to check first
 
 Check the high-risk findings first (1).
 
 High risk (1) · Minor issue (3)
 
 1. [Does weight movement between epochs establish persistent mini-batch noise at fixed weights?](#risk-promise_match-1) High risk · Evidence for the stated claims
-2. [④ Impact 1/4](#intro-leverage) 0.98 below the accepted mean
-3. [② Mechanism 1/4](#intro-mechanism) 0.87 below the accepted mean
+2. [The introduction describes near-convergence conditions and how rank varies with batch size. It leaves open how stochastic updates and weight decay jointly produce the trend and which alternative explanations can be ruled out.](#intro-mechanism) Mechanism · Single read below level 2
+3. [The result advances our understanding of training bias in nonlinear networks. The introduction leaves open whether low-rank bias improves generalization or enables previously infeasible downstream work.](#intro-leverage) Impact · Single read below level 2
+
+[See all body issues (4)](#body-heading)
+
+Check each suggestion against the cited passage. A verbatim quote can still leave the interpretation open.
 
 <details><summary>Introduction scores and reference means</summary>
 
@@ -81,7 +85,7 @@ I = Introduction · B = Body · A = Archived introduction
 
 ### ② How the mechanism works 1 / 4
 
-0.87 below the accepted mean
+**Below level 2** · 0.87 below the accepted mean
 
 **Main concern** The introduction describes near-convergence conditions and how rank varies with batch size. It leaves open how stochastic updates and weight decay jointly produce the trend and which alternative explanations can be ruled out.
 
@@ -159,7 +163,7 @@ I = Introduction · B = Body · A = Archived introduction
 
 ### ④ Significance and impact 1 / 4
 
-**Weakest area** · 0.98 below the accepted mean
+**Below level 2** · 0.98 below the accepted mean
 
 **Main concern** The result advances our understanding of training bias in nonlinear networks. The introduction leaves open whether low-rank bias improves generalization or enables previously infeasible downstream work.
 
@@ -192,6 +196,8 @@ Half points require evidence beyond the lower level and one specific gap to the 
 I = Introduction · B = Body · A = Archived introduction
 
 </details>
+
+<a id="body-heading"></a>
 
 ## Body review checklist
 
@@ -305,7 +311,7 @@ Each row shows the original receipt. The total includes only new usage and charg
 | Introduction | Archived receipt · Batch | gpt-6.2-sol / medium | 5093 \(cache reads 3729, writes 1361\) | 1317 | <span title="$0.0084757">&lt;$0.01</span> |
 | Claim selection | Archived receipt · Batch | gpt-6.2-sol / medium | 1664 \(cache reads 0, writes 1661\) | 480 | <span title="$0.00447925">&lt;$0.01</span> |
 | Body review | Archived receipt · Batch | gpt-6.2-sol / medium | 88160 \(cache reads 1658, writes 86499\) | 1993 | <span title="$0.11817465">$0.12</span> |
-| New charges this run | — | — | 0 \(cache reads 0, writes 0\) | 0 | <span title="$0">&lt;$0.01</span> |
+| New charges this run | — | — | 0 \(cache reads 0, writes 0\) | 0 | <span title="$0">$0.00</span> |
 
 </details>
 

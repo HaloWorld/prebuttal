@@ -12,15 +12,17 @@ This comparison shows where the introduction ranks among accepted papers. It can
 
 > In Gaussian process local Bayesian optimization, directly choosing the direction with the highest posterior probability of descent improved performance on the synthetic and real functions tested. The comparison method first reduces gradient uncertainty and then steps along the expected gradient.
 
-## Top revision priorities
+## What to check first
 
 No high-risk findings. Review 3 minor issues.
 
 Minor issue (3) · External detail (1) · No clear gap (1)
 
-1. [① Advance 2/4](#intro-advance) 0.20 below the accepted mean
-2. [All three ablations use tasks where the complete method beats GIBO. What role does each component play when the method trails?](#risk-robustness-1) Minor issue · Robustness and ablations
-3. [④ Impact 2/4](#intro-leverage) 0.02 above the accepted mean
+1. [All three ablations use tasks where the complete method beats GIBO. What role does each component play when the method trails?](#risk-robustness-1) Minor issue · Robustness and ablations
+2. [Does uniqueness of the most probable descent direction require a nonzero gradient mean?](#risk-rigor-1) Minor issue · Rigor of the argument or design
+3. [The blue curve trails several baselines late in the 33D Hopper plot. Does the introduction restrict the comparison to specific tasks and budgets?](#risk-promise_match-1) Minor issue · Evidence for the stated claims
+
+Check each suggestion against the cited passage. A verbatim quote can still leave the interpretation open.
 
 <details><summary>Introduction scores and reference means</summary>
 
@@ -42,7 +44,7 @@ Minor issue (3) · External detail (1) · No clear gap (1)
 
 ### ① Advance over prior work 2 / 4
 
-**Weakest area** · 0.20 below the accepted mean
+0.20 below the accepted mean
 
 **Main concern** The closed form identifies the direction most likely to descend. The introduction does not establish that it removes an input or fundamental cost that earlier local optimizers required under comparable conditions.
 
@@ -191,6 +193,8 @@ I = Introduction · B = Body · A = Archived introduction
 
 </details>
 
+<a id="body-heading"></a>
+
 ## Body review checklist
 
 <details><summary>Introduction claims checked against the body (3)</summary>
@@ -319,7 +323,7 @@ Each row shows the original receipt. The total includes only new usage and charg
 | Introduction | Archived receipt · Batch | gpt-6.2-sol / medium | 4299 \(cache reads 3729, writes 567\) | 1201 | <span title="$0.0069032">&lt;$0.01</span> |
 | Claim selection | Archived receipt · Batch | gpt-6.2-sol / medium | 983 \(cache reads 0, writes 0\) | 468 | <span title="$0.003323">&lt;$0.01</span> |
 | Body review | Archived receipt · Batch | gpt-6.2-sol / medium | 16935 \(cache reads 1658, writes 15274\) | 1802 | <span title="$0.0281884">$0.03</span> |
-| New charges this run | — | — | 0 \(cache reads 0, writes 0\) | 0 | <span title="$0">&lt;$0.01</span> |
+| New charges this run | — | — | 0 \(cache reads 0, writes 0\) | 0 | <span title="$0">$0.00</span> |
 
 </details>
 

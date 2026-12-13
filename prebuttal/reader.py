@@ -170,6 +170,11 @@ def receipt(stage, record, origin):
     if usage is not None:
         if record.get("model") != batch.MODEL:
             raise ValueError("The model on the receipt differs from the requested model.")
+        fields = {"input_tokens", "output_tokens", "cached_input_tokens", "cache_write_tokens"}
+        if (not isinstance(usage, dict) or set(usage) != fields
+                or any(type(count) is not int or count < 0 for count in usage.values())
+                or usage["cached_input_tokens"] + usage["cache_write_tokens"] > usage["input_tokens"]):
+            raise ValueError("Invalid token counts on the receipt.")
         short, long = (
             (SYNC, SYNC_LONG) if route == "Sync" else (batch.BATCH, BATCH_LONG)
         )
@@ -253,12 +258,13 @@ def sync_slot(req, path):
 
 
 class Reader:
-    def __init__(self, cache, transport="sync", offline=False):
+    def __init__(self, cache, transport="sync", offline=False, *, before_submit=None):
         self.cache = Path(cache)
         if transport not in ("sync", "batch"):
             raise ValueError("transport must be sync or batch.")
         self.transport = transport
         self.offline = offline
+        self.before_submit = before_submit
         self.receipts = []
 
     def has_cached(self, stage, payload):
@@ -269,6 +275,8 @@ class Reader:
         key = req["custom_id"]
         failed = {"fingerprint": key, "route": self.transport.title()}
         if self.transport == "sync":
+            if self.before_submit:
+                self.before_submit(stage, 1)
             try:
                 return sync_request(req), "sync"
             except RuntimeError as exc:
@@ -312,7 +320,19 @@ class Reader:
                 dump(path, record)
         if not isinstance(record, dict) or record.get("fingerprint") != key:
             raise Unavailable("The cached response does not match this request.")
-        self.receipts.append(receipt(stage, record, origin))
+        try:
+            entry = receipt(stage, record, origin)
+            response_id = entry["response_id"]
+            if response_id is not None and (not isinstance(response_id, str) or not response_id.strip()):
+                raise ValueError("Invalid response ID.")
+        except ValueError:
+            fallback = {"route": self.transport.title(), "fingerprint": key}
+            self.receipts.append(receipt(stage, fallback, origin))
+            raise Unavailable(
+                f"Invalid model or usage data on the {stage} receipt. "
+                f"Check the cached receipt under answers/{key} before retrying."
+            ) from None
+        self.receipts.append(entry)
         return checked_answer(req, record)
 
     def read_intro(self, payload):
@@ -400,6 +420,8 @@ class Reader:
             dump(pending, missing)
             self._intro_batch(missing, requests, paths, slots, pending)
         else:
+            if self.before_submit:
+                self.before_submit("v1", len(missing))
             with ThreadPoolExecutor(max_workers=len(missing), thread_name_prefix="v1") as pool:
                 futures = {r: pool.submit(sync_slot, requests[r], paths[r]) for r in missing}
                 slots.update((r, f.result()) for r, f in futures.items())

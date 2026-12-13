@@ -12,15 +12,17 @@ This comparison shows where the introduction ranks among accepted papers. It can
 
 > Some pushforwards of a standard Gaussian through a single-hidden-layer ReLU network resist learning by polynomial-time statistical query \(SQ\) algorithms in the worst case. This holds even with logarithmically many ReLUs per output coordinate and polynomially bounded weights.
 
-## Top revision priorities
+## What to check first
 
 Check the high-risk findings first (1).
 
 High risk (1) · Minor issue (2) · External detail (2)
 
 1. [Does duplicating output coordinates preserve the claimed Gaussian indistinguishability?](#risk-promise_match-1) High risk · Evidence for the stated claims
-2. [④ Impact 2/4](#intro-leverage) 0.02 above the accepted mean
-3. [② Mechanism 2.5/4](#intro-mechanism) 0.63 above the accepted mean
+2. [For which noise scales and moment orders does separation persist after smoothing?](#risk-robustness-1) Minor issue · Robustness and ablations
+3. [The diagonal factors in the rewrite of equation \(2\) may appear in reverse order. The text only establishes where the issue might arise.](#risk-rigor-1) Minor issue · Rigor of the argument or design
+
+Check each suggestion against the cited passage. A verbatim quote can still leave the interpretation open.
 
 <details><summary>Introduction scores and reference means</summary>
 
@@ -159,7 +161,7 @@ I = Introduction · B = Body · A = Archived introduction
 
 ### ④ Significance and impact 2 / 4
 
-**Weakest area** · 0.02 above the accepted mean
+0.02 above the accepted mean
 
 **Main concern** The SQ obstruction persists even when the learner may output any approximating distribution. The introduction leaves its verifiable downstream implications across different tasks unclear.
 
@@ -192,6 +194,8 @@ Half points require evidence beyond the lower level and one specific gap to the 
 I = Introduction · B = Body · A = Archived introduction
 
 </details>
+
+<a id="body-heading"></a>
 
 ## Body review checklist
 
@@ -319,7 +323,7 @@ Each row shows the original receipt. The total includes only new usage and charg
 | Introduction | Archived receipt · Batch | gpt-6.2-sol / medium | 7624 \(cache reads 3729, writes 3892\) | 1271 | <span title="$0.01140945">$0.01</span> |
 | Claim selection | Archived receipt · Batch | gpt-6.2-sol / medium | 3978 \(cache reads 0, writes 3975\) | 491 | <span title="$0.00742675">&lt;$0.01</span> |
 | Body review | Archived receipt · Batch | gpt-6.2-sol / medium | 24317 \(cache reads 1658, writes 22656\) | 2103 | <span title="$0.0389209">$0.04</span> |
-| New charges this run | — | — | 0 \(cache reads 0, writes 0\) | 0 | <span title="$0">&lt;$0.01</span> |
+| New charges this run | — | — | 0 \(cache reads 0, writes 0\) | 0 | <span title="$0">$0.00</span> |
 
 </details>
 

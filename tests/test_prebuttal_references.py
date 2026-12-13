@@ -267,9 +267,10 @@ def test_report_details_summary_and_priority(key, high):
     urgent = [a["href"][1:] for tag, a in Elements(priority).tags if tag == "a"]
     assert len(urgent) == 3
     assert all(any(a.get("id") == target for _, a in tags) for target in urgent)
-    assert urgent[0].startswith("risk-" if high else "intro-")
+    assert urgent[0] == ("risk-promise_match-1" if high else "risk-robustness-1")
     assert not any(a.get("data-level") == "clear" for tag, a in tags if tag == "article")
-    assert h.count('class="mini-plot"') == 4 and h.count('class="weak-label"') == 1
+    assert h.count('class="mini-plot"') == 4
+    assert h.count('class="weak-label"') == (2 if key == "cebdba6c" else 0)
     assert sum(
         a.get("class") == "drawer citations" and "open" in a for _, a in tags
     ) == levels.count("high")
@@ -403,31 +404,46 @@ def test_title_boundary(question, expected):
     assert finding_text("rigor", {"title": "作者给定的标题", "question": question}) == ("作者给定的标题", question)
 
 
-def test_top_three_fixed_rules_and_ties():
-    accepted = references.read_profiles()[0]
+def test_checks_follow_body_risk_and_consistent_low_scores():
     intro = {"status": "ready", "items": {d: {"score": n} for d, n in zip(INTRO, (3, 2.5, 3, 2))}}
     body = {"status": "ready", "items": {axis: [] for axis in AXES}}
     for axis, level, question, _ in THEORY_CASES:
         body["items"][axis].append({"level": level, "question": question, "action": ""})
-    first, second, third = top_three(intro, body, accepted)
-    assert (first.anchor, first.title, first.basis) == ("intro-leverage", "④ Impact 2/4", "0.02 above the accepted mean")
-    assert (second.anchor, second.title, second.basis) == ("risk-rigor-1", THEORY_CASES[2][3], "Minor issue · Rigor of the argument or design")
-    assert (third.title, third.basis) == ("② Mechanism 2.5/4", "0.63 above the accepted mean")
+    rows = top_three(intro, body)
+    assert all(row.anchor.startswith("risk-") for row in rows)
+    assert rows[0] == ("risk-rigor-1", THEORY_CASES[2][3], "Minor issue · Rigor of the argument or design")
+    impact = intro["items"]["leverage"]
+    impact.update(score=1.5, run_scores=[1, 1.5, 2, None], reservation="Which task benefits?")
+    assert top_three(intro, body) == rows
+    impact.update(score=1, run_scores=[1, 1, 1, None])
     body["items"]["rigor"][1]["level"] = "high"
-    assert [r.anchor for r in top_three(intro, body, accepted)] == ["risk-rigor-2", "intro-leverage", "intro-mechanism"]
+    rows = top_three(intro, body)
+    assert [r.anchor for r in rows] == ["risk-rigor-2", "intro-leverage", "risk-rigor-1"]
+    assert rows[1].title == impact["reservation"] and "All valid reads" in rows[1].basis
     for fs in body["items"].values():
         for f in fs:
             f["level"] = "high"
-    assert [r.anchor for r in top_three(intro, body, accepted)] == ["risk-robustness-1", "risk-robustness-2", "risk-rigor-1"]
+    assert [r.anchor for r in top_three(intro, body)] == ["risk-robustness-1", "risk-robustness-2", "risk-rigor-1"]
     for fs in body["items"].values():
         for f in fs:
             f["level"] = "external"
     body["items"]["rigor"][0]["level"] = "minor"
-    assert [r.anchor for r in top_three({"status": "withheld"}, body, accepted)] == ["risk-rigor-1"]
-    tied = {"dims": [3, 2.5, 3, 2]}
+    assert [r.anchor for r in top_three({"status": "withheld"}, body)] == ["risk-rigor-1"]
     for status in ("not_requested", "withheld"):
-        assert [r.anchor for r in top_three(intro, {"status": status}, tied)] == ["intro-advance", "intro-mechanism", "intro-support"]
-        assert not top_three({"status": "withheld"}, {"status": status}, tied)
+        assert [r.anchor for r in top_three(intro, {"status": status})] == ["intro-leverage"]
+        assert not top_three({"status": "withheld"}, {"status": status})
+
+
+def test_reference_mean_is_descriptive_and_no_filler_checks():
+    report = sample("6739e450")
+    for findings in report["body"]["items"].values():
+        for finding in findings:
+            finding["level"] = "clear"
+    for output in (html_report(report), markdown(report)):
+        assert "No specific revision flagged" in output
+        assert "below the accepted mean" in output
+        assert "Weakest area" not in output
+    assert not top_three(report["intro"], report["body"])
     assert [delta_text(Decimal(x)) for x in ("-0.30", "0.00499", "-0.005", "0.80")] == [
         "0.30 below the accepted mean", "At the accepted mean", "0.01 below the accepted mean", "0.80 above the accepted mean",
     ]
@@ -477,6 +493,6 @@ def test_priority_summary_and_navigation_when_body_withheld():
         assert "body review is incomplete" in rendered and "No high-risk findings" not in rendered
         assert "未能核对正文引文" in rendered
     nav = h.split('<nav class="section-nav"')[1].split("</nav>")[0]
-    assert '#body-heading' not in nav
-    priorities = h.split('<ol class="priorities">')[1].split("</ol>")[0]
-    assert priorities.count('href="#intro-') == 3
+    assert '#body-heading' in nav
+    assert "See why the body review is incomplete" in h
+    assert '<ol class="priorities">' not in h

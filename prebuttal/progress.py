@@ -19,6 +19,7 @@ class Progress:
         self.finish = finish if finish is not None else _ignore
         self.note = note if note is not None else self.start
         self._branch = branch
+        self.before_submit = None
 
     def branch(self):
         """Give concurrent work its own live stage in a terminal."""
