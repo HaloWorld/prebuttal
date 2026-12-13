@@ -694,7 +694,19 @@ class Manuscript:
                 out.append(self.inline.node_to_text(n))
             elif name and n.nodeargd and n.nodeargd.argnlist:
                 args = [a for a in n.nodeargd.argnlist if a is not None]
-                out.append("\\" + name + self.render(args, chain, math=math))
+                text = self.render(args, chain, math=math)
+                first = args[0] if args else None
+                # Keep the command and its letter argument distinct without adding a word.
+                if (
+                    math
+                    and n.macro_post_space
+                    and re.fullmatch(r"[A-Za-z]+", name)
+                    and isinstance(first, lw.LatexCharsNode)
+                    and re.fullmatch(r"[A-Za-z]", first.chars)
+                    and text.startswith(first.chars)
+                ):
+                    text = "{" + first.chars + "}" + text[1:]
+                out.append("\\" + name + text)
             else:
                 out.append(n.latex_verbatim())
         return "".join(out)
