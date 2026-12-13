@@ -127,5 +127,6 @@ report = review(
 | Entry | Contents |
 | --- | --- |
 | [Author tool](prebuttal/) | Installable CLI and Python package. [Frozen V1 rubric, reference data and contract manifest](prebuttal/standards/v1/manifest.json) |
+| [CCF development set](datasets/README.md) | A standalone manifest and 120 introduction texts used to calibrate four reference groups. |
 | [Evaluation index](evaluation/README.md) | Benchmark V1, reference calibration, the sealed first 512 ICLR 2027 predictions, the closed introduction studies and full-text development. |
 | [Pre-V1 research archive](https://github.com/HaloWorld/prebuttal/tree/b81ac28c4f40f3ee981146215a6865e8e6483604) | The `archive/pre-v1-research` tag preserves the repository and commit history before the product split. |

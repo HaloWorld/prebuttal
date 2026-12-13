@@ -16,6 +16,7 @@ from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
+HERE = Path(__file__).resolve().parent
 DIMENSIONS = ("advance", "mechanism", "support", "leverage")
 RANKS = ("A", "B", "C", "outside")
 MANIFEST = "9b8d7e4a3a8bce88c1b3001bef02d7c8dc506d2f4ddb42c9631fb029bced2539"
@@ -116,7 +117,11 @@ def anonymize(row, raw):
 
 
 def dev_papers(project):
-    root = project / "data/benchmark"
+    root = (
+        HERE.parents[1] / "datasets/ccf_dev"
+        if project.resolve() == HERE
+        else project / "data/benchmark"
+    )
     rows = [json.loads(x) for x in lock_read(root / "dev.jsonl", MANIFEST).splitlines()]
     if (
         Counter(r["rank"] for r in rows) != {k: 30 for k in RANKS}
@@ -259,7 +264,9 @@ def main():
         required=True,
         help="Local archived research checkout (c5cece92e2dd or descendant)",
     )
-    ap.add_argument("--project", type=Path, default=Path(__file__).resolve().parent)
+    ap.add_argument(
+        "--project", type=Path, default=HERE, help="External project with data/benchmark"
+    )
     ap.add_argument(
         "--cache", type=Path, required=True, help="Private local study cache"
     )

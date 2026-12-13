@@ -4,7 +4,13 @@ This closed v1.2.0 study measured single-paper and group repeatability and separ
 
 ## Historical replay environment
 
-The registration binds nine reader and standard files to commit `666d37b7a8a42877248c8888dbdd54818e55d254` on the v1.2.0 development line. Prepare a disposable directory with the registered study code. From the repository, extract the original reader with `git archive 666d37b7a8a42877248c8888dbdd54818e55d254 publication_review | tar -x -C "$replay_dir"`. Provide the matching private development inputs under that directory's ignored `local/` and use the project Python environment. Run analyses on copies of the reports. The private contribution-type annotations are in `local/archive-research-pr1/inputs/ccf_types.tsv`. Replay uses development inputs only.
+The registration binds nine reader and standard files to the v1.2.0 development line and checks the exact bytes of `evaluation/calibration/study.py`. The study also reads the manifest at its original path. Set `replay_dir` to a disposable checkout containing the registered study code. From the repository, restore the reader and calibration directory together. Never extract over your working checkout.
+
+```sh
+git archive 666d37b7a8a42877248c8888dbdd54818e55d254 publication_review evaluation/calibration | tar -x -C "${replay_dir:?set replay_dir to the disposable checkout}"
+```
+
+Provide the matching private development inputs under that directory's ignored `local/` and use the project Python environment. Run analyses on copies of the reports. The private contribution-type annotations are in `local/archive-research-pr1/inputs/ccf_types.tsv`. Replay uses development inputs only.
 
 Four introduction studies included their README bytes in the original registration. When preparing an existing disposable replay checkout, recover those four inputs from the archive commit. The following reconstruction matches the SHA-256 in each original `request_plan.json`. Run it from the current repository with `replay_dir` pointing to the disposable copy.
 
