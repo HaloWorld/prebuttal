@@ -96,6 +96,10 @@ CITES = {
     "Citet",
     "Citeauthor",
 }
+LOCATOR = re.compile(
+    r"(?:section|lemma|theorem|proposition|corollary|chapter|page) [0-9]+(?:\.[0-9]+)*",
+    re.ASCII | re.IGNORECASE,
+)
 MATH_ENVS = {
     "math",
     "displaymath",
@@ -298,6 +302,8 @@ class Manuscript:
         self.has_intro = False
         self.intro_depth = None
         self.heading = None
+        self.citation_ids = {}
+        self.private_depth = None  # Heading level, or 0 inside a private environment.
         self.in_figure = False
         self.structural_macros = set()
         self.theorems = THEOREMS.copy()
@@ -408,6 +414,36 @@ class Manuscript:
                 )
         return "\n".join(lines)
 
+    def append_citation(self, node, out):
+        if (
+            node.macroname == "nocite"
+            or not self.has_intro
+            or self.private_depth is not None
+        ):
+            return
+        # Split only top-level commas. Never render commands or nested groups in keys.
+        arg = argument(node)
+        plain = (lw.LatexCharsNode, lw.LatexSpecialsNode)
+        keys = "".join(
+            literal(n) if isinstance(n, plain) else "?"
+            for n in getattr(arg, "nodelist", [arg])
+            if not isinstance(n, lw.LatexCommentNode)
+        )
+        refs = []
+        for item in keys.split(","):
+            key = item.strip()
+            if re.fullmatch(r"[\w.:+/@-]+", key):
+                number = self.citation_ids.setdefault(key, len(self.citation_ids) + 1)
+                refs.append(f"R{number}")
+            else:
+                refs.append("citation")
+        note = literal(argument(node, 2) or argument(node, 1)).strip().replace("~", " ")
+        suffix = ", " + note if LOCATOR.fullmatch(note) else ""
+        # Keep "et al.[R1]" in one sentence without changing the shared splitter.
+        if out and out[-1] == "~" and node.parsing_state.s.endswith("~", 0, node.pos):
+            out[-1] = "" if len(out) > 1 and out[-2].endswith((".", "!", "?")) else " "
+        out.append("[" + ",".join(refs) + suffix + "]")
+
     def private_block(self, title, content):
         # A scoped bibliography or acknowledgment must not swallow later paragraphs.
         depth, previous = self.heading or (1, "")
@@ -424,7 +460,12 @@ class Manuscript:
         env = node.environmentname
         if env in OPAQUE:
             return ""
-        previous = self.heading, self.intro_depth
+        private = env in (
+            "thebibliography", "acks", "acknowledgments", "acknowledgements"
+        )
+        previous = self.heading, self.intro_depth, self.private_depth
+        if private:
+            self.private_depth = 0
         math_env = env.rstrip("*") in MATH_ENVS
         previous_figure = self.in_figure
         self.in_figure = self.in_figure or env.rstrip("*") in ("figure", "subfigure")
@@ -432,12 +473,13 @@ class Manuscript:
             content = self.render_group(node.nodelist, chain, math=math or math_env)
         finally:
             self.in_figure = previous_figure
+            if private:
+                self.heading, self.intro_depth, self.private_depth = previous
         if env in self.theorems:
             return "\n" + self.theorems[env] + ". " + content + "\n"
         if env == "proof":
             return "\nProof. " + content.strip() + " □\n"
-        if env in ("thebibliography", "acks", "acknowledgments", "acknowledgements"):
-            self.heading, self.intro_depth = previous
+        if private:
             title = "References" if env == "thebibliography" else "Acknowledgments"
             return self.private_block(title, content)
         if math or math_env:
@@ -571,19 +613,18 @@ class Manuscript:
                 and getattr(n, "environmentname", "") not in OPAQUE
             ):
                 self.render_group(n.nodelist, chain, preamble=True)
-            elif (
-                preamble
-                or isinstance(n, lw.LatexCommentNode)
-                or name in DROP
-                or name in CITES
-            ):
+            elif preamble or isinstance(n, lw.LatexCommentNode) or name in DROP:
                 continue
+            elif name in CITES:
+                if not math:
+                    self.append_citation(n, out)
             elif name in HEADINGS:
-                title = " ".join(
-                    self.inline.latex_to_text(literal(argument(n))).split()
-                )
+                # Re-parsing with default macro specs can expose citation keys as text.
+                title = " ".join(self.inline.node_to_text(argument(n)).split())
                 depth = HEADINGS[name]
                 self.heading = (depth, title)
+                if self.private_depth is None or depth <= self.private_depth:
+                    self.private_depth = depth if private_section(title) else None
                 if INTRO_TITLE.search(clean_title(title)):
                     self.has_intro = True
                     self.intro_depth = depth
@@ -599,6 +640,8 @@ class Manuscript:
             elif name == "appendix":
                 self.heading = (1, "Appendix")
                 self.intro_depth = None
+                if self.private_depth:
+                    self.private_depth = None
                 out.append("\n# Appendix\n")
             elif name == "href":
                 address, label = n.nodeargd.argnlist
