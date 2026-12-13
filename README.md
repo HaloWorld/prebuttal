@@ -6,7 +6,7 @@ Prebuttal helps authors check a manuscript before submission. It scores the intr
 
 | Track | What is available |
 | --- | --- |
-| Released author tool, v1.2.0 | Four independent introduction reads produce a score out of 16. An optional body check flags risks. The CLI progress messages, report interface and frozen V1 rubric are in Chinese. |
+| Author tool | Four independent introduction reads produce a score out of 16. An optional body check flags risks. The source version uses English for the CLI, reader feedback and reports. Quotations keep their original language. The released v1.2.0 wheel uses Chinese. |
 | Full-text evaluation research | On 300 ICLR 2025 submissions in native PDF format, the frozen reader significantly outperformed a single introduction-only V1 read on papers both scored. It met the repeatability, quotation and cost targets but missed the threshold for agreement and discrimination relative to human reviewers. [Stage 3B is archived as a negative result.](evaluation/fulltext_ruler/README.md#stage-3b-independent-confirmation) |
 
 The four introduction dimensions measure the advance over the closest prior work, how the mechanism addresses a limitation, how the evidence supports the claim, and the importance and potential impact of the advance. Each read assigns 0–4 points per dimension in 0.5-point steps. A paper needs at least three valid reads out of four to receive a mean score. Body checks cover robustness across settings and ablations, rigor of the derivation or design, fairness and hidden cost of comparisons, and evidence for the stated promises. Body findings and missing body evidence leave the introduction score intact. [36-second report demo with citations, reference groups and rubric](https://github.com/user-attachments/assets/03619e20-3e0e-4500-9abd-d469bc378023)
@@ -21,7 +21,7 @@ Within an edition, the score ranked an accept above a reject in 64.4% of compara
 
 Use Python 3.10 or later. Live reads require an `OPENAI_API_KEY` with access to `gpt-6.2-sol`. Set it in the environment or in a `.env` file in the working directory. The environment takes precedence. The offline example reports open without a key.
 
-For the v1.2.0 wheel, run `python -m pip install prebuttal-1.2.0-py3-none-any.whl` in the download directory. To install from source, run the following in the repository root. [Releases and downloads](https://github.com/HaloWorld/prebuttal/releases)
+For the English version, install from the repository root. The frozen V1 rubric and scoring rules remain unchanged. The validation results above describe the original reader instructions. The English response instructions have not been independently validated. [Releases and downloads](https://github.com/HaloWorld/prebuttal/releases)
 
 ```sh
 python -m pip install .
@@ -47,9 +47,11 @@ prebuttal 'https://openreview.net/forum?id=Bkg6RiCqY7' --out openreview-review
 | `--version` | | Print the installed version and exit. |
 | `-h`, `--help` | | Print help and exit. |
 
-An interactive terminal shows the active step in cyan. Each finished step has its elapsed time and a green ✓ for completion, yellow ! for missing or interrupted work, or red × for failure. Set `NO_COLOR=1` to disable colors. Redirecting standard error gives one line per step. Standard output contains the HTML report path.
+An interactive terminal updates a cyan spinner and elapsed time in place for each active step. Finished steps show their duration and a green ✓ for completion, yellow ! for missing or interrupted work, or red × for failure. Set `NO_COLOR=1` to disable colors. Redirecting standard error gives one line per step. Standard output contains the HTML report path.
 
-Downloads and reader receipts go to the user's system cache. Set `PREBUTTAL_CACHE` to choose another directory. The older `PUBLICATION_REVIEW_CACHE` name is also supported. A legacy single-read receipt can fill round 1. Only missing rounds are requested. Four cached receipts reproduce the mean and quotations offline. A fresh independent reading may give a different score.
+Downloads and reader receipts go to the user's system cache. Set `PREBUTTAL_CACHE` to choose another directory. The older `PUBLICATION_REVIEW_CACHE` name is also supported. Only missing reads with matching instructions are requested. Four matching cached receipts reproduce the mean and quotations offline.
+
+**Upgrading from Chinese reviews.** The first English review of an existing manuscript makes new billable requests and may produce a different score. The old cache remains intact. Use a different output directory to keep the earlier reports. Rendering an existing JSON report preserves its original feedback.
 
 ### Reports and exit codes
 
@@ -67,11 +69,13 @@ Each selected introduction passage must match the numbered text verbatim and uni
 
 When a word-count split creates a repeated sentence ending, the tool rejoins it to the preceding passage. A cached review that selected both pieces can recover the continuous quote on rerun. Selecting only the repeated fragment still gives a missing result.
 
-If a body quotation occurs once in the cited paragraph and also occurs elsewhere, the tool can extend it with adjacent text from that paragraph and recheck uniqueness locally at no extra model cost. The audit retains the original quote and duplicate locations. For any remaining failure, the terminal and report show the quote, block identifier and reason, including an absent match, multiple matches in the block or identical context across blocks. If the block contains an alternative passage, rerunning the same full-review command can reuse the review and request at most one additional citation reselection. A missing block, an abstention on reselection or a failed recheck leaves the body result withheld.
+If a body quotation joins a wrapped line with a space, Prebuttal can restore the original line break when the passage matches uniquely across the body. It saves the exact source text and offsets. A quotation that appears once in the cited paragraph and also elsewhere can be extended with adjacent text from that paragraph and verified locally. Both repairs are recorded in the audit and incur no model cost.
+
+For any remaining failure, the terminal and report show the quote, block identifier and reason, including an absent match, multiple matches in the block or identical context across blocks. If the block contains an alternative passage, rerunning the same full-review command can reuse the review and request at most one additional citation reselection. A missing block, an abstention on reselection or a failed recheck leaves the body result withheld.
 
 Exit code `0` means all requested modules completed, `1` means a report was saved with a missing module, and `2` means input, download or output failed. The terminal and report identify the reason.
 
-| Offline example from an earlier single read | Introduction score | Files (download HTML to open locally) |
+| English translation of an earlier single read | Introduction score | Files (download HTML to open locally) |
 | --- | ---: | --- |
 | Low-rank learning | 6.5 / 16 | [HTML](examples/prebuttal/cebdba6c/report.html) · [Markdown](examples/prebuttal/cebdba6c/report.md) |
 | Local Bayesian optimization | 8.5 / 16 | [HTML](examples/prebuttal/6739e450/report.html) · [Markdown](examples/prebuttal/6739e450/report.md) |

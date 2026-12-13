@@ -25,19 +25,19 @@ OWN_AFTER = re.compile(
 MARKERS = [
     (
         r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|(?im:^\s*(?:authors?|affiliations?|作者|单位)\s*[:：]\s*(?!anonymous|匿名)\S)",
-        "检测到作者、单位或邮箱标记",
+        "Found an author, affiliation or email marker.",
     ),
     (
         r"(?im:^\s*[#\s\d.]*acknowledg[e]?ments?\s*[:.]?\s*$)|\b(?:we (?:thank|acknowledge)|corresponding author|work (?:was )?(?:done|performed) (?:during|while)|(?:supported|funded) by (?:a |the )?(?:grant|NSF|NIH|ERC))\b|(?:^|\n)[#\s]*致谢(?:\s|$)|(?:基金|资助)编号",
-        "检测到致谢、资助或作者脚注",
+        "Found acknowledgments, funding information or an author footnote.",
     ),
     (
         r"(?m:^\s*(?:department of |school of |university of |[\w -]{2,55} university(?:\s*[,;\d]|\s*$)))|\b(?:NSF|NIH|ERC|NSFC)[ -](?:[A-Za-z]{2,6}[- ]?)?\d{4,}\b",
-        "检测到单位行或基金编号",
+        "Found an affiliation or grant number.",
     ),
     (
         r"(?im:^\s*(?:published (?:as|at|in)|accepted (?:as|at|to|for presentation)|camera[- ]ready (?:copy|version)|to appear (?:in|at))\b)|\b(?:our (?:paper|work)|this (?:paper|submission)) (?:was|has been|is) accepted\b|(?:本文|本稿).{0,8}已(?:被)?录用",
-        "检测到可能透露本稿发表或录用状态的文字",
+        "The text may disclose publication or acceptance status.",
     ),
 ]
 INTRO_TITLE = re.compile(r"(?i)^(?:introduction|引言|绪论)\b")
@@ -128,7 +128,7 @@ EMAIL = re.compile(r"[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}")
 STAMP = re.compile(
     r"(?i)\barxiv\s*:\s*(?:\d{4}\.\d{4,5}|[a-z.-]+/\d{7})(?:v\d+)?(?:\s+\[[^\]\n]+\])?"
 )
-AUTHOR_NOTE = "作者自查已在本机排除首页、致谢和文献表，并处理可识别的联系方式、署名线索和网址。引文位置对应处理后的文本。"
+AUTHOR_NOTE = "Local screening excluded front matter, acknowledgments and references and masked recognizable contact details, identity clues and URLs. Citation offsets refer to the screened text."
 
 
 def private_section(title):
@@ -188,7 +188,7 @@ def reasons(text, identities, own_urls):
         label for pattern, label in MARKERS if re.search(pattern, text, re.IGNORECASE)
     ]
     if any(re.search(identity_pattern(v), text, re.IGNORECASE) for v in identities):
-        result.append("命中本稿声明的作者或单位")
+        result.append("Found a listed author or institution.")
     clean = normalized_urls(text)
     for link in URL.finditer(clean):
         address = link[0].rstrip(".,;)").lower()
@@ -207,7 +207,7 @@ def reasons(text, identities, own_urls):
                 for v in own_urls
             )
         ):
-            result.append("检测到投稿人自有的可识别项目链接")
+            result.append("Found an identifiable project link belonging to the authors.")
             break
     return list(dict.fromkeys(result))
 
@@ -228,9 +228,9 @@ def markdown(text, mode):
     )
     if idx is None:
         if mode == "full" or matches:
-            message = "请用 Markdown 标题标明 Introduction / 引言，或用 JSON 显式提供 introduction"
+            message = "Mark the introduction with a Markdown heading or supply the introduction field in JSON."
             if not matches:
-                message += "。若只提交引言文字，命令行可加 --intro-only"
+                message += " For introduction text alone, add --intro-only."
             raise ValueError(message)
         return {"introduction": text}
     m = matches[idx]
@@ -271,11 +271,11 @@ def markdown(text, mode):
 
 def text_problem(s):
     if not s.strip():
-        return "未提供可读文本"
+        return "No readable text."
     if len(s.strip()) < 40:
-        return "可读文本过短，无法辨认科学主张"
+        return "The text is too short to identify a scientific claim."
     if s.count("\ufffd") > max(3, len(s) // 300) or "\x00" in s:
-        return "文本明显损坏"
+        return "The text appears corrupted."
     return ""
 
 
@@ -348,7 +348,7 @@ def check(raw, identities, urls, limitations):
         "completeness": "blocked" if limitations else "screened",
         "notes": identity
         + limitations
-        + ["筛查范围为所给文字、显式身份标记和已提供的身份线索。"],
+        + ["Screening covers the supplied text, explicit identity markers and known identities."],
     }
 
 
@@ -376,9 +376,9 @@ class Source:
 
 def prepare(paper, mode, anonymity="author"):
     if anonymity not in ("author", "strict"):
-        raise ValueError("anonymity 需要是 author 或 strict")
+        raise ValueError("anonymity must be author or strict.")
     if mode not in ("intro", "full"):
-        raise ValueError("mode 需要是 intro 或 full")
+        raise ValueError("mode must be intro or full.")
     permitted = {
         "front",
         "introduction",
@@ -388,26 +388,26 @@ def prepare(paper, mode, anonymity="author"):
         "own_urls",
     }
     if not isinstance(paper, dict) or set(paper) - permitted:
-        raise ValueError("稿件 JSON 包含未知字段")
+        raise ValueError("The manuscript JSON contains unknown fields.")
     intro = paper.get("introduction", "")
     front = paper.get("front", "")
     typ = paper.get("paper_type", "unknown")
     if not isinstance(intro, str) or not isinstance(front, str) or typ not in TYPES:
-        raise ValueError("引言、首页或稿件类型格式不正确")
+        raise ValueError("Invalid introduction, front matter or paper type.")
     identities = paper.get("known_identities", [])
     urls = paper.get("own_urls", [])
     if not all(
         isinstance(v, list) and all(isinstance(s, str) and s.strip() for s in v)
         for v in (identities, urls)
     ):
-        raise ValueError("known_identities 和 own_urls 须为非空字符串的列表")
+        raise ValueError("known_identities and own_urls must be lists of nonempty strings.")
     front_for_check = front if anonymity == "strict" else ""
     if anonymity == "author":
         intro = redact(intro, identities)
     problem = text_problem(intro)
     limitations = [problem] if problem else []
     if any(foreign_intro_heading(line) for line in intro.splitlines()):
-        limitations.append("引言字段含其他主文章节标题，请划清引言边界")
+        limitations.append("The introduction includes other section headings. Check its boundaries.")
     if re.search(
         r"(?m)^[A-Z][a-zA-Z'’-]+(?:[ \t]+[A-Z]\.)?[ \t]+[A-Z][a-zA-Z'’-]+(?:\s*[,¹²*†]|[ \t]*$)",
         "\n".join(
@@ -416,7 +416,7 @@ def prepare(paper, mode, anonymity="author"):
             if not re.search(r"(?i)\banonymous\b|匿名", line)
         ),
     ):
-        limitations_front = ["首页有疑似实名署名行"]
+        limitations_front = ["The front matter may include author names."]
     else:
         limitations_front = []
     ic = check(front_for_check + "\n" + intro, identities, urls, limitations)
@@ -469,9 +469,9 @@ def prepare(paper, mode, anonymity="author"):
         problem = text_problem("\n".join(body.values()))
         lim = [problem] if problem else []
         if malformed:
-            lim.append("每个正文块需要 section 与 text 两个字符串")
+            lim.append("Each body block needs section and text strings.")
         if any(not x.strip() for x in body.values()):
-            lim.append("正文含空白材料块")
+            lim.append("The body contains an empty block.")
         usual_sections = all(
             any(pattern.search(h) for h in sections.values())
             for pattern in (RESULT_SECTION, EVIDENCE_SECTION, END_SECTION)
@@ -479,7 +479,7 @@ def prepare(paper, mode, anonymity="author"):
         if not usual_sections and not complete_theory_body(
             body, sections, bibliography_at
         ):
-            lim.append("正文需要可辨认的结果与结论或讨论，或有明确收尾的理论陈述与证明")
+            lim.append("The body needs identifiable results and a conclusion or discussion, or clearly delimited theoretical statements and proofs.")
         for s in body.values():
             rows_table = [
                 line.strip().strip("|").split("|")
@@ -487,13 +487,13 @@ def prepare(paper, mode, anonymity="author"):
                 if line.lstrip().startswith("|")
             ]
             if rows_table and len({len(cells) for cells in rows_table}) > 1:
-                lim.append("表格列数不一致，须用可核对的原表替换")
+                lim.append("Inconsistent table column counts. Supply the original table.")
                 break
         bc = check(front_for_check + "\n" + joined, identities, urls, lim)
         if anonymity == "author":
             bc["notes"].append(AUTHOR_NOTE)
         bc["notes"].append(
-            "核查可读正文、表格和随文附录文本。图片、外部附件与证明正确性需另行核对。"
+            "The review covers readable body text, tables and included appendices. Check figures, external supplements and proof correctness separately."
         )
     # A body revision changes its reader request fingerprint, while the same
     # anonymous introduction remains joinable across the two product modes.

@@ -193,7 +193,7 @@ class LiteralEnvironment:
     def parse_args(self, w, pos, parsing_state=None):
         end = w.s.find(self.end, pos)
         if end < 0:
-            raise ValueError("LaTeX 环境未闭合，请检查源文件或改用 PDF")
+            raise ValueError("Unclosed LaTeX environment. Check the source or use a PDF.")
         return ParsedMacroArgs(), pos, end - pos
 
 
@@ -212,7 +212,7 @@ class InputArgs:
             match = re.match(r"[^\s%{}\\]+", w.s[token.pos :])
             if not match:
                 raise ValueError(
-                    "LaTeX 子文件名必须是静态路径，请提供可直接读取的工程或 PDF"
+                    "LaTeX includes require static paths. Supply a complete project or a PDF."
                 )
             size = len(match[0])
             arg = w.make_node(
@@ -289,7 +289,7 @@ def resolved(path):
     try:
         return path.resolve()
     except RuntimeError as exc:  # pathlib on Python 3.10–3.12
-        raise ValueError("LaTeX 文件路径含循环符号链接") from exc
+        raise ValueError("There is a symlink cycle in the LaTeX file path.") from exc
 
 
 class Manuscript:
@@ -313,17 +313,17 @@ class Manuscript:
 
     def read(self, path, parents=(), preamble=False, math=False):
         if not path.is_relative_to(self.root) or path in parents:
-            raise ValueError("LaTeX 子文件超出主文件目录或存在循环引用")
+            raise ValueError("A LaTeX include is outside the main file directory or creates a cycle.")
         if self.files >= 256 or len(parents) >= 32:
-            raise ValueError("LaTeX 工程超过 256 次文件读取或 32 层包含")
+            raise ValueError("The LaTeX project exceeds 256 file reads or 32 levels of includes.")
         if not path.is_file():
-            raise ValueError(f"找不到 LaTeX 源文件 {path.name}，请提供完整工程或 PDF")
+            raise ValueError(f"Missing LaTeX source file {path.name}. Supply the complete project or a PDF.")
         with path.open("rb") as handle:
             raw = handle.read(self.remaining + 1)
         self.remaining -= len(raw)
         self.files += 1
         if self.remaining < 0:
-            raise ValueError("LaTeX 工程的展开文本超过大小上限")
+            raise ValueError("The expanded LaTeX project exceeds the size limit.")
         text = FLOAT_OPENERS.sub(r"\\begin{\1}", raw.decode("utf-8-sig"))
         walker = lw.LatexWalker(text, latex_context=CONTEXT, tolerant_parsing=False)
         chain = (*parents, path)
@@ -340,7 +340,7 @@ class Manuscript:
                 return self.render_group(node.nodelist, chain, preamble=preamble)
             nodes.extend(chunk)
         if any(getattr(n, "macroname", None) == "documentclass" for n in nodes):
-            raise ValueError("无法定位 LaTeX 主文档，请提供主 .tex 文件或 PDF")
+            raise ValueError("Could not locate the LaTeX document. Supply the main .tex file or a PDF.")
         return self.render(nodes, chain, preamble=preamble, math=math)
 
     def include(self, node, chain, preamble, math):
@@ -350,7 +350,7 @@ class Manuscript:
             or re.search(r"[\\{}\x00-\x1f:%#~]", name)
             or Path(name).is_absolute()
         ):
-            raise ValueError("LaTeX 子文件需使用工程内的静态相对路径")
+            raise ValueError("LaTeX includes must use static relative paths within the project.")
         rel = Path(name)
         if not rel.suffix:
             rel = rel.with_suffix(".tex")
@@ -359,13 +359,13 @@ class Manuscript:
         if not child.is_relative_to(self.root) or not child.exists():
             child = resolved(chain[-1].parent / rel)
         if not child.is_relative_to(self.root):
-            raise ValueError("LaTeX 子文件超出主文件目录")
+            raise ValueError("A LaTeX include is outside the main file directory.")
         if rel.suffix.lower() == ".bbl":
             return self.private_block("References", r"\bibliography")
         if self.in_figure and rel.suffix.lower() == ".pdf_tex":
             return ""  # Inkscape's text overlay belongs to the illustration.
         if rel.suffix.lower() != ".tex":
-            raise ValueError("LaTeX 只支持包含 .tex 源文件")
+            raise ValueError("LaTeX includes only support .tex source files.")
         return self.read(child, chain, preamble=preamble, math=math)
 
     def metadata(self, node):
@@ -514,7 +514,7 @@ class Manuscript:
                 active.append(active[-1] and switches.get(name))
                 continue
             if name in ("else", "fi") and len(active) == 1:
-                raise ValueError("LaTeX 条件分支未配对，请检查源稿或提供 PDF")
+                raise ValueError("Unmatched LaTeX conditional. Check the source or use a PDF.")
             if name == "else":
                 if active[-1] is not None:
                     active[-1] = active[-2] and not active[-1]
@@ -532,7 +532,7 @@ class Manuscript:
                     ):
                         continue
                 raise ValueError(
-                    "LaTeX 稿件含需要编译才能确定的条件分支，请提供对应版本的 PDF"
+                    "A LaTeX conditional requires compilation. Supply the PDF for the intended version."
                 )
             if name in ("begingroup", "bgroup"):
                 closer = "endgroup" if name == "begingroup" else "egroup"
@@ -540,7 +540,7 @@ class Manuscript:
                 continue
             if name in ("endgroup", "egroup"):
                 if expected_end != name:
-                    raise ValueError("LaTeX 分组边界无法配对，请提供编译好的 PDF")
+                    raise ValueError("Unmatched LaTeX group boundary. Supply the compiled PDF.")
                 self.switch_scopes.pop()
                 continue
             if name == "global":
@@ -558,11 +558,11 @@ class Manuscript:
                 break
             yield n
         if len(active) != 1:
-            raise ValueError("LaTeX 条件分支未闭合，请检查源稿或提供 PDF")
+            raise ValueError("Unclosed LaTeX conditional. Check the source or use a PDF.")
 
     def check_group_end(self):
         if self.switch_scopes[-1][0] is not None:
-            raise ValueError("LaTeX 分组边界无法配对，请提供编译好的 PDF")
+            raise ValueError("Unmatched LaTeX group boundary. Supply the compiled PDF.")
 
     def render_group(self, nodes, chain, preamble=False, math=False):
         # Includes render in their caller's scope. Only a TeX group adds a frame.
@@ -601,11 +601,11 @@ class Manuscript:
                     self.structural_macros.add(declared[1])
             elif name in self.structural_macros:
                 raise ValueError(
-                    "LaTeX 用自定义命令生成章节、署名或子文件，请提供对应版本的 PDF"
+                    "LaTeX macros generate sections, author names or includes. Supply the compiled PDF."
                 )
             elif name == "includeonly":
                 raise ValueError(
-                    "此 LaTeX 工程使用 includeonly 选择章节，请提供完整稿或 PDF"
+                    "This LaTeX project selects chapters with includeonly. Supply the full manuscript or a PDF."
                 )
             elif (
                 preamble
@@ -718,12 +718,12 @@ def latex_paper(path, mode, limit):
         text = reader.read(resolved(path))
         reader.check_group_end()
     except UnicodeDecodeError:
-        raise ValueError("LaTeX 源文件需要使用 UTF-8 编码") from None
+        raise ValueError("LaTeX source files must use UTF-8.") from None
     except (lw.LatexWalkerError, RecursionError):
-        raise ValueError("无法解析 LaTeX 结构，请检查源文件或改用 PDF") from None
+        raise ValueError("Could not parse the LaTeX document. Check the source or use a PDF.") from None
     if not reader.has_intro:
         raise ValueError(
-            "LaTeX 需要用章节标题标出 Introduction / 引言，请传入主 .tex 文件或 PDF"
+            r"Use \section{Introduction} in the main .tex project or supply a PDF."
         )
     paper = markdown(text, mode)
     paper["front"] = "\n".join([*reader.front, paper.get("front", "")])

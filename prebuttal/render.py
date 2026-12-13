@@ -15,35 +15,27 @@ from .rubric import STANDARD
 from .storage import write_bytes
 
 CHECK_LABEL = {
-    "screened": "已对输入文字做规则筛查",
-    "archive_verified": "已核对归档门禁与来源",
-    "blocked": "未通过",
-    "not_requested": "本次未检查",
+    "screened": "Screened the supplied text",
+    "archive_verified": "Verified archive checks and provenance",
+    "blocked": "Failed",
+    "not_requested": "Not checked",
 }
-STAGE = {"v1": "编号 V1", "claims": "V3 引言立靶", "risks": "V3 正文四项"}
+STAGE = {"v1": "Introduction", "claims": "Claim selection", "risks": "Body review"}
 ORIGIN = {
-    "archive": "历史回执",
-    "batch": "本次提交",
-    "sync": "本次同步提交",
-    "cache": "本地缓存",
-    "resumed": "续接已有请求",
-    "not_submitted": "未提交评分请求",
-    "unconfirmed_submission": "首次提交时间待核",
+    "archive": "Archived receipt",
+    "batch": "New batch",
+    "sync": "New request",
+    "cache": "Local cache",
+    "resumed": "Resumed request",
+    "not_submitted": "No request submitted",
+    "unconfirmed_submission": "Submission unconfirmed",
 }
 
 
 def public_reason(reason):
     if reason.startswith(("OpenAI ", "Batch ")):
-        return "读稿服务未完成这次请求，详情见技术审计。"
-    if "引文“" in reason:
-        return reason
-    return (
-        reason.replace("编号 V1 原量表", "引言评分标准")
-        .replace("编号 V1", "引言")
-        .replace("引言立靶", "引言承诺")
-        .replace("正文四项", "正文核查")
-        .replace("V3", "正文核查")
-    )
+        return "The review service could not complete the request. See the technical audit."
+    return reason
 
 
 def md_safe(s):
@@ -61,35 +53,39 @@ def formatted_reason(reason, *, md=False):
 ASSETS = Path(__file__).parent
 URGENCY = ("high", "minor", "external", "clear")
 SHORT_LEVEL = {
-    "high": "高风险",
-    "minor": "次要提醒",
-    "external": "主文未展开",
-    "clear": "未见缺口",
+    "high": "High risk",
+    "minor": "Minor issue",
+    "external": "External detail",
+    "clear": "No clear gap",
 }
 esc = html.escape
 NUMBERS = "①②③④"
-SHORT_INTRO = dict(zip(INTRO, ("前作推进", "作用机制", "证据匹配", "问题分量")))
-BLOCK_LABELS = {"I": "引言段", "B": "正文段", "A": "归档引言段"}
-BLOCK_KEY = "I=引言段 · B=正文段 · A=归档引言段"
-STANDING_NOTE = "这是本稿引言分在录用样本中的位置，不是录用概率。"
+SHORT_INTRO = dict(zip(INTRO, ("Advance", "Mechanism", "Evidence", "Impact")))
+BLOCK_LABELS = {"I": "Introduction block", "B": "Body block", "A": "Archived introduction block"}
+BLOCK_KEY = "I = Introduction · B = Body · A = Archived introduction"
+STANDING_NOTE = "This comparison shows where the introduction ranks among accepted papers. It cannot predict acceptance."
 
 
 def metadata(report):
     parts = [
-        "稿件 " + report["source_id"][:8],
+        "Manuscript " + report["source_id"][:8],
         "Schema v" + report["schema_version"],
-        "仅引言" if report["mode"] == "intro" else "全文",
+        "Introduction only" if report["mode"] == "intro" else "Full manuscript",
     ]
     if report.get("generated_at"):
-        parts.append("生成于 " + report["generated_at"])
+        parts.append("Generated " + report["generated_at"])
     return " · ".join(parts)
 
 
 def split_title(question):
     """Return the short heading and remaining text, or keep the whole question."""
     cut = re.search("[？：。]", question[:40])
+    if not cut:
+        cut = re.search(r"[?:](?=\s|$)", question)
+        if cut and cut.end() > 192:
+            return None, question
     if cut:
-        title_end = cut.end() if cut[0] == "？" else cut.start()
+        title_end = cut.end() if cut[0] in "？?" else cut.start()
         title = question[:title_end].strip()
         if title:
             return title, question[cut.end():].strip()
@@ -135,30 +131,30 @@ def aggregation_note(intro):
     if not agg or (agg["valid_runs"] == 0 and "run_issues" not in agg):
         return ""
     if agg["medoid_run"] is None:
-        return f"4 轮独立复评（有效 {agg['valid_runs']}/4 轮）。至少 3 轮有效才显示均分。"
-    return (f"4 轮独立均分（有效 {agg['valid_runs']}/4 轮）。"
-            f"单轮总分范围 {score_text(agg['total_min'])}–{score_text(agg['total_max'])}。"
-            f"第 {agg['medoid_run']} 轮最接近四维均值（总分 {score_text(agg['medoid_total'])}），"
-            "下方主张、原句和改写建议来自这一代表轮。")
+        return f"Independent reads verified {agg['valid_runs']}/4. At least 3 valid reads are required for a score."
+    return (f"Mean of independent reads ({agg['valid_runs']}/4 valid). "
+            f"Individual totals ranged from {score_text(agg['total_min'])} to {score_text(agg['total_max'])}. "
+            f"Read {agg['medoid_run']} was closest to the four dimension means (total {score_text(agg['medoid_total'])}). "
+            "It supplies the claim, quotations and revision advice below.")
 
 
 def boundary_note(item):
     if not item.get("boundary_warning"):
         return ""
-    scores = " / ".join(score_text(n) if n is not None else "缺测" for n in item["run_scores"])
-    return f"边界波动　四轮得分依次为 {scores}。请结合代表轮原句复核该项。"
+    scores = " / ".join(score_text(n) if n is not None else "missing" for n in item["run_scores"])
+    return f"Scores varied across reads ({scores}). Check the evidence from the representative read."
 
 
 def medoid_note(item):
-    return f"代表轮对应 {score_text(item['medoid_score'])} 分档，本项均分为 {score_text(item['score'])} 分。"
+    return f"The representative read scored {score_text(item['medoid_score'])}. The mean was {score_text(item['score'])}."
 
 
 def delta_text(margin):
     if abs(margin) < Decimal(".005"):
-        return "与录用均值持平"
-    direction = "高" if margin > 0 else "低"
+        return "At the accepted mean"
+    direction = "above" if margin > 0 else "below"
     value = abs(margin).quantize(Decimal(".01"), rounding=ROUND_HALF_UP)
-    return f"比录用均值{direction} {value}"
+    return f"{value} {direction} the accepted mean"
 
 
 def risk_list(body):
@@ -206,17 +202,21 @@ def top_three(intro, body, accepted):
 
 def body_summary(body, counts):
     if body["status"] == "not_requested":
-        return "本次仅评引言，正文未检查。"
+        return "Introduction only. The body was not checked."
     if body["status"] == "withheld":
-        return "正文核查未完成。"
+        return "The body review is incomplete."
     if counts["high"]:
-        return f"正文发现 {counts['high']} 项高风险问题，请先核实"
-    return f"正文未发现高风险问题（另有 {counts['minor']} 项次要提醒）"
+        return f"Check the high-risk findings first ({counts['high']})."
+    minor = counts["minor"]
+    if minor:
+        noun = "issue" if minor == 1 else "issues"
+        return f"No high-risk findings. Review {minor} minor {noun}."
+    return "No high-risk findings."
 
 
 def standing_text(intro, accepted):
     lower, ties, n = standing(intro["total"], accepted)
-    return f"高于 {100 * lower / n:.1f}% 的顶会录用样本（{lower}/{n} 篇，另有 {ties} 篇同分）。"
+    return f"Higher than {100 * lower / n:.1f}% of accepted papers ({lower}/{n}, with {ties} tied)."
 
 
 def block_badge(block):
@@ -252,9 +252,9 @@ def citation_cards(citations):
     for c in citations:
         hover, detail = "", ""
         if c["kind"] == "text":
-            hover = f' title="字符 {c["start"]}–{c["end"]}"'
+            hover = f' title="Characters {c["start"]}–{c["end"]}"'
         else:
-            detail = f'<span>原图 · 文件指纹 {esc(c["source_sha256"][:12])}</span>'
+            detail = f'<span>Original figure · File hash {esc(c["source_sha256"][:12])}</span>'
         out.append(
             f'<figure class="citation"><figcaption class="citation-head"{hover}>{block_badge(c["block"])}{detail}</figcaption>'
             f'<blockquote>{citation_text(c, esc)}</blockquote></figure>'
@@ -264,27 +264,27 @@ def citation_cards(citations):
 
 def quote_drawer(citations, *, expanded=False):
     return (
-        f'<details class="drawer citations"{" open" if expanded else ""}><summary>查看原文依据'
-        f"（{len(citations)} 处）</summary>{citation_cards(citations)}</details>"
+        f'<details class="drawer citations"{" open" if expanded else ""}><summary>Source passages'
+        f" ({len(citations)})</summary>{citation_cards(citations)}</details>"
     )
 
 
-RUBRIC_NOTE = "半分须有超过低一档的原句证据，并指出上档尚缺的一环。"
+RUBRIC_NOTE = "Half points require evidence beyond the lower level and one specific gap to the next level."
 
 
 def grade_rows(cells, index, score):
     for point, row in enumerate(cells):
         yield point, row[index]
         if score == point + 0.5:
-            yield score, f"已满足 {point} 分条件，且原句有进一步的证据；距 {point + 1} 分还差一个能具体指出的环节。"
+            yield score, f"The passages meet level {point} and go further, with one specific requirement left for level {point + 1}."
 
 
 def score_drawer(cells, index, item):
     score = item.get("medoid_score", item["score"])
-    out = ['<details class="drawer grading"><summary>本项 0–4 分判定标准</summary><ul class="rubric">']
+    out = ['<details class="drawer grading"><summary>Scoring criteria (0–4)</summary><ul class="rubric">']
     for point, text in grade_rows(cells, index, score):
         hit = ' class="current" aria-current="true"' if score == point else ""
-        out.append(f"<li{hit}><b>{point:g} 分</b><span>{esc(text)}</span></li>")
+        out.append(f"<li{hit}><b>{point:g}</b><span>{esc(text)}</span></li>")
     note = medoid_note(item) + " " if "medoid_score" in item else ""
     out.append(f'</ul><p class="rubric-note">{note}{RUBRIC_NOTE}</p></details>')
     return "".join(out)
@@ -296,8 +296,8 @@ def dot_plot(items, profiles, *, dimension=None):
     if mini:
         profiles = [p for p in profiles if p["id"] in ("accepted", "rejected")]
     indices = [list(INTRO).index(d) for d in dims]
-    left, right = (6, 118) if mini else (72, 310)
-    width, height = (124, 26) if mini else (340, 162)
+    left, right = (6, 118) if mini else (100, 338)
+    width, height = (124, 26) if mini else (388, 162)
     ys = [13] if mini else [36, 72, 108, 144]
 
     def x(value):
@@ -306,12 +306,12 @@ def dot_plot(items, profiles, *, dimension=None):
     ident = f"dot-{dimension}" if mini else "dot"
     desc = []
     for dim, i in zip(dims, indices):
-        refs = "，".join(f"{p['label']} {p['dims'][i]:.2f}" for p in profiles)
-        desc.append(f"{SHORT_INTRO[dim]}：本稿 {score_text(items[dim]['score'])}，{refs}。")
+        refs = ", ".join(f"{p['label']} {p['dims'][i]:.2f}" for p in profiles)
+        desc.append(f"{SHORT_INTRO[dim]} — this paper {score_text(items[dim]['score'])}, {refs}.")
     out = [
         f'<svg class="{"mini-plot" if mini else "dot-plot"}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="{ident}-title {ident}-desc">',
-        f'<title id="{ident}-title">{SHORT_INTRO[dimension] if mini else "引言四项"}得分与参考均值</title>',
-        f'<desc id="{ident}-desc">{esc("".join(desc))}</desc>',
+        f'<title id="{ident}-title">{SHORT_INTRO[dimension] if mini else "Introduction"} scores and reference means</title>',
+        f'<desc id="{ident}-desc">{esc(" ".join(desc))}</desc>',
     ]
     if not mini:
         for step in range(9):
@@ -359,8 +359,8 @@ def profile_numbers(profile):
 
 def switches(profiles):
     out = [
-        '<div class="profile-controls"><fieldset><legend class="sr">点图参考组，多选</legend><div class="switches">',
-        '<span class="self-key">' + swatch() + "本稿</span>",
+        '<div class="profile-controls"><fieldset><legend class="sr">Reference groups (select any)</legend><div class="switches">',
+        '<span class="self-key">' + swatch() + "This paper</span>",
     ]
     for p in profiles:
         checked = " checked" if p["default_on"] else ""
@@ -369,16 +369,16 @@ def switches(profiles):
             f"{swatch(p['color'], p['dash'])}{esc(p['label'])}</label>"
         )
     out.append(
-        '</div></fieldset><ul class="source-notes" aria-live="polite" aria-label="已选参考线的样本及均值">'
+        '</div></fieldset><ul class="source-notes" aria-live="polite" aria-label="Selected groups, sample sizes and means">'
     )
     for p in profiles:
         hidden = "" if p["default_on"] else " hidden"
         out.append(
-            f'<li id="note-{p["id"]}"{hidden}><b>{esc(p["label"])}</b> · {p["n"]} 篇 · 从上到下 {profile_numbers(p)} · 总分均值 {p["total_mean"]:.2f}。{esc(p["source_note"])}</li>'
+            f'<li id="note-{p["id"]}"{hidden}><b>{esc(p["label"])}</b> · {p["n"]} papers · Means from top to bottom {profile_numbers(p)} · Mean total {p["total_mean"]:.2f}. {esc(profile_source(p))}</li>'
         )
     return (
         "".join(out)
-        + '</ul><p id="no-comparison" class="muted" hidden>当前仅显示本稿。</p></div>'
+        + '</ul><p id="no-comparison" class="muted" hidden>Only this paper is shown.</p></div>'
     )
 
 
@@ -390,24 +390,24 @@ def open_standards(label, style, *, target=None):
 def overview(report, profiles, accepted, records, priorities):
     intro, body = report["intro"], report["body"]
     counts = Counter(f["level"] for _, _, f in records)
-    out = ['<section class="hero" id="overview" aria-label="本稿总览"><div class="hero-grid"><div class="hero-score">']
+    out = ['<section class="hero" id="overview" aria-label="Manuscript overview"><div class="hero-grid"><div class="hero-score">']
     if intro["status"] == "ready":
         out.extend([
-            f'<div class="score-head"><span class="score">{score_text(intro["total"])} <small>/ 16</small></span><span class="muted">引言总分</span></div>',
+            f'<div class="score-head"><span class="score">{score_text(intro["total"])} <small>/ 16</small></span><span class="muted">Introduction score</span></div>',
             f'<p class="standing">{standing_text(intro, accepted)}</p><p class="standing-note">{STANDING_NOTE}</p>',
             dot_plot(intro["items"], profiles),
         ])
     else:
-        out.append(f'<h2>引言评分暂缺</h2><p class="no-data">{formatted_reason(intro["reason"])}</p>')
+        out.append(f'<h2>Introduction score unavailable</h2><p class="no-data">{formatted_reason(intro["reason"])}</p>')
     if note := aggregation_note(intro):
         out.append(f'<p class="aggregation-note">{esc(note)}</p>')
     out.append('</div><div class="hero-summary">')
     if intro["status"] == "ready":
-        out.append(f'<h2>核心主张</h2><blockquote class="claim">{esc(intro["claim"])}</blockquote>')
-    out.append(f'<section id="priorities"><h2>优先改动 Top 3</h2><p class="conclusion">{body_summary(body, counts)}</p>')
+        out.append(f'<h2>Central claim</h2><blockquote class="claim">{esc(intro["claim"])}</blockquote>')
+    out.append(f'<section id="priorities"><h2>Top revision priorities</h2><p class="conclusion">{body_summary(body, counts)}</p>')
     if counts:
-        out.append('<div class="counts" aria-label="正文核查发现数">' + "".join(
-            f'<span class="count {k}">{SHORT_LEVEL[k]} {counts[k]}</span>'
+        out.append('<div class="counts" aria-label="Body findings by severity">' + "".join(
+            f'<span class="count {k}">{SHORT_LEVEL[k]} ({counts[k]})</span>'
             for k in URGENCY if counts[k]
         ) + "</div>")
     if priorities:
@@ -416,7 +416,7 @@ def overview(report, profiles, accepted, records, priorities):
             out.append(f'<li><a href="#{anchor}" title="{esc(title)}">{esc(title)}</a><span>{esc(basis)}</span></li>')
         out.append("</ol>")
     else:
-        out.append('<p class="no-data">现有结果中没有可列的优先项。</p>')
+        out.append('<p class="no-data">No revision priorities are available.</p>')
     out.append("</section></div></div>")
     if intro["status"] == "ready":
         out.append(switches(profiles))
@@ -433,9 +433,9 @@ def score_units(score):
 
 
 def intro_section(intro, profiles, accepted):
-    out = ['<section aria-labelledby="intro-heading"><div class="section-head"><h2 id="intro-heading">引言四项改稿建议</h2></div>']
+    out = ['<section aria-labelledby="intro-heading"><div class="section-head"><h2 id="intro-heading">Revising the introduction</h2></div>']
     if intro["status"] != "ready":
-        return "".join(out) + '<p class="no-data">本次无可核的引言分项。</p></section>'
+        return "".join(out) + '<p class="no-data">No verified introduction scores are available.</p></section>'
     cells = rubric_cells()
     margins = intro_margins(intro, accepted)
     weakest = min(margins, key=margins.get)
@@ -444,14 +444,14 @@ def intro_section(intro, profiles, accepted):
         item = intro["items"][dim]
         score = item["score"]
         weak = dim == weakest
-        tag = '<span class="weak-label">最弱项</span>' if weak else ""
+        tag = '<span class="weak-label">Weakest area</span>' if weak else ""
         out.extend([
             f'<article class="panel{" weakest" if weak else ""}" id="intro-{dim}" tabindex="-1"><div class="item-head"><h3>{NUMBERS[i]} {name}</h3>{tag}</div>',
             f'<div class="score-row"><div><span class="grade">{score_text(score)} <small>/ 4</small></span>{score_units(score)}</div>',
             dot_plot(intro["items"], profiles, dimension=dim),
             f'</div><p class="delta">{delta_text(margins[dim])}</p>',
-            f'<p><span class="label">主要保留</span>{esc(item["reservation"])}</p>',
-            f'<p class="action"><span class="label">改写建议</span>{esc(item["revision"])}</p>',
+            f'<p><span class="label">Main concern</span>{esc(item["reservation"])}</p>',
+            f'<p class="action"><span class="label">Suggested revision</span>{esc(item["revision"])}</p>',
         ])
         if note := boundary_note(item):
             out.append(f'<p class="boundary-warning">{esc(note)}</p>')
@@ -466,7 +466,7 @@ def finding_card(axis, anchor, finding, targets):
     title, text = finding_text(axis, finding)
     badges = "".join(block_badge(b) for b in dict.fromkeys(c["block"] for c in finding["citations"]))
     links = "".join(
-        f'<a class="target-link" href="#target-{i}">对应承诺 {NUMBERS[i-1]}</a>'
+        f'<a class="target-link" href="#target-{i}">Claim {NUMBERS[i-1]}</a>'
         for i in target_numbers(finding, targets)
     )
     meta = (
@@ -474,7 +474,7 @@ def finding_card(axis, anchor, finding, targets):
         f'<span class="muted">{esc(AXES[axis])}</span><span class="refs-badges">{badges}</span>{links}</div>'
     )
     detail = f'<p class="risk-explanation">{esc(text)}</p>' if text else ""
-    action = f'<p class="risk-action"><b>核查动作</b>　{esc(finding["action"])}</p>'
+    action = f'<p class="risk-action"><b>What to check</b> {esc(finding["action"])}</p>'
     if level == "clear":
         return (
             f'<li id="{anchor}" data-level="clear"><details class="drawer clear-entry"><summary>{esc(title)}</summary>'
@@ -490,13 +490,13 @@ def body_section(body, records):
     if body["status"] == "not_requested":
         return ""
     out = [
-        '<section aria-labelledby="body-heading"><div class="section-head"><h2 id="body-heading">正文风险自查清单</h2>',
-        open_standards("为什么正文风险不扣总分？", "quiet", target="why-body-unscored"), "</div>",
+        '<section aria-labelledby="body-heading"><div class="section-head"><h2 id="body-heading">Body review checklist</h2>',
+        open_standards("Why are body findings unscored?", "quiet", target="why-body-unscored"), "</div>",
     ]
     if body["status"] != "ready":
         return "".join(out) + f'<p class="no-data">{formatted_reason(body["reason"])}</p></section>'
     targets = body["targets"]
-    out.append(f'<details class="targets"><summary>本次正文核查对照的 {len(targets)} 条引言承诺</summary><ol>')
+    out.append(f'<details class="targets"><summary>Introduction claims checked against the body ({len(targets)})</summary><ol>')
     for i, t in enumerate(targets, 1):
         out.append(f'<li id="target-{i}" tabindex="-1">{esc(t["claim"])}{citation_cards([t["citation"]])}</li>')
     out.append('</ol></details><div class="risk-list">')
@@ -505,13 +505,13 @@ def body_section(body, records):
         card = finding_card(axis, anchor, finding, targets)
         (clear if finding["level"] == "clear" else out).append(card)
     if clear:
-        out.extend([f'<details class="clear-group"><summary>已核查、未见缺口（{len(clear)}）</summary><ul>', *clear, "</ul></details>"])
+        out.extend([f'<details class="clear-group"><summary>Checked with no clear gap ({len(clear)})</summary><ul>', *clear, "</ul></details>"])
     return "".join(out) + "</div></section>"
 
 
 def fee_text(amount):
     if amount is None:
-        return "金额待核"
+        return "Cost unconfirmed"
     value = Decimal(amount)
     return "<$0.01" if value < Decimal(".01") else f"${value.quantize(Decimal('.01'), rounding=ROUND_HALF_UP)}"
 
@@ -549,20 +549,20 @@ def check_notes(quality):
 
     intro, body = sentences("introduction"), sentences("body")
     return [
-        *(("引言与正文", s) for s in intro if s in body),
-        *(("引言", s) for s in intro if s not in body),
-        *(("正文", s) for s in body if s not in intro),
+        *(("Introduction and body", s) for s in intro if s in body),
+        *(("Introduction", s) for s in intro if s not in body),
+        *(("Body", s) for s in body if s not in intro),
     ]
 
 
 def receipt_rows(billing):
     def inputs(n, read, written):
-        return f"{n}（缓存读 {read}、写 {written}）"
+        return f"{n} (cache reads {read}, writes {written})"
 
     new_read = new_written = 0
     for receipt in billing["receipts"]:
         usage = receipt["usage"]
-        in_tokens = out_tokens = "用量待核"
+        in_tokens = out_tokens = "Usage unconfirmed"
         if usage is not None:
             read, written = usage["cached_input_tokens"], usage["cache_write_tokens"]
             in_tokens = inputs(usage["input_tokens"], read, written)
@@ -571,12 +571,12 @@ def receipt_rows(billing):
                 new_read += read
                 new_written += written
         yield (
-            STAGE[receipt["stage"]] + (f" 第 {receipt['replicate']} 轮" if "replicate" in receipt else ""),
+            STAGE[receipt["stage"]] + (f" read {receipt['replicate']}" if "replicate" in receipt else ""),
             ORIGIN[receipt["origin"]] + " · " + receipt.get("transport", "batch").title(),
             receipt["model"] + " / medium", in_tokens, out_tokens, receipt["usd"],
         )
     yield (
-        "合计（本次新增）", "—", "—", inputs(billing["new_input_tokens"], new_read, new_written),
+        "New charges this run", "—", "—", inputs(billing["new_input_tokens"], new_read, new_written),
         str(billing["new_output_tokens"]), billing["new_usd"],
     )
 
@@ -588,53 +588,53 @@ def audit(report, *, md=False):
     def paragraph(text):
         out.append(md_safe(text) if md else f'<p class="receipt">{esc(text)}</p>')
 
-    paragraph("稿件 " + report["source_id"])
+    paragraph("Manuscript " + report["source_id"])
     checks = [
         (name, CHECK_LABEL[quality[key]["anonymity"]], CHECK_LABEL[quality[key]["completeness"]])
-        for key, name in (("introduction", "引言"), ("body", "正文"))
+        for key, name in (("introduction", "Introduction"), ("body", "Body"))
     ]
-    out.append(table(("范围", "匿名检查", "完整度检查"), checks, md=md))
+    out.append(table(("Scope", "Anonymity", "Completeness"), checks, md=md))
     for scope, note in check_notes(quality):
-        paragraph(f"{scope}　{note}")
+        paragraph(f"{scope} — {note}")
     for module in (report["intro"], report["body"]):
         if module["status"] == "withheld":
-            paragraph("缺测原由　" + module["reason"])
+            paragraph("Reason for withholding — " + module["reason"])
     cs = quality["citations"]
     paragraph(
-        f"唯一回指　{cs['text_verified']} 次文字引用通过，{cs['figure_verified']} 次图像引用按图块及文件指纹通过，"
-        f"{cs['failed']} 次未通过。多项共用一处时分别计次。"
+        f"Verified {cs['text_verified']} text citations and {cs['figure_verified']} figure citations by block and file hash. "
+        f"Failed checks — {cs['failed']}. Each use of a passage counts separately."
     )
     for issue in cs["issues"]:
         paragraph(issue)
     agg = report["intro"].get("aggregation", {})
     if "citation_checks" in agg:
-        paragraph("引言统计四轮实际核验的选句，含未出分轮次。正文另计承诺及最终正文引文。报告展示代表轮的引言原句。")
+        paragraph("Introduction counts include all four reads, even those without a score. Body counts include claim citations and final body quotations. The report shows the introduction passages from the representative read.")
         for r, checks in enumerate(agg["citation_checks"], 1):
             issue = agg.get("run_issues", [None] * 4)[r - 1]
-            paragraph(f"引言第 {r} 轮　引文通过 {checks['verified']} 次，失败 {checks['failed']} 次。" + (f"本轮缺测。{issue}" if issue else ""))
-    paragraph("各行列出原回执的用量和费用。合计只计入本次新增。")
+            paragraph(f"Introduction read {r} — {checks['verified']} verified, {checks['failed']} failed." + (f" Read withheld. {issue}" if issue else ""))
+    paragraph("Each row shows the original receipt. The total includes only new usage and charges for this run.")
     out.append(table(
-        ("阶段", "来源", "模型", "输入 tokens", "输出 tokens", "费用"),
+        ("Stage", "Source", "Model", "Input tokens", "Output tokens", "Cost"),
         receipt_rows(quality["billing"]), md=md, fees=True,
     ))
     return "\n\n".join(out) if md else "".join(out)
 
 
 CHART_TITLES = {
-    "匿名顶会录拒排对率": "四种评分方法把录用稿排在前面的比例",
-    "引文证据独立复核支持率": "抽查中，所引原句能支撑判断的比例",
+    "匿名顶会录拒排对率": "How often each method ranked the accepted paper higher",
+    "引文证据独立复核支持率": "Share of judgments supported by the cited passages",
 }
 CHART_LABELS = {
     "outcomes": {
-        "引言四项": "引言四项（本报告）",
-        "全文直读": "直接读全文打分",
-        "引言直读": "直接读引言打分",
-        "旧正文扣分（已弃用）": "正文风险加总（旧版）",
+        "引言四项": "Introduction rubric",
+        "全文直读": "Direct full-paper score",
+        "引言直读": "Direct introduction score",
+        "旧正文扣分（已弃用）": "Body risk sum (retired)",
     },
     "quote_support": {
-        "引言分项原句": "引言单项评分",
-        "正文核查引用": "正文风险判断",
-        "直接读引言（黑盒）": "直接读引言给总分",
+        "引言分项原句": "Introduction scores",
+        "正文核查引用": "Body findings",
+        "直接读引言（黑盒）": "Direct introduction score",
     },
 }
 
@@ -652,7 +652,7 @@ def bar_chart(title, rows, random=False, *, note="", active_rows=(0,)):
             f'<span class="bar-value">{value:.1f}%</span></div>'
         )
     if random:
-        out.append('<div class="bar-row"><span class="chance-label">50% 随机</span></div>')
+        out.append('<div class="bar-row"><span class="chance-label">50% chance</span></div>')
     out.append("</div>")
     if note:
         out.append(f'<p class="figure-note">{esc(note)}</p>')
@@ -669,10 +669,10 @@ def outcome_notes(note, rates):
         return note, ""
     papers, pairs, old, other = match.groups()
     old_rate = rates.get("旧正文扣分（已弃用）", float(old))
-    lower = "，两者均低于引言四项" if rates.get("引言四项", 0) > max(old_rate, float(other)) else ""
+    lower = ", both below the introduction rubric" if rates.get("引言四项", 0) > max(old_rate, float(other)) else ""
     return (
-        f"四种方法均有有效评分的历史匿名稿共 {papers} 篇，组成 {pairs} 对同届录用稿与拒稿。",
-        f"已弃用的四项正文风险加总法排对 {old_rate:.1f}%，另一种正文综合评分排对 {other}%{lower}。",
+        f"All four methods scored {papers} anonymous manuscripts, yielding {pairs} accepted–rejected pairs from the same conference editions.",
+        f"The retired body risk sum ranked {old_rate:.1f}% of pairs correctly. A holistic body score reached {other}%{lower}. ",
     )
 
 
@@ -684,8 +684,8 @@ def quote_note(note):
     if not match:
         return note
     intro, body, direct = match.groups()
-    return (f"按「获原句支持的条数 / 抽查条数」计，引言单项评分 {intro}，正文风险判断 {body}，"
-            f"直接读引言给总分 {direct}。三组抽查对象和分母不同。")
+    return (f"Supported judgments among those checked were {intro} for individual introduction scores, {body} for body findings "
+            f"and {direct} for direct introduction scores. The samples and denominators differ.")
 
 
 CCF_GROUPS = ("A", "B", "C", "outside")
@@ -703,9 +703,9 @@ def profile_source(profile):
     note = profile["source_note"]
     group = {"accepted": "录用稿", "rejected": "拒稿"}.get(profile["id"])
     if group and note == f"ICLR、NeurIPS 历史匿名初稿；筛查与独立复核中具有有效引言四项分的{group}。":
-        return "ICLR、NeurIPS 往届匿名初稿（两批历史盲测合并样本）。"
+        return "Anonymous ICLR and NeurIPS submissions pooled from two blind evaluations."
     years = ccf_years(profile)
-    return f"{years} 年已发表论文的引言。" if years else note
+    return f"Introductions from papers published in {years}." if years else note
 
 
 def reference_trends(profiles):
@@ -715,53 +715,52 @@ def reference_trends(profiles):
         accepted, rejected = groups["accepted"], groups["rejected"]
         a, r = round(accepted["total_mean"], 2), round(rejected["total_mean"], 2)
         if accepted["model"] == rejected["model"] and a > r:
-            result = f"同一模型评分时，顶会录用稿的均值为 {a:.2f} 分，高于拒稿的 {r:.2f} 分。"
+            result = f"With the same model, accepted papers averaged {a:.2f}, above the {r:.2f} mean for rejected papers. "
         else:
-            result = f"顶会录用稿和拒稿的均值分别为 {a:.2f} 分和 {r:.2f} 分。"
+            result = f"Accepted and rejected papers averaged {a:.2f} and {r:.2f}, respectively. "
     if not all(key in groups for key in CCF_GROUPS):
         return result
     cohorts = [groups[key] for key in CCF_GROUPS]
     if len({p["model"] for p in cohorts}) != 1:
-        return result + "发表场所各档使用的模型不同，比较均值时请对照模型列。"
+        return result + "The venue groups used different models. See the model column before comparing means. "
     years = {ccf_years(p) for p in cohorts}
-    period = f"{next(iter(years))} 年" if len(years) == 1 and None not in years else ""
+    period = f"{next(iter(years))} " if len(years) == 1 and None not in years else ""
     means = [round(p["total_mean"], 2) for p in cohorts]
     descending = all(left > right for left, right in zip(means, means[1:]))
-    trend = "均值逐档降低" if descending else "各档均值如下"
+    trend = "the means decreased across tiers" if descending else "the means varied by tier"
     values = " → ".join(f"{p['label']} {p['total_mean']:.2f}" for p in cohorts)
-    return result + f"{period}已发表论文按场所分档后，{trend}（{values}）。"
+    return result + f"For {period}published papers, {trend} ({values}). "
 
 
 def ccf_sampling():
     data = json.loads(references.PROFILE_PATH.read_bytes())
     groups = data.get("dev_measurement", {}).get("by_group", {})
     sizes = {sum(groups[key].values()) for key in CCF_GROUPS if key in groups}
-    invited = f"每档送评 {next(iter(sizes))} 篇。" if len(sizes) == 1 and all(k in groups for k in CCF_GROUPS) else ""
+    invited = f"Each tier started with {next(iter(sizes))} papers. " if len(sizes) == 1 and all(k in groups for k in CCF_GROUPS) else ""
     return (
-        f"{invited}被模型认出、文本异常或引文未过核验的稿件不计入均值。"
-        "各档样本较小且跨学科，差异受抽样影响，只作大致参照。"
+        f"{invited}Means exclude recognized manuscripts and those with invalid text or unverifiable citations. "
+        "These small, cross-disciplinary samples give only a rough comparison."
     )
 
 
 def reference_table(profiles, *, md):
     shared_model = len({p["model"] for p in profiles}) == 1
-    headers = ["参考组", "有效篇数", "总分均值"]
+    headers = ["Reference group", "Scored papers", "Mean total"]
     if not shared_model:
-        headers.append("模型")
-    headers.append("样本来源")
+        headers.append("Model")
+    headers.append("Source")
     rows = []
     for p in profiles:
-        label = {"顶会录用均值": "顶会录用稿", "顶会拒稿均值": "顶会拒稿"}.get(p["label"], p["label"])
-        row = [label, str(p["n"]), f'{p["total_mean"]:.2f}']
+        row = [p["label"], str(p["n"]), f'{p["total_mean"]:.2f}']
         if not shared_model:
             row.append(p["model"])
         rows.append([*row, profile_source(p)])
     if not shared_model:
-        model_note = "各组按同一量表评分，所用模型见表。"
+        model_note = "All groups used the same rubric. The table lists the models. "
     elif profiles[0]["model"] == batch.MODEL:
-        model_note = "各组均使用上述引言评分模型和量表。"
+        model_note = "All groups used the same introduction model and rubric. "
     else:
-        model_note = f"各组均由 {profiles[0]['model']} 按同一量表评分。"
+        model_note = f"All groups used {profiles[0]['model']} with the same rubric. "
     return model_note, table(headers, rows, md=md)
 
 
@@ -788,7 +787,7 @@ def standards(profiles, accepted, *, md=False):
         content = md_safe(text) if md else esc(text)
         if label:
             bold = f"**{md_safe(label)}**" if md else f"<strong>{esc(label)}</strong>"
-            content = bold + "　" + content
+            content = bold + " " + content
         return content if md else f"<p>{content}</p>"
 
     def points(entries, *, ordered=False, style=None):
@@ -809,8 +808,8 @@ def standards(profiles, accepted, *, md=False):
         if md:
             numbers = [(label, f"{v:.1f}%") for label, v in rows]
             if random:
-                numbers.append(("随机猜测", "50%"))
-            headers = ("评分方法", "排对比例") if random else ("判断来源", "获原句支持的比例")
+                numbers.append(("Chance", "50%"))
+            headers = ("Method", "Pairs ranked correctly") if random else ("Judgment", "Supported by citations")
             return f"**{md_safe(title)}**\n\n{table(headers, numbers, md=True)}\n\n{md_safe(note)}"
         methods = [label for label, _ in series]
         active_rows = (0,)
@@ -820,94 +819,119 @@ def standards(profiles, accepted, *, md=False):
 
     model_note, profile_table = reference_table(profiles, md=md)
 
-    comparison = f"引言四项在录用与拒稿配对中排对 {intro_rate:.1f}%。" if intro_rate is not None else ""
-    rank_lead = f"仅凭引言四项就排对 {intro_rate:.1f}%" if intro_rate is not None else None
-    ranking = "往届 ICLR、NeurIPS 的匿名初稿按同届配对，每对一篇录用稿和一篇拒稿。" if rank_lead else "每对含同届的一篇录用稿和一篇拒稿。"
+    comparison = f"The introduction rubric ranked {intro_rate:.1f}% of accepted–rejected pairs correctly. " if intro_rate is not None else ""
+    rank_lead = f"Introduction rubric accuracy of {intro_rate:.1f}%" if intro_rate is not None else None
+    ranking = (
+        "Each pair included an accepted and a rejected anonymous submission from the same edition of ICLR or NeurIPS. "
+        if rank_lead else "Each pair included one accepted and one rejected paper from the same conference edition. "
+    )
     if "全文直读" in rates and "引言直读" in rates:
         full, intro = rates["全文直读"], rates["引言直读"]
-        lower = "，均低于引言四项" if intro_rate is not None and max(full, intro) < intro_rate else ""
-        ranking += f"同一模型直接读全文排对 {full:.1f}%，直接读引言排对 {intro:.1f}%{lower}。"
+        lower = ", both below the introduction rubric" if intro_rate is not None and max(full, intro) < intro_rate else ""
+        ranking += f"The same model scored {full:.1f}% reading the full paper directly and {intro:.1f}% reading the introduction directly{lower}. "
 
     support = dict(evidence["quote_support"]["series"])
     structured = ("引言分项原句", "正文核查引用")
     support_result = ""
     if all(label in support for label in (*structured, "直接读引言（黑盒）")):
-        support_result = (f"所引原句支持了 {support[structured[0]]:.1f}% 的引言单项评分和 {support[structured[1]]:.1f}% 的正文风险判断。"
-                          f"直接读引言给总分的一组为 {support['直接读引言（黑盒）']:.1f}%。")
+        support_result = (
+            f"The passages supported {support[structured[0]]:.1f}% of introduction scores and "
+            f"{support[structured[1]]:.1f}% of body findings. The direct introduction score had "
+            f"{support['直接读引言（黑盒）']:.1f}% support. "
+        )
     if all(label in support and round((100 - support[label]) / 10) == 1 for label in structured):
-        support_result += "引言评分和正文核查中，仍有约一成判断的推理可能偏牵强。"
+        support_result += "Roughly one in ten rubric scores and body findings lacked sufficient support. "
 
     reference_notes = [
-        ("首屏“高于 XX%”与前 10% 门槛", "历史参考组单轮总分每 0.5 分一档，首屏按本稿实际总分统计严格低于它的录用稿，同分另列。"
-         f"第 90 百分位 {cutoff:g}/16 就是前 10% 的分数门槛。{n} 篇中有 {below} 篇严格低于它，"
-         f"另有 {tied} 篇同分，因此拿到 {cutoff:g} 分显示“高于 {100 * below / n:.1f}%”。"),
+        ("Percentiles and ties",
+         "The overview counts accepted papers strictly below your score and reports ties separately. "
+         f"Historical single-read scores use half-point steps. At the 90th percentile ({cutoff:g}/16), "
+         f"{below} of {n} papers scored lower and {tied} tied. A score of {cutoff:g} therefore ranks "
+         f"higher than {100 * below / n:.1f}% of accepted papers."),
     ]
     if any(p["id"] in CCF_GROUPS for p in profiles):
-        reference_notes.append(("CCF 各档样本量", ccf_sampling()))
+        reference_notes.append(("CCF sample sizes", ccf_sampling()))
 
-    title = "公开评分标准与实证依据"
+    title = "Rubric and evidence"
     out = [
         f'<details><summary>{title}</summary>' if md else (
             f'<dialog id="standards" aria-labelledby="standards-title"><div class="modal-head"><h2 id="standards-title">{title}</h2>'
-            '<button type="button" class="modal-close" data-close autofocus aria-label="关闭评分标准">关闭</button></div><div class="modal-body">'
+            '<button type="button" class="modal-close" data-close autofocus aria-label="Close rubric">Close</button></div><div class="modal-body">'
         ),
-        heading("一、我们测什么"),
-        paragraph("本报告不评文采、排版或修辞包装，只看引言的主张和正文兑现承诺的证据。"),
-        paragraph("只凭引言原句，看同一条核心主张能否经得起推敲。", "引言四项打分（0–16 分）"),
+        heading("1. What the review measures"),
+        paragraph("The review examines the scientific claim in the introduction and the evidence in the body. Writing style and formatting do not affect the score."),
+        paragraph("All four dimensions assess the same central claim using only passages from the introduction.", "Introduction score (0–16)"),
         points([
-            ("① 前作推进", "比最接近的前作实质多做到了什么？"),
-            ("② 作用机制", "为什么这个改动能解决旧限制？"),
-            ("③ 证据匹配", "引言给出的结果能支撑主张所说的范围吗？"),
-            ("④ 问题分量", "谁被旧限制卡住，解决后能带来多大收益？"),
+            ("① Advance", "What can the authors do beyond the closest prior work?"),
+            ("② Mechanism", "Why does this change address the earlier limitation?"),
+            ("③ Evidence", "Do the reported results support the full scope of the claim?"),
+            ("④ Impact", "Who faces this constraint, and what becomes possible when it is lifted?"),
         ], style="method-dimensions"),
-        paragraph("单轮每项 0–4 分，0.5 分一档，四项等权相加，满分 16。2 分是合格的常规推进，3 分要有原句可证的实质亮点，"
-                  f"4 分留给罕见的边界突破。四项各得 2 分即 8/16，顶会录用稿均值为 {accepted['total_mean']:.2f}/16。"),
-        paragraph("展开每项建议下的「本项 0–4 分判定标准」可对照本稿档位。半分要说清哪里超出低档、离高档还缺哪一环。"),
-        paragraph("全文模式对照引言承诺，检查" + "、".join(AXES.values()) + "。每条发现按“"
-                  + " / ".join(SHORT_LEVEL[k] for k in URGENCY) + "”分级，并给出核查动作。", "正文四轴核查（4 档风险清单，不扣总分）"),
+        paragraph("Each read scores four equally weighted dimensions from 0 to 4 in half-point steps. "
+                  "A 2 marks a sound incremental advance. A 3 requires a substantial contribution backed by the cited passages. "
+                  f"A 4 is reserved for rare breakthroughs. Four scores of 2 give 8/16. Accepted papers averaged {accepted['total_mean']:.2f}/16."),
+        paragraph("Open “Scoring criteria (0–4)” under each recommendation to compare the evidence with the score levels. " + RUBRIC_NOTE),
+        paragraph("The four checks cover " + ", ".join(AXES.values()) + ". Each finding includes a next step and one of four labels "
+                  + " / ".join(SHORT_LEVEL[k] for k in URGENCY) + ".", "Body review (unscored)"),
 
-        heading("二、我们怎么评"),
+        heading("2. How the review works"),
         points([
-            ("去敏、编号，认出即弃权", "默认在本机移除首页署名与单位、致谢和参考文献，遮盖邮箱和项目链接。"
-             "只送评去敏后的编号文本（I 为引言，B 为正文）。模型自报认出特定论文时，该轮弃权并标缺测。"),
-            ("固定配置，只读引言", f"{batch.MODEL} 使用 medium 推理强度和冻结的 V1 量表，看不到正文。"
-             "每轮锁定一条核心主张，先写四项保留意见，再逐项选原句、写理由、定档。自称“首次”或“SOTA”、堆砌跑分都不加分。"
-             "v1.2.0 独立评 4 轮，至少 3 轮有效才取均值，否则标记缺测。"
-             "代表轮是四维距均值最近的一轮，提供原句与改写建议。某维跨 2 分线或极差 ≥1 分时显示边界提示。旧版报告保留其单轮分数。"),
-            ("独立核查正文", "另从引言提取 1–3 条核心承诺，每条绑定原句。正文读者对照承诺逐轴核查，看不到引言分数。"),
-            ("程序核验，未通过就标缺测", "每条文字引文须在去敏文本中逐字、唯一定位到编号段落和字符区间。引言整段选句可含脱敏替换符，去掉标记后仍须有正文文字。"
-             "引言承诺及正文自由短引（含扩展）须避开脱敏替换符。"
-             "半分须另附一句说明。③须标出主张范围的引文，得 2 分及以上还须引结果。程序核查说明格式和引文编号。"
-             "模块各自核验，失败就注明缺测原因，不补写。若引言输入未过检查，正文也无法核查。"),
+            ("Screen and number the text",
+             "By default, local processing removes front-page names and affiliations, acknowledgments and references, "
+             "and masks email addresses and project links. The reader receives only screened blocks "
+             "(I for introduction, B for body). If the reader recognizes the specific paper, it abstains and the read is marked missing."),
+            ("Score the introduction",
+             f"{batch.MODEL} uses medium reasoning and the frozen V1 rubric without seeing the body. "
+             "For one central claim it records four reservations, then selects passages, explains each judgment and assigns a score. "
+             "Claims of priority, SOTA labels and the number of benchmarks earn no credit on their own. "
+             "From v1.2.0, at least three of four independent reads must be valid to report a mean. "
+             "The read closest to the four dimension means supplies the quotations and advice. A warning marks scores that straddle 2 "
+             "or span at least one point. Older reports retain their single-read scores."),
+            ("Check the body independently",
+             "A separate step extracts 1–3 claims from the introduction, each linked to a passage. "
+             "The body reader checks the claims without seeing the introduction score."),
+            ("Verify the evidence",
+             "Each quotation must match a unique, verbatim span in a numbered block of the screened text. "
+             "The report stores its character offsets. Only whole introduction excerpts with substantive text may include redaction markers. "
+             "Claim and body quotations must avoid them. A joined line break can be restored only from a unique source match. "
+             "Half points require a one-sentence explanation. Dimension ③ needs a citation for the claim scope and, "
+             "for a score of 2 or above, a result citation. The program checks the format and excerpt IDs. "
+             "Each withheld module includes a reason. If the introduction fails input checks, the body cannot be checked."),
         ], ordered=True, style="method-steps"),
 
-        heading("三、凭什么认为有效"),
-        heading("1. 用匿名初稿区分顶会录用与拒稿", 4, anchor="why-body-unscored"),
-        paragraph(ranking + "录用稿在前算排对，同分算对一半，随机猜测为 50%。", rank_lead),
-        paragraph(body_rates + "可修笔误也不该拉低整稿分数，因此正文只列核查清单，不扣引言总分。"),
+        heading("3. What the studies found"),
+        paragraph("These historical results describe the original review instructions. The English response instructions have not been independently validated."),
+        heading("Ranking accepted and rejected submissions", 4, anchor="why-body-unscored"),
+        paragraph(ranking + "Ranking the accepted paper higher earns one point, a tie earns half and chance averages 50%.", rank_lead),
+        paragraph(body_rates + "Body findings can include correctable typos. They guide revision and do not reduce the introduction score."),
         chart("outcomes", ("引言四项",), cohort_note),
 
-        heading("2. 用参考样本检验分数梯度", 4),
-        paragraph(reference_trends(profiles) + model_note + "只有四项齐全才计入篇数和均值（满分 16）。"),
+        heading("Comparing reference groups", 4),
+        paragraph(reference_trends(profiles) + model_note + "Counts and means include only complete four-dimension scores out of 16."),
         profile_table,
         points(reference_notes),
 
-        heading("3. 独立抽查原句能否支撑判断", 4),
-        paragraph("报告所列的文字引文全部经过程序逐字定位。另请一个独立模型抽查「单看所引原句，能否支持这条判断？」"),
+        heading("Checking whether citations support judgments", 4),
+        paragraph("The program locates quotations in the source. An independent model separately checked whether the cited passages alone supported each sampled judgment."),
         chart("quote_support", structured, quote_note(evidence["quote_support"]["note"])),
-        paragraph(support_result + "报告保留全部所引原句，可逐条展开核实。"),
+        paragraph(support_result + "Expand the cited passages to check the reasoning yourself."),
 
-        heading("四、已知边界与使用注意"),
+        heading("4. Limits and interpretation"),
         points([
-            ("四轮复评仍须回看原句", "200 篇独立留出初稿上，95% 单篇总分误差半宽从单轮 1.09 分降至四轮 0.47 分，跳分 ≥1 分从 26.2% 降至 1.7%。"
-             "约半数稿件至少一维触发边界提示，两组四轮均分的三档硬伤建议仍有 14.2% 翻转，补稿档次须由作者结合原句复核。"),
-            ("适用于引言写作结构自查与改稿线索", "留出集同届录拒排对率 64.4%，高于随机。Oral 与 Poster 的排对率为 43.0%，未能区分两档。"
-             "与早期人类审稿均分的届内相关为 −0.011。仅凭引言无法核查正文实验强度、推导假设或外部新颖性，也不能预测录用或替代全文评审。"),
-            ("不能换算成录用概率，也不擅长细分录用稿内部档次", comparison
-             + "换用 gpt-6.2-astra 按同一量表评 ICLR 2026 的 252 篇匿名稿，口头报告（Oral）排在海报（Poster）前面的配对占 60.8%。"
-             "两次测试的模型和比较对象不同，群体统计无法换算成单篇稿件的录用概率。"),
-            ("评测、资源或理论稿的「② 作用机制」容易偏低", "这几类工作往往不以提出新方法或新模块为主。先看该项具体对哪一点有保留，不必因一项低分担心整篇稿件。"),
-            ("正文“高风险”有时会放大可修问题", "符号笔误或表述瑕疵也可能被标为高风险。请回到所引原文，按核查动作判断是否影响核心主张。"),
+            ("Read the evidence even after averaging",
+             "On 200 held-out manuscripts, the estimated 95% error half-width fell from 1.09 points for one read to 0.47 for four. "
+             "Differences of at least one point fell from 26.2% to 1.7%. About half of the papers triggered a warning. "
+             "The three-way revision recommendation changed in 14.2% of paired four-read assessments."),
+            ("Use the score to revise the introduction",
+             "On the held-out set, within-edition ranking accuracy was 64.4% for accepted versus rejected papers and 43.0% for Oral versus Poster. "
+             "Correlation with early human ratings was −0.011. The introduction alone cannot establish experimental strength, proof validity or novelty against outside work."),
+            ("Acceptance probabilities remain unknown", comparison
+             + "In a separate test of 252 anonymous ICLR 2026 submissions, gpt-6.2-astra used the same rubric and ranked Oral above Poster in 60.8% of pairs. "
+             "The models and comparison groups differed. Neither study predicts the outcome for an individual paper."),
+            ("Mechanism scores need context",
+             "Evaluations, resources and theory papers may score lower on ② because their contribution takes a different form. Review the specific concern before revising."),
+            ("Verify high-risk findings",
+             "Notation errors and unclear wording can trigger a high-risk label. Use the cited passage and suggested check to decide whether the issue affects the central claim."),
         ]),
         "</details>" if md else "</div></dialog>",
     ]
@@ -919,15 +943,15 @@ def md_citations(citations):
     for c in citations:
         label = c["block"]
         if c["kind"] == "figure":
-            label += " · 原图 " + c["source_sha256"][:12]
-        out.append(f'> **{label}**　{citation_text(c, md_safe)}')
+            label += " · Original figure " + c["source_sha256"][:12]
+        out.append(f'> **{label}** {citation_text(c, md_safe)}')
     return "\n\n".join([*out, BLOCK_KEY])
 
 
 def md_intro(intro, accepted):
-    out = ["## 引言四项改稿建议"]
+    out = ["## Revising the introduction"]
     if intro["status"] != "ready":
-        return [*out, "引言分暂缺。" + formatted_reason(intro["reason"], md=True)]
+        return [*out, "Introduction score unavailable. " + formatted_reason(intro["reason"], md=True)]
     margins = intro_margins(intro, accepted)
     weakest = min(margins, key=margins.get)
     cells = rubric_cells()
@@ -935,23 +959,23 @@ def md_intro(intro, accepted):
         item = intro["items"][dim]
         score = item["score"]
         out.extend([
-            f'<a id="intro-{dim}"></a>', f"### {NUMBERS[i]} {name}　{score_text(score)} / 4",
-            ("**最弱项** · " if dim == weakest else "") + delta_text(margins[dim]),
-            "**主要保留**　" + md_safe(item["reservation"]), "**改写建议**　" + md_safe(item["revision"]),
+            f'<a id="intro-{dim}"></a>', f"### {NUMBERS[i]} {name} {score_text(score)} / 4",
+            ("**Weakest area** · " if dim == weakest else "") + delta_text(margins[dim]),
+            "**Main concern** " + md_safe(item["reservation"]), "**Suggested revision** " + md_safe(item["revision"]),
         ])
         if note := boundary_note(item):
             out.append("**" + note + "**")
         if dim == "mechanism" and intro["mechanism_tip"]:
             out.append(md_safe(intro["mechanism_tip"]))
         grade = item.get("medoid_score", score)
-        marker = "（代表轮）" if "medoid_score" in item else "（本稿）"
+        marker = " (representative read)" if "medoid_score" in item else " (this paper)"
         out.extend([
-            "<details><summary>本项 0–4 分判定标准</summary>",
-            table(("分档", "标准"), [
-                (f"{point:g} 分" + (marker if point == grade else ""), text)
+            "<details><summary>Scoring criteria (0–4)</summary>",
+            table(("Level", "Criteria"), [
+                (f"{point:g}" + (marker if point == grade else ""), text)
                 for point, text in grade_rows(cells, i, grade)
             ], md=True), (medoid_note(item) + " " if "medoid_score" in item else "") + RUBRIC_NOTE, "</details>",
-            "<details><summary>查看原文依据</summary>", md_citations(item["citations"]), "</details>",
+            "<details><summary>Source passages</summary>", md_citations(item["citations"]), "</details>",
         ])
     return out
 
@@ -959,18 +983,18 @@ def md_intro(intro, accepted):
 def md_body(body, records):
     if body["status"] == "not_requested":
         return []
-    out = ["## 正文风险自查清单"]
+    out = ["## Body review checklist"]
     if body["status"] != "ready":
         return [*out, formatted_reason(body["reason"], md=True)]
     targets = body["targets"]
-    out.append(f"<details><summary>本次正文核查对照的 {len(targets)} 条引言承诺</summary>")
+    out.append(f"<details><summary>Introduction claims checked against the body ({len(targets)})</summary>")
     for i, target in enumerate(targets, 1):
         out.extend([f'<a id="target-{i}"></a>', f'{NUMBERS[i-1]} {md_safe(target["claim"])}', md_citations([target["citation"]])])
     out.append("</details>")
     clear = []
     for axis, anchor, f in records:
         title, text = finding_text(axis, f)
-        links = " · ".join(f"[对应承诺 {NUMBERS[i-1]}](#target-{i})" for i in target_numbers(f, targets))
+        links = " · ".join(f"[Claim {NUMBERS[i-1]}](#target-{i})" for i in target_numbers(f, targets))
         level = f["level"]
         rows = clear if level == "clear" else out
         rows.append(f'<a id="{anchor}"></a>')
@@ -978,12 +1002,12 @@ def md_body(body, records):
         rows.append(" · ".join(filter(None, [LEVELS[level], AXES[axis], links])))
         if text:
             rows.append(md_safe(text))
-        rows.extend(["**核查动作**　" + md_safe(f["action"]), md_citations(f["citations"])])
+        rows.extend(["**What to check** " + md_safe(f["action"]), md_citations(f["citations"])])
         if level == "clear":
             rows.append("</details>")
     if clear:
         n = sum(f["level"] == "clear" for _, _, f in records)
-        out.extend([f"<details><summary>已核查、未见缺口（{n}）</summary>", *clear, "</details>"])
+        out.extend([f"<details><summary>Checked with no clear gap ({n})</summary>", *clear, "</details>"])
     return out
 
 
@@ -994,33 +1018,33 @@ def markdown(r):
     accepted = next(p for p in profiles if p["id"] == "accepted")
     records = risk_list(body)
     counts = Counter(f["level"] for _, _, f in records)
-    out = ["# 作者改稿报告", metadata(r)]
+    out = ["# Manuscript review", metadata(r)]
     if note := aggregation_note(intro):
         out.append(note)
     if intro["status"] == "ready":
         out.extend([
-            f'**引言总分　{score_text(intro["total"])} / 16**', standing_text(intro, accepted), STANDING_NOTE,
-            "## 核心主张", "> " + md_safe(intro["claim"]),
+            f'**Introduction score {score_text(intro["total"])} / 16**', standing_text(intro, accepted), STANDING_NOTE,
+            "## Central claim", "> " + md_safe(intro["claim"]),
         ])
-    out.extend(["## 优先改动 Top 3", body_summary(body, counts)])
+    out.extend(["## Top revision priorities", body_summary(body, counts)])
     if counts:
-        out.append(" · ".join(f"{SHORT_LEVEL[k]} {counts[k]}" for k in URGENCY if counts[k]))
+        out.append(" · ".join(f"{SHORT_LEVEL[k]} ({counts[k]})" for k in URGENCY if counts[k]))
     priorities = top_three(intro, body, accepted)
     out.append("\n".join(
-        f"{i}. [{md_safe(row.title)}](#{row.anchor})　{row.basis}"
+        f"{i}. [{md_safe(row.title)}](#{row.anchor}) {row.basis}"
         for i, row in enumerate(priorities, 1)
-    ) or "现有结果中没有可列的优先项。")
+    ) or "No revision priorities are available.")
     if intro["status"] == "ready":
         out.extend([
-            "<details><summary>引言四项得分与参考均值</summary>",
-            table(("参考组", "篇数", *SHORT_INTRO.values(), "总分"), [
-                ("本稿", "1", *(score_text(intro['items'][d]['score']) for d in INTRO), score_text(intro['total'])),
+            "<details><summary>Introduction scores and reference means</summary>",
+            table(("Reference group", "Papers", *SHORT_INTRO.values(), "Total"), [
+                ("This paper", "1", *(score_text(intro['items'][d]['score']) for d in INTRO), score_text(intro['total'])),
                 *((p["label"], str(p["n"]), *(f"{x:.2f}" for x in p["dims"]), f"{p['total_mean']:.2f}") for p in profiles),
             ], md=True), "</details>",
         ])
     out.extend(md_intro(intro, accepted))
     out.extend(md_body(body, records))
-    out.extend(["<details><summary>技术审计与回执</summary>", audit(r, md=True), "</details>", standards(profiles, accepted, md=True)])
+    out.extend(["<details><summary>Technical audit and receipts</summary>", audit(r, md=True), "</details>", standards(profiles, accepted, md=True)])
     return "\n\n".join(out) + "\n"
 
 
@@ -1029,23 +1053,23 @@ def html_report(r):
     profiles = read_profiles()
     accepted = next(p for p in profiles if p["id"] == "accepted")
     records = risk_list(r["body"])
-    nav = [("overview", "总览"), ("priorities", "优先改动"), ("intro-heading", "引言四项")]
+    nav = [("overview", "Overview"), ("priorities", "Priorities"), ("intro-heading", "Introduction")]
     if r["body"]["status"] == "ready":
-        nav.append(("body-heading", "正文核查"))
-    nav.append(("audit", "技术审计"))
+        nav.append(("body-heading", "Body"))
+    nav.append(("audit", "Audit"))
     return "".join([
-        '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+        '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">",
-        f'<title>作者改稿报告 · {esc(r["source_id"][:8])}</title><style>',
+        f'<title>Manuscript review · {esc(r["source_id"][:8])}</title><style>',
         (ASSETS / "report.css").read_text(encoding="utf-8"), "</style></head><body><main>",
-        f'<header class="mast"><div><h1>作者改稿报告</h1><p class="caption">{esc(metadata(r))}</p></div>',
-        open_standards("公开评分标准与实证依据", "info"), "</header>",
-        '<nav class="section-nav" aria-label="报告章节"><div class="nav-links">',
+        f'<header class="mast"><div><h1>Manuscript review</h1><p class="caption">{esc(metadata(r))}</p></div>',
+        open_standards("Rubric and evidence", "info"), "</header>",
+        '<nav class="section-nav" aria-label="Report sections"><div class="nav-links">',
         "".join(f'<a href="#{anchor}">{label}</a>' for anchor, label in nav),
-        '</div><button type="button" data-expand aria-expanded="false">展开全部依据</button></nav>',
+        '</div><button type="button" data-expand aria-expanded="false">Expand evidence</button></nav>',
         overview(r, profiles, accepted, records, top_three(r["intro"], r["body"], accepted)),
         intro_section(r["intro"], profiles, accepted), body_section(r["body"], records),
-        '<details class="audit" id="audit"><summary>技术审计与回执</summary>', audit(r), "</details></main>",
+        '<details class="audit" id="audit"><summary>Technical audit and receipts</summary>', audit(r), "</details></main>",
         standards(profiles, accepted), '<script type="text/javascript">',
         (ASSETS / "report.js").read_text(encoding="utf-8"), "</script></body></html>\n",
     ])

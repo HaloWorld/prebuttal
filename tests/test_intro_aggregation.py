@@ -55,13 +55,13 @@ def test_redaction_exception_only_for_substantive_unique_intro_blocks(marker):
     assert (citation["start"], citation["end"]) == (0, len(text)) and ev.text_count == 1
     for quote in (marker, "… " + marker + "！！"):
         masked = prepare({"introduction": quote}, "intro")
-        with pytest.raises(EvidenceError, match="脱敏替换符"):
+        with pytest.raises(EvidenceError, match="redaction marker"):
             selected_citations(masked, masked.intro, [1], Evidence())
     for key, quote, expandable, full in [
         ("I0001", text, False, False), ("B0001", text, False, True),
         ("I0001", marker, False, True), ("I0001", text, True, True),
     ]:
-        with pytest.raises(EvidenceError, match="脱敏替换符"):
+        with pytest.raises(EvidenceError, match="redaction marker"):
             Evidence().locate({key: text}, key, quote, expand=expandable, allow_redacted_block=full)
-    with pytest.raises(EvidenceError, match="相同原文"):
+    with pytest.raises(EvidenceError, match="Also found in"):
         Evidence().locate({"I0001": text, "I0002": text}, "I0001", text, allow_redacted_block=True)

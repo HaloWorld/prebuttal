@@ -14,23 +14,23 @@ from .progress import cli_progress
 def main(argv=None):
     p = argparse.ArgumentParser(
         prog="prebuttal",
-        description="单篇论文投稿前诊断，默认评引言并检查正文。",
+        description="Score a manuscript's introduction and check its claims against the body.",
         allow_abbrev=False,
     )
     p.add_argument(
         "manuscript",
-        help="稿件路径、论文链接、arXiv/OpenReview ID 或引言文字",
+        help="file path, paper URL, arXiv or OpenReview ID, or introduction text",
     )
-    p.add_argument("--intro-only", action="store_true", help="只评引言，跳过正文检查")
+    p.add_argument("--intro-only", action="store_true", help="skip the body check")
     p.add_argument(
-        "-q", "--quiet", action="store_true", help="隐藏进度，仍显示缺测和错误原因"
+        "-q", "--quiet", action="store_true", help="hide progress but still show errors and reasons for missing results"
     )
     p.add_argument(
         "-o",
         "--out",
         type=Path,
         default=Path("prebuttal-report"),
-        help="报告输出目录（默认 %(default)s）",
+        help="write reports to this directory (default %(default)s)",
     )
     p.add_argument("--version", action="version", version=f"%(prog)s {SCHEMA_VERSION}")
     args = p.parse_args(argv)
@@ -41,19 +41,16 @@ def main(argv=None):
                 mode="intro" if args.intro_only else "full",
                 progress=progress,
             )
-            progress.start("写入报告")
+            progress.start("Writing reports")
             save(result, args.out)
     except (ValueError, OSError, ValidationError) as exc:
-        print(
-            "生成失败。"
-            + (exc.message if isinstance(exc, ValidationError) else str(exc)),
-            file=sys.stderr,
-        )
+        detail = exc.message if isinstance(exc, ValidationError) else str(exc)
+        print(f"Review failed. {detail}", file=sys.stderr)
         return 2
     print(args.out / "report.html")
-    for module in ("intro", "body"):
+    for module, name in (("intro", "Introduction score"), ("body", "Body review")):
         if result[module]["status"] == "withheld":
-            print(f"{module} 缺测。{result[module]['reason']}", file=sys.stderr)
+            print(f"{name} withheld. {result[module]['reason']}", file=sys.stderr)
     return (
         0
         if result["intro"]["status"] == "ready"

@@ -19,7 +19,7 @@
   const expand = document.querySelector("[data-expand]");
   function updateExpand() {
     const allOpen = drawers.length > 0 && drawers.every(d => d.open);
-    expand.textContent = allOpen ? "收起全部依据" : "展开全部依据";
+    expand.textContent = allOpen ? "Collapse evidence" : "Expand evidence";
     expand.setAttribute("aria-expanded", String(allOpen));
     expand.disabled = !drawers.length;
   }

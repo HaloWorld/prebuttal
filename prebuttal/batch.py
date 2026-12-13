@@ -159,7 +159,7 @@ def request(
     try:
         return json.loads(body)
     except ValueError:
-        raise RuntimeError("OpenAI 返回了不可读的回执") from None
+        raise RuntimeError("OpenAI returned an unreadable response.") from None
 
 
 def reconcile(tag):

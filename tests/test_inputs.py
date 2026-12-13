@@ -287,7 +287,7 @@ def test_provider_access_denied_and_unreadable_pdf(tmp_path, monkeypatch):
     )
     with pytest.raises(ValueError, match="403"):
         review("openreview:Bkg6RiCqY7", cache=tmp_path)
-    with pytest.raises(ValueError, match="离线缓存"):
+    with pytest.raises(ValueError, match="offline cache"):
         review("openreview:Bkg6RiCqY7", cache=tmp_path, offline=True)
     pdf = PdfWriter()
     pdf.add_blank_page(100, 100)

@@ -62,10 +62,10 @@ def selection_tasks(references, blocks):
         block, quote = ref["block"], ref["quote"]
         choices = quote_choices(blocks, block, quote)
         if not choices:
-            return [], f"{quote_preview(block)} 没有可供重选的逐字唯一原文。"
+            return [], f"{quote_preview(block)} has no unique passage available for reselection."
         context = redact(finding["question"], [])
         if not context:
-            return [], f"{quote_preview(block)} 缺少可供重选的匿名核查问题。"
+            return [], f"{quote_preview(block)} has no anonymized question for reselection."
         task = {
             "id": f"R{len(tasks) + 1}",
             "block": block,
@@ -104,7 +104,7 @@ def reselect_body_citations(answer, blocks, reader, progress, *, allow_request):
         return answer, note
     if not allow_request:
         return answer, (
-            f"原段落内有候选原文。重跑原命令可只重选这 {len(tasks)} 处引文，最多新增一次模型请求。"
+            f"Other passages are available in the cited blocks. Rerun the same command to reselect only the failed citations ({len(tasks)}), with at most one additional model request."
         )
     requested = pending
     if len(original_failures) > len(pending) and not reader.has_cached(
@@ -115,11 +115,11 @@ def reselect_body_citations(answer, blocks, reader, progress, *, allow_request):
         if old_tasks and reader.has_cached("risk_citations", {"references": old_tasks}):
             tasks, requested = old_tasks, original_failures
     try:
-        progress.start("重选正文引文")
+        progress.start("Reselecting body citations")
         picks = reader.read("risk_citations", {"references": tasks})
     except Unavailable as exc:
         progress.finish("withheld")
-        return answer, f"引文重选未完成。{exc}"
+        return answer, f"Citation reselection failed. {exc}"
     needed = {(ref["block"], ref["quote"]) for _, ref in pending}
     declined = []
     for (_, ref), task in zip(requested, tasks):
@@ -132,5 +132,5 @@ def reselect_body_citations(answer, blocks, reader, progress, *, allow_request):
             ref["quote"] = task["choices"][pick - 1]
     if declined:
         progress.finish("withheld")
-        return answer, f"{block_list(list(dict.fromkeys(declined)))} 的候选原文未获读者确认。"
-    return updated, f"读者在原编号块中重新选取了 {len(pending)} 条正文引文。"
+        return answer, f"The reader declined the proposed passages in {block_list(list(dict.fromkeys(declined)))}."
+    return updated, f"The reader reselected {len(pending)} body citations from their original blocks."

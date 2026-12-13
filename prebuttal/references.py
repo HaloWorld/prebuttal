@@ -3,11 +3,18 @@
 import json
 import math
 import re
+from pathlib import Path
 
 from .model import INTRO
-from .rubric import RUBRIC, STANDARD
+from .rubric import STANDARD
 
 PROFILE_PATH = STANDARD / "reference_profiles.json"
+DISPLAY_RUBRIC = Path(__file__).with_name("rubric.en.md")
+PROFILE_LABELS = {
+    "顶会录用均值": "Accepted",
+    "顶会拒稿均值": "Rejected",
+    "目录外": "Outside CCF",
+}
 
 
 def finite_number(value):
@@ -41,6 +48,7 @@ def read_profiles(path=None):
         ):
             raise ValueError("Invalid comparison profile: " + key)
         ids.add(key)
+        p["label"] = PROFILE_LABELS.get(p["label"], p["label"])
         if key == "accepted" or "total_histogram" in p:
             h = p["total_histogram"]
             if (
@@ -67,7 +75,7 @@ def standing(total, accepted):
 
 def rubric_cells():
     rows = []
-    for line in RUBRIC.read_text(encoding="utf-8").splitlines():
+    for line in DISPLAY_RUBRIC.read_text(encoding="utf-8").splitlines():
         if re.match(r"^\| \*\*[0-4]\*\* \|", line):
             cells = [c.strip().replace("**", "") for c in line.strip("|").split("|")]
             if cells[0] != str(len(rows)) or len(cells) != 5:

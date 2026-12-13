@@ -29,7 +29,7 @@ packages = ["prebuttal"]
 include-package-data = false
 
 [tool.setuptools.package-data]
-prebuttal = ["report.css", "report.js", "standards/v1/*.json", "standards/v1/*.md"]
+prebuttal = ["report.css", "report.js", "rubric.en.md", "standards/v1/*.json", "standards/v1/*.md"]
 
 [dependency-groups]
 dev = ["pytest>=8"]

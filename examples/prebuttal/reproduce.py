@@ -12,22 +12,22 @@ SOURCE = Path(__file__).resolve().parent
 
 def sample(key):
     if key not in SAMPLES:
-        raise ValueError("未知样板")
+        raise ValueError("Unknown sample.")
     return validate(json.loads((SOURCE / key / "report.json").read_bytes()))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("out", type=Path, help="写入三个样板的目标目录")
+    parser.add_argument("out", type=Path, help="output directory for the three samples")
     args = parser.parse_args()
     if args.out.resolve() == SOURCE:
-        parser.error("请选择不同于原始样板的输出目录")
+        parser.error("Choose an output directory separate from the original examples.")
     for key in SAMPLES:
         target = args.out / key
         save(sample(key), target)
         for name in ("report.html", "report.md", "report.json"):
             if (target / name).read_bytes() != (SOURCE / key / name).read_bytes():
-                raise ValueError(f"{key}/{name} 与冻结样板有差异")
+                raise ValueError(f"{key}/{name} differs from the published sample.")
         print(target / "report.html")
 
 

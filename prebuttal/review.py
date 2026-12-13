@@ -5,7 +5,7 @@ from collections import Counter
 from datetime import date
 
 from . import rubric
-from .aggregation import INTRO_RUNS, summarize
+from .aggregation import INTRO_RUNS, MIN_VALID_INTRO_RUNS, summarize
 from .citations import reselect_body_citations
 from .inputs import load_input
 from .model import (
@@ -56,12 +56,12 @@ def introduction_for(source, reader, stage):
 
 def selected_citations(source, blocks, ids, evidence):
     if not ids or len(ids) != len(set(ids)):
-        evidence.fail("引言选句编号重复或缺失")
+        evidence.fail("Missing or duplicate introduction excerpt IDs.")
     groups, positions = {}, []
     for n in ids:
         key = f"I{n:04d}"
         if key not in blocks:
-            evidence.fail(f"{key} 缺少可核的原文或编号")
+            evidence.fail(f"{key} has no verifiable text or excerpt ID.")
         parent = source.joined_tails.get(key, key)
         groups.setdefault(parent, []).append(key)
         positions.append(parent)
@@ -71,8 +71,8 @@ def selected_citations(source, blocks, ids, evidence):
         if len(keys) == 1 and keys[0] in source.joined_tails:
             key = keys[0]
             evidence.fail(
-                f"{key} 引文“{quote_preview(blocks[key])}”在引言中重复。"
-                f"评审只选了句尾，没有选中同一句的前半段 {parent}。"
+                f"{key} “{quote_preview(blocks[key])}” appears more than once in the introduction. "
+                f"The reader selected the ending without the start of the sentence in {parent}."
             )
         quote = blocks[keys[0]] if len(keys) == 1 else source.intro[parent]
         cites.append(evidence.locate(source.intro, parent, quote, allow_redacted_block=True))
@@ -82,12 +82,12 @@ def selected_citations(source, blocks, ids, evidence):
 
 def intro_result(source, blocks, answer, evidence):
     if answer["recognized"]:
-        raise Unavailable("读者认出稿件")
+        raise Unavailable("The reader recognized the manuscript.")
     if answer["unusable"]:
-        raise Unavailable("读者无法可靠评定引言")
+        raise Unavailable("The reader could not reliably assess the introduction.")
     typ = source.paper_type if source.paper_type != "unknown" else answer["paper_type"]
     if typ not in TYPES:
-        raise ValueError("无效稿件类型")
+        raise ValueError("Invalid manuscript type.")
     items = {}
     original = {
         k: answer[k]
@@ -105,7 +105,7 @@ def intro_result(source, blocks, answer, evidence):
     for dim in INTRO:
         raw = answer["judgments"][dim]
         if not answer["revisions"][dim].strip():
-            raise Unavailable("引言改写建议缺失")
+            raise Unavailable("Missing introduction revision advice.")
         cites, positions = selected_citations(
             source, blocks, raw["excerpt_ids"], evidence
         )
@@ -115,7 +115,7 @@ def intro_result(source, blocks, answer, evidence):
                 if len(set(indices)) != len(indices) or any(
                     not 1 <= i <= len(positions) for i in indices
                 ):
-                    raise Unavailable("引言证据角色的选句位置无效")
+                    raise Unavailable("Invalid excerpt position for the scope or results.")
                 roles[role] = list(dict.fromkeys(positions[i - 1] for i in indices))
             original["support_roles"] = roles
         original["judgments"][dim] = {
@@ -132,7 +132,7 @@ def intro_result(source, blocks, answer, evidence):
         }
     # Use the original half-step, main-claim, scope/result and unique-quote acceptance rules.
     if not rubric.accepts(source.intro_text, original):
-        raise Unavailable("编号 V1 原量表的半分、范围或选句检查未通过")
+        raise Unavailable("A half-point, claim scope or quotation check failed under the introduction rubric.")
     return {
         "status": "ready",
         "reason": "",
@@ -146,12 +146,12 @@ def intro_result(source, blocks, answer, evidence):
 
 def targets_result(source, blocks, answer, evidence):
     if answer["status"] != "ready" or not 1 <= len(answer["claims"]) <= 3:
-        raise Unavailable("未取得可核查的引言承诺")
+        raise Unavailable("No verifiable claims in the introduction.")
     targets = []
     errors_before = len(evidence.errors)
     for c in answer["claims"]:
         if not c["claim"].strip():
-            raise Unavailable("引言承诺内容为空")
+            raise Unavailable("An introduction claim is empty.")
         block, quote = c["block"], c["quote"]
         parent = source.joined_tails.get(block, block)
         try:
@@ -164,15 +164,15 @@ def targets_result(source, blocks, answer, evidence):
         except EvidenceError:
             continue
         targets.append({"claim": c["claim"], "citation": citation})
-    evidence.raise_issues(errors_before, "引言承诺")
+    evidence.raise_issues(errors_before, "Introduction claim")
     return targets
 
 
 def body_result(source, answer, targets, evidence):
     if answer["status"] != "ready" or not isinstance(answer["items"], dict):
-        raise Unavailable("读者无法完成正文自查")
+        raise Unavailable("The reader could not complete the body review.")
     if set(answer["items"]) != set(AXES):
-        raise Unavailable("正文四项核查未齐")
+        raise Unavailable("The reader did not return all four body checks.")
     items = {}
     errors_before = len(evidence.errors)
     for axis in AXES:
@@ -184,7 +184,7 @@ def body_result(source, answer, targets, evidence):
                 or not f["question"].strip()
                 or not f["action"].strip()
             ):
-                raise Unavailable("正文分级、行动或证据缺失")
+                raise Unavailable("A body finding lacks a risk level, next step or evidence.")
             cites = []
             for ref in f["references"]:
                 try:
@@ -201,9 +201,9 @@ def body_result(source, answer, targets, evidence):
                 }
             )
         if not findings:
-            raise Unavailable("正文核查缺项")
+            raise Unavailable("Missing body finding.")
         items[axis] = findings
-    evidence.raise_issues(errors_before, "正文")
+    evidence.raise_issues(errors_before, "Body citation")
     return {"status": "ready", "reason": "", "targets": targets, "items": items}
 
 
@@ -222,10 +222,10 @@ def assess_intro(source, reader, evidence, progress):
                 issue = str(exc)
         if read.response_id:
             if read.response_id in seen:
-                issue = "重复 response_id" + (f"。{issue}" if issue else "")
+                issue = "Duplicate response_id." + (f" {issue}" if issue else "")
             seen.add(read.response_id)
         checks.append({"verified": local.text_count, "failed": len(local.errors)})
-        local.errors = [f"引言第 {number} 轮　{message}" for message in local.errors]
+        local.errors = [f"Introduction read {number} — {message}" for message in local.errors]
         evidence.extend(local)
         issues.append(issue or None)
         runs.append(None if issue else result)
@@ -235,8 +235,11 @@ def assess_intro(source, reader, evidence, progress):
     valid = aggregation["valid_runs"]
     if items is None:
         counts = Counter(issue for issue in issues if issue)
-        why = "、".join(f"{count} 轮{reason}" for reason, count in counts.items())
-        intro = no_intro(f"有效 {valid}/{INTRO_RUNS} 轮，未达到 3 轮出分要求。{why}", source.paper_type)
+        why = " ".join(f"{reason} (×{count})" for reason, count in counts.items())
+        intro = no_intro(
+            f"{valid}/{INTRO_RUNS} valid reads. Scoring requires at least {MIN_VALID_INTRO_RUNS}. {why}",
+            source.paper_type,
+        )
     else:
         intro = runs[aggregation["medoid_run"] - 1]
         intro["total"] = total
@@ -244,12 +247,12 @@ def assess_intro(source, reader, evidence, progress):
             intro["items"][dim].update(items[dim])
     intro["aggregation"] = aggregation
     progress.finish("done" if items is not None else "withheld")
-    progress.note(f"引言有效 {valid}/{INTRO_RUNS} 轮")
+    progress.note(f"Valid introduction reads {valid}/{INTRO_RUNS}")
     return intro
 
 
 def read_body(source, reader, evidence, progress):
-    progress.start("提取引言承诺")
+    progress.start("Extracting introduction claims")
     blocks = introduction_for(source, reader, "claims")
     claims = reader.read("claims", {"introduction": blocks})
     targets = targets_result(source, blocks, claims, evidence)
@@ -261,7 +264,7 @@ def read_body(source, reader, evidence, progress):
             for k, v in source.body.items()
         ],
     }
-    progress.start("核查正文")
+    progress.start("Checking the body")
     answer = reader.read("risks", payload)
     progress.finish("done")
     return targets, answer
@@ -281,7 +284,7 @@ def run_source(source, mode, reader, progress):
     # must pass their citation check before the dependent body request is sent.
     with ThreadPoolExecutor(max_workers=1, thread_name_prefix="review-intro") as worker:
         if intro_ok:
-            progress.start("评估引言（4 轮独立复评）")
+            progress.start(f"Scoring the introduction ({INTRO_RUNS} independent reads)")
             if body_ok and reader.transport == "sync":
                 pending_intro = worker.submit(
                     assess_intro, source, reader, evidence, progress
@@ -289,7 +292,7 @@ def run_source(source, mode, reader, progress):
             else:
                 intro = assess_intro(source, reader, evidence, progress)
         else:
-            intro = no_intro("引言未通过输入检查", source.paper_type)
+            intro = no_intro("The introduction failed the input checks.", source.paper_type)
         if body_ok:
             try:
                 targets, answer = read_body(
@@ -305,9 +308,9 @@ def run_source(source, mode, reader, progress):
     # logical order, independently of which response arrived first.
     receipts = reader.receipts + body_reader.receipts
     if mode == "intro":
-        body = no_body("not_requested", "本次只评引言")
+        body = no_body("not_requested", "Introduction-only review.")
     elif not body_ok:
-        body = no_body("withheld", "引言或正文未通过输入检查")
+        body = no_body("withheld", "The introduction or body failed the input checks.")
     elif answer is not None:
         citation_note = ""
         try:
@@ -322,12 +325,12 @@ def run_source(source, mode, reader, progress):
                 body_notes.append(citation_note)
             if len(body_reader.receipts) > old_count:
                 body_notes.append(
-                    f"沿用原正文请求 {receipts[-1]['request_sha256']} 的评审发现。"
-                    "本次正文计费回执对应引文重选。"
+                    f"Reused findings from body request {receipts[-1]['request_sha256']}. "
+                    "The body receipt covers citation reselection."
                 )
                 # Only a fully cached review can make the extra selection request.
                 receipts[-1] = body_reader.receipts[-1]
-            body_progress.start("核验正文引文")
+            body_progress.start("Verifying body citations")
             body = body_result(source, answer, targets, body_evidence)
             body_progress.finish("done")
         except (Unavailable, EvidenceError) as exc:
@@ -339,7 +342,7 @@ def run_source(source, mode, reader, progress):
     evidence.extend(body_evidence)
     if evidence.context_notes:
         body_notes.extend(dict.fromkeys(evidence.context_notes))
-        progress.note(f"已用同段原文补全 {len(evidence.context_notes)} 处短引")
+        progress.note(f"Citations verified using local context {len(evidence.context_notes)}")
     result = {
         "schema_version": SCHEMA_VERSION,
         "generated_at": date.today().isoformat(),
@@ -375,12 +378,12 @@ def review(
     An optional progress(message) callback receives the stages that actually run.
     """
     if mode not in ("intro", "full") or anonymity not in ("author", "strict"):
-        raise ValueError("请选择有效的 mode 和 anonymity")
+        raise ValueError("Choose a valid review mode and anonymity setting.")
     directory = cache_dir(cache)
     reader = Reader(directory, transport, offline)
     notify = progress if isinstance(progress, Progress) else Progress(progress)
-    notify.start("读取稿件")
+    notify.start("Reading manuscript")
     paper = load_input(manuscript, mode, directory, offline)
-    notify.start("检查并编号原文")
+    notify.start("Checking and numbering passages")
     source = prepare(paper, mode, anonymity)
     return run_source(source, mode, reader, notify)

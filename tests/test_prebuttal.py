@@ -1,10 +1,13 @@
 """Offline product contract, original sample reports and isolated Batch entry point."""
 
 import json
+import re
 from copy import deepcopy
 from datetime import date
 from decimal import Decimal
+from io import StringIO
 from pathlib import Path
+from threading import Event
 from unittest.mock import patch
 
 import pytest
@@ -14,7 +17,7 @@ from examples.prebuttal.reproduce import SAMPLES, sample
 from prebuttal import SCHEMA_PATH, review, validate
 from prebuttal.__main__ import main
 from prebuttal.model import AXES, INTRO, LEVELS, Evidence, EvidenceError
-from prebuttal.reader import IntroRead
+from prebuttal.reader import IntroRead, author_request
 from prebuttal.render import html_report, markdown
 from prebuttal.source import markdown as read_md
 from prebuttal.source import mask, prepare
@@ -44,27 +47,27 @@ PAPER = {
 def answers():
     one = {
         "excerpt_ids": [1],
-        "reason_zh": "引言写明了对象和测量。",
+        "reason_zh": "The introduction specifies the subject and measurement.",
         "half_step_zh": "",
         "level": 2,
     }
     v1 = {
-        "main_claim_zh": "听众能独立校验评测结果。",
+        "main_claim_zh": "Listeners can verify the results independently.",
         "listed_order_tiebreak": False,
         "recognized": False,
         "unusable": False,
         "exclusion_reason_zh": "",
-        "reservations_zh": {k: "还需限定测量范围。" for k in INTRO},
+        "reservations_zh": {k: "The measurement scope remains unclear." for k in INTRO},
         "judgments": {k: deepcopy(one) for k in INTRO},
         "support_roles": {"scope": [1], "results": [1]},
         "paper_type": "resource",
-        "revisions": {k: "写明录音条件和对照指标。" for k in INTRO},
+        "revisions": {k: "State the recording conditions and the baseline metric." for k in INTRO},
     }
     claims = {
         "status": "ready",
         "claims": [
             {
-                "claim": "跨录音环境比较。",
+                "claim": "The comparison spans recording environments.",
                 "block": "I0001",
                 "quote": "listening test for speech quality",
             }
@@ -82,8 +85,8 @@ def answers():
             a: [
                 {
                     "level": v,
-                    "question": "适用范围覆盖哪些条件？",
-                    "action": "核对论文中定义的条件。",
+                    "question": "Which conditions does the claim cover?",
+                    "action": "Check the conditions defined in the manuscript.",
                     "references": [{"block": b, "quote": q}],
                 }
             ]
@@ -137,23 +140,21 @@ def varied_intro_batch(rows, cache):
         key = row["custom_id"]
         r = int(key.partition("#r")[2] or 1)
         reply = records[key]["answer"] = deepcopy(records[key]["answer"])
-        reply["main_claim_zh"] = f"第 {r} 轮的主张。"
+        reply["main_claim_zh"] = f"Claim from read {r}."
         reply["paper_type"] = "theory" if r == 2 else "method"
         for dim, score in zip(INTRO, scores[r - 1]):
             reply["judgments"][dim].update(
-                level=score, half_step_zh="已有对照但仍缺外推条件。" if score % 1 else "",
+                level=score, half_step_zh="The control is present but transfer conditions are missing." if score % 1 else "",
                 excerpt_ids=[2 if r == 2 else 1],
             )
-            reply["revisions"][dim] = f"建议 {r}"
-            reply["reservations_zh"][dim] = f"保留 {r}"
+            reply["revisions"][dim] = f"Revision {r}"
+            reply["reservations_zh"][dim] = f"Concern {r}"
     return records
 
 
 def test_batch_wire_identity_cache_paths_and_representative_evidence(tmp_path):
-    from prebuttal.reader import request_for
-
     source = prepare(PAPER, "intro")
-    frozen = request_for("v1", {"introduction": source.intro})
+    frozen = author_request("v1", {"introduction": source.intro})
     key = frozen["custom_id"]
     with patch("prebuttal.reader.batch.run", side_effect=varied_intro_batch) as submit:
         report = review(PAPER, transport="batch", cache=tmp_path)
@@ -169,13 +170,13 @@ def test_batch_wire_identity_cache_paths_and_representative_evidence(tmp_path):
     assert {r["request_sha256"] for r in receipts} == {key} and len({r["response_id"] for r in receipts}) == 4
     intro = report["intro"]
     assert intro["aggregation"]["valid_runs"] == 4 and intro["aggregation"]["medoid_run"] == 2
-    assert intro["total"] == 8.375 and intro["claim"] == "第 2 轮的主张。" and intro["paper_type"] == "theory"
+    assert intro["total"] == 8.375 and intro["claim"] == "Claim from read 2." and intro["paper_type"] == "theory"
     for item in intro["items"].values():
-        assert item["revision"] == "建议 2" and item["reservation"] == "保留 2"
+        assert item["revision"] == "Revision 2" and item["reservation"] == "Concern 2"
         assert item["medoid_score"] == 2 and item["citations"][0]["quote"] == source.intro["I0002"]
     for output in [html_report(report), markdown(report)]:
-        assert all(s in output for s in ("有效 4/4 轮", "单轮总分范围 8–9", "第 2 轮最接近四维均值",
-                                         "8.38", "边界波动", "3 / 2 / 2 / 2", "本项均分为 2.25"))
+        assert all(s in output for s in ("4/4 valid", "Individual totals ranged from 8 to 9", "Read 2 was closest to the four dimension means",
+                                         "8.38", "Scores varied across reads", "3 / 2 / 2 / 2", "The mean was 2.25"))
     assert report["quality"]["citations"]["text_verified"] == 16
     assert review(PAPER, cache=tmp_path, offline=True)["intro"] == intro
     legacy = json.loads(paths[0].read_bytes())
@@ -187,8 +188,8 @@ def test_batch_wire_identity_cache_paths_and_representative_evidence(tmp_path):
 
 
 @pytest.mark.parametrize(("problem", "why"), [
-    ("recognized", "认出"), ("unusable", "无法可靠"), ("citation", "I0999"),
-    ("schema", "结构"), ("duplicate", "重复 response_id"), ("missing", "API"),
+    ("recognized", "recognized"), ("unusable", "could not reliably"), ("citation", "I0999"),
+    ("schema", "schema"), ("duplicate", "Duplicate response_id"), ("missing", "API"),
     ("missing_id", "response_id"), ("malformed_id", "response_id"),
 ])
 def test_one_failed_read_still_scores_and_is_audited(tmp_path, problem, why):
@@ -219,14 +220,14 @@ def test_one_failed_read_still_scores_and_is_audited(tmp_path, problem, why):
     assert intro["items"]["mechanism"]["score"] == 1.8333
     assert agg["valid_runs"] == 3 and agg["run_totals"] == [9, 8, 8, None]
     assert agg["run_issues"][:3] == [None] * 3 and why in agg["run_issues"][3]
-    assert "引言有效 3/4 轮" in stages
+    assert "Valid introduction reads 3/4" in stages
     if problem == "citation":
         assert agg["citation_checks"][3] == {"verified": 2, "failed": 1}
         audit = report["quality"]["citations"]
         assert (audit["text_verified"], audit["failed"]) == (14, 1)
-        assert "第 4 轮" in audit["issues"][0] and "I0999" in audit["issues"][0]
+        assert "read 4" in audit["issues"][0] and "I0999" in audit["issues"][0]
         for output in (html_report(report), markdown(report)):
-            assert "引文通过 2 次，失败 1 次" in output and "3 / 2 / 2 / 缺测" in output
+            assert "2 verified, 1 failed" in output and "3 / 2 / 2 / missing" in output
 
 
 def test_two_survivors_withhold_scores_and_explain_both_failures(tmp_path):
@@ -239,7 +240,7 @@ def test_two_survivors_withhold_scores_and_explain_both_failures(tmp_path):
     with patch("prebuttal.reader.batch.run", side_effect=submit):
         intro = review(PAPER, cache=tmp_path, transport="batch")["intro"]
     assert intro["status"] == "withheld" and intro["total"] is None and intro["items"] is None
-    assert "认出" in intro["reason"] and "API" in intro["reason"]
+    assert "recognized" in intro["reason"] and "API" in intro["reason"]
     agg = intro["aggregation"]
     assert (agg["planned_runs"], agg["min_valid_runs"], agg["valid_runs"]) == (4, 3, 2)
     assert agg["run_totals"] == [None, None, 8, 8.5]
@@ -278,10 +279,9 @@ def test_interrupted_batch_keeps_original_members_even_on_sync_resume(tmp_path):
 
 def test_unreadable_batch_state_preserves_unknown_spend_without_resubmission(tmp_path):
     from prebuttal import batch
-    from prebuttal.reader import request_for
     from prebuttal.storage import digest, dump
 
-    base = request_for("v1", {"introduction": prepare(PAPER, "intro").intro})
+    base = author_request("v1", {"introduction": prepare(PAPER, "intro").intro})
     key = base["custom_id"]
     rows = [dict(base, custom_id=key + suffix) for suffix in ("", "#r2", "#r3", "#r4")]
     pending = tmp_path / "answers" / key / "replicates" / "pending-batch.json"
@@ -291,7 +291,7 @@ def test_unreadable_batch_state_preserves_unknown_spend_without_resubmission(tmp
     state.write_text("{")
     with patch.object(batch, "request", side_effect=AssertionError):
         report = review(PAPER, cache=tmp_path)
-    assert report["intro"]["status"] == "withheld" and "本地批次状态" in report["intro"]["reason"]
+    assert report["intro"]["status"] == "withheld" and "local batch state" in report["intro"]["reason"]
     assert report["quality"]["billing"]["new_usd"] is None and pending.exists()
 
 
@@ -328,6 +328,37 @@ def test_public_entry_and_local_receipt_replay(tmp_path):
     assert all(x in markdown(c) and x in html_report(c) for x in LEVELS.values())
 
 
+def test_cli_and_all_report_formats_use_english(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("PREBUTTAL_CACHE", str(tmp_path / "cache"))
+    doc = tmp_path / "manuscript.json"
+    doc.write_text(json.dumps(PAPER))
+    with pytest.raises(SystemExit) as help_exit:
+        main(["--help"])
+    assert help_exit.value.code == 0
+    help_text = capsys.readouterr().out
+    assert "skip the body check" in help_text
+
+    def sync(req):
+        prompt = req["body"]["input"][0]["content"]
+        assert "Write all original prose in English" in prompt and "用中文" not in prompt
+        record = fake_transport(answers(), [])([req], None)[req["custom_id"]]
+        return dict(record, route="Sync")
+
+    out = tmp_path / "review"
+    with patch("prebuttal.reader.sync_request", side_effect=sync) as submit:
+        assert main([str(doc), "-o", str(out)]) == 0
+        assert submit.call_count == 6
+    output = capsys.readouterr()
+    assert output.out.strip() == str(out / "report.html")
+    assert "Verifying body citations" in output.err
+    assert not re.search(r"[\u3400-\u9fff]", help_text + output.err)
+    for ext in ("html", "md", "json"):
+        text = (out / f"report.{ext}").read_text()
+        assert not re.search(r"[\u3400-\u9fff]", text)
+        assert "Listeners can verify" in text and "Which conditions" in text
+    assert '<html lang="en">' in (out / "report.html").read_text()
+
+
 def test_cli_with_only_an_introduction(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("PREBUTTAL_CACHE", str(tmp_path / "cache"))
@@ -339,13 +370,14 @@ def test_cli_with_only_an_introduction(tmp_path, monkeypatch, capsys):
         assert main(["intro.txt"]) == 2
         error = capsys.readouterr()
         assert not error.out and "--intro-only" in error.err
+        assert "Review failed" in error.err and not re.search(r"[\u3400-\u9fff]", error.err)
         read.assert_not_called()
         assert not out.exists()
 
         assert main(["intro.txt", "--intro-only"]) == 0
         output = capsys.readouterr()
         assert output.out.strip() == str(out / "report.html")
-        assert output.err.splitlines() == ["读取稿件", "检查并编号原文", "评估引言（4 轮独立复评）", "引言有效 4/4 轮", "写入报告"]
+        assert output.err.splitlines() == ["Reading manuscript", "Checking and numbering passages", "Scoring the introduction (4 independent reads)", "Valid introduction reads 4/4", "Writing reports"]
         assert "\r" not in output.err and "\x1b" not in output.err
         assert (out / "report.html").is_file()
         intro = json.loads((out / "report.json").read_bytes())
@@ -357,50 +389,34 @@ def test_cli_with_only_an_introduction(tmp_path, monkeypatch, capsys):
         assert partial["mode"] == "full" and partial["intro"]["status"] == "ready"
         assert partial["body"]["status"] == "withheld"
         assert (
-            capsys.readouterr().err.strip() == f"body 缺测。{partial['body']['reason']}"
+            capsys.readouterr().err.strip() == f"Body review withheld. {partial['body']['reason']}"
         )
 
 
-def test_terminal_progress_keeps_colored_history_when_interrupted(monkeypatch):
-    from io import StringIO
-    from threading import Event
+class Terminal(StringIO):
+    def isatty(self):
+        return True
 
+
+def test_terminal_progress_keeps_colored_history_when_interrupted(monkeypatch):
     from prebuttal.progress import cli_progress
 
     monkeypatch.setenv("TERM", "xterm-256color")
     monkeypatch.delenv("NO_COLOR", raising=False)
-    redrawn = Event()
-
-    class Terminal(StringIO):
-        def isatty(self):
-            return True
-
-        def write(self, value):
-            if "核查正文" in value and "核查正文" in self.getvalue():
-                redrawn.set()
-            return super().write(value)
-
     stream = Terminal()
     with pytest.raises(KeyboardInterrupt):
         with cli_progress(stream) as progress:
-            progress.start("读取稿件")
-            progress.start("核查正文")
-            assert redrawn.wait(2)
+            progress.start("Reading manuscript")
+            progress.start("Checking the body")
             raise KeyboardInterrupt
-    history = [row.split("\r\033[2K")[-1] for row in stream.getvalue().split("\n") if row]
-    assert len(history) == 2 and "\033[32m✓ 完成\033[0m  读取稿件" in history[0]
-    assert "\033[33m! 中断\033[0m  核查正文" in history[1]
-    frames = [s for s in stream.getvalue().split("\r\033[2K") if "进行中" in s and "核查正文" in s]
-    assert len(frames) >= 2 and frames[0] != frames[1] and "\033[36m" in frames[0]
+    history = [row.split("\r")[-1] for row in stream.getvalue().split("\n") if row]
+    assert len(history) == 2 and "\033[32m✓ Done\033[0m  Reading manuscript" in history[0]
+    assert "\033[33m! Interrupted\033[0m  Checking the body" in history[1]
+    assert "\033[36m" in stream.getvalue()
 
 
 def test_terminal_progress_reports_withheld_and_write_errors(tmp_path, monkeypatch):
     import sys
-    from io import StringIO
-
-    class Terminal(StringIO):
-        def isatty(self):
-            return True
 
     stream = Terminal()
     monkeypatch.setattr(sys, "stderr", stream)
@@ -413,15 +429,15 @@ def test_terminal_progress_reports_withheld_and_write_errors(tmp_path, monkeypat
     reply["unusable"] = True
     with patch("prebuttal.reader.Reader.read_intro", return_value=intro_reads(reply)):
         assert main([str(doc), "--intro-only", "-o", str(tmp_path / "out")]) == 1
-    history = [row.split("\r\033[2K")[-1] for row in stream.getvalue().split("\n")]
-    assert any("\033[33m! 缺测\033[0m  评估引言" in row for row in history)
-    assert any("\033[32m✓ 完成\033[0m  写入报告" in row for row in history)
-    assert not any("✓ 完成\033[0m  评估引言" in row for row in history)
+    history = [row.split("\r")[-1] for row in stream.getvalue().split("\n")]
+    assert any("\033[33m! Withheld\033[0m  Scoring the introduction" in row for row in history)
+    assert any("\033[32m✓ Done\033[0m  Writing reports" in row for row in history)
+    assert not any("✓ Done\033[0m  Scoring the introduction" in row for row in history)
     stream.seek(0)
     stream.truncate()
     with patch("prebuttal.reader.Reader.read_intro", return_value=intro_reads(answers()["v1"])):
         assert main([str(doc), "--intro-only", "-o", str(doc)]) == 2
-    assert "\033[31m× 失败\033[0m  写入报告" in stream.getvalue()
+    assert "\033[31m× Failed\033[0m  Writing reports" in stream.getvalue()
 
     monkeypatch.setenv("NO_COLOR", "1")
     stream.seek(0)
@@ -429,35 +445,59 @@ def test_terminal_progress_reports_withheld_and_write_errors(tmp_path, monkeypat
     with patch("prebuttal.reader.Reader.read_intro", return_value=intro_reads(answers()["v1"])):
         assert main([str(doc), "--intro-only", "-o", str(tmp_path / "out")]) == 0
     plain = stream.getvalue()
-    assert "✓ 完成  写入报告" in plain and "进行中" in plain
+    assert "✓ Done  Writing reports" in plain and re.search(r"⠋\s+\d+\.\ds", plain)
     assert "\033[36m" not in plain and "\033[32m" not in plain
 
 
 def test_terminal_tracks_both_parallel_stages(monkeypatch):
-    import re
-    from io import StringIO
-
     from prebuttal.progress import cli_progress
 
-    class Terminal(StringIO):
-        def isatty(self):
-            return True
+    ticks = []
+    animated = Event()
+
+    class RecordingTerminal(Terminal):
+        def write(self, value):
+            if "\033[1B" in value:
+                ticks.append(value)
+                if len(ticks) >= 2:
+                    animated.set()
+            return super().write(value)
+
+    monkeypatch.setenv("TERM", "xterm")
+    monkeypatch.setenv("NO_COLOR", "1")
+    terminal = RecordingTerminal()
+    with cli_progress(terminal) as score:
+        body = score.branch()
+        score.start("Scoring the introduction")
+        body.start("Extracting introduction claims")
+        assert re.search(r"Scoring the introduction[^\n]*\n.+ Extracting introduction claims", terminal.getvalue())
+        assert animated.wait(2)
+        body.start("Checking the body")
+        score.finish("withheld")
+        body.finish("done")
+    output = terminal.getvalue()
+    assert "\033[2K" not in output
+    assert ticks[0] != ticks[1]
+    # Both clocks update in one write, with no line erases, line feeds or labels.
+    for tick in ticks:
+        assert re.fullmatch(r"\033\[1A\r.\s+\d+\.\ds\033\[1B\r.\s+\d+\.\ds", tick)
+    for line in ("✓ Done  Extracting introduction claims", "! Withheld  Scoring the introduction", "✓ Done  Checking the body"):
+        assert output.count(line) == 1
+    assert "✓ Done  Scoring the introduction" not in output
+
+
+def test_narrow_terminal_keeps_live_rows_short_and_completed_stages_intact(monkeypatch):
+    from prebuttal.progress import cli_progress
 
     monkeypatch.setenv("TERM", "xterm")
     monkeypatch.setenv("NO_COLOR", "1")
     terminal = Terminal()
-    with cli_progress(terminal) as score:
-        body = score.branch()
-        score.start("评估引言")
-        body.start("提取引言承诺")
-        assert re.search(r"进行中  评估引言[^\n]+\n. 进行中  提取引言承诺", terminal.getvalue())
-        body.start("核查正文")
-        score.finish("withheld")
-        body.finish("done")
-    output = terminal.getvalue()
-    for line in ("✓ 完成  提取引言承诺", "! 缺测  评估引言", "✓ 完成  核查正文"):
-        assert output.count(line) == 1
-    assert "✓ 完成  评估引言" not in output
+    stage = "Scoring the introduction (4 independent reads)"
+    with patch("prebuttal.progress._columns", return_value=28), cli_progress(terminal) as score:
+        score.start(stage)
+        live = terminal.getvalue().removesuffix("\033[K")
+        assert live.endswith("…") and len(live) < 28
+    assert f"✓ Done  {stage}" in terminal.getvalue()
 
 
 def test_split_sentence_uses_verbatim_source_and_replays_old_selections(tmp_path):
@@ -542,9 +582,9 @@ def test_ambiguous_or_invalid_old_evidence_stays_withheld(tmp_path, case):
     result = review(paper, cache=tmp_path, offline=True)
     assert result["intro"]["status"] == "withheld" and result["intro"]["total"] is None
     expected = {
-        "tail_only": "没有选中同一句的前半段 I0001",
-        "repeated_sentence": "相同原文还见于 I0003",
-        "invalid_role": "位置无效",
+        "tail_only": "without the start of the sentence in I0001",
+        "repeated_sentence": "Also found in I0003",
+        "invalid_role": "Invalid excerpt position",
     }
     assert expected[case] in result["intro"]["reason"]
 
@@ -630,7 +670,7 @@ def test_unique_local_occurrence_is_extended_on_first_read_and_replay(tmp_path):
         fresh = review(paper, mode="full", cache=tmp_path, transport="batch", progress=stages.append)
     assert [s for s, _ in requests] == ["v1"] * 4 + ["claims", "risks"]
     assert fresh["body"]["status"] == "ready" and fresh["quality"]["citations"]["failed"] == 0
-    assert "已用同段原文补全 1 处短引" in stages
+    assert "Citations verified using local context 1" in stages
     cite = fresh["body"]["items"]["robustness"][0]["citations"][-1]
     blocks = prepare(paper, "full").body
     text = blocks[raw["block"]]
@@ -657,12 +697,12 @@ def test_body_diagnostics_list_all_bad_references_in_cli_and_reports(tmp_path, m
         r = review(paper, mode="full", cache=tmp_path, transport="batch")
     issues = r["quality"]["citations"]["issues"]
     assert len(issues) == r["quality"]["citations"]["failed"] == 4
-    assert "B0002" in issues[0] and "至少出现两次" in issues[0] and "字符起点" in issues[0]
-    assert all(s in issues[1] for s in ("B0002", "A matched budget", "找不到逐字匹配", "B0001"))
-    assert "B9999" in issues[2] and "编号不存在" in issues[2]
-    assert "a <V3> claim never written" in issues[3] and "找不到逐字匹配" in issues[3]
+    assert "B0002" in issues[0] and "at least twice" in issues[0] and "character offsets" in issues[0]
+    assert all(s in issues[1] for s in ("B0002", "A matched budget", "no exact match", "B0001"))
+    assert "B9999" in issues[2] and "missing block" in issues[2]
+    assert "a <V3> claim never written" in issues[3] and "no exact match" in issues[3]
     assert all(issue in r["body"]["reason"] for issue in issues)
-    assert "重跑原命令" not in r["body"]["reason"]
+    assert "Rerun the same command" not in r["body"]["reason"]
     assert r["intro"]["total"] == 8
 
     doc = tmp_path / "paper.json"
@@ -676,7 +716,43 @@ def test_body_diagnostics_list_all_bad_references_in_cli_and_reports(tmp_path, m
     assert all(issue in printed.err for issue in issues)
     for name in ("report.html", "report.md"):
         page = (out / name).read_text()
-        assert all(s in page for s in ("4 处引文", "B9999", "a &lt;V3&gt; claim never written"))
+        assert all(s in page for s in ("4 citations", "B9999", "a &lt;V3&gt; claim never written"))
+
+
+def test_wrapped_body_quote_is_restored_verbatim_without_reselection(tmp_path):
+    from prebuttal.model import sha
+
+    paper = deepcopy(PAPER)
+    quote = "The sensor recorded a signal when Δx ≥ ε"
+    source = quote.replace("The sensor", "The\nsensor")
+    paper["body"][1]["text"] = text = f"Setup. {source} during calibration."
+    replies = answers()
+    replies["risks"]["items"]["robustness"][0]["references"][0]["quote"] = quote
+    with patch("prebuttal.reader.batch.run", side_effect=fake_transport(replies, [])):
+        first = review(paper, mode="full", transport="batch", cache=tmp_path)
+    with patch("prebuttal.reader.Reader.submit", side_effect=AssertionError):
+        cached = review(paper, mode="full", cache=tmp_path)
+    assert first["body"] == cached["body"] and first["body"]["status"] == "ready"
+    assert cached["quality"]["billing"]["new_usd"] == "0"
+    assert any("restoring the original line breaks" in s for s in first["quality"]["body"]["notes"])
+    citation = first["body"]["items"]["robustness"][0]["citations"][0]
+    assert citation["quote"] == text[citation["start"]:citation["end"]] == source
+    assert citation["source_sha256"] == sha(text)
+    assert f"<mark>{quote}</mark>" in html_report(first)
+
+
+@pytest.mark.parametrize("blocks,quote", [
+    ({"B0001": "The\nsensor ran. The sensor\nran."}, "The sensor ran"),
+    ({"B0001": "The\nsensor ran.", "B0002": "The sensor\nran."}, "The sensor ran"),
+    ({"B0001": "The\nsensor ran.", "B0002": "The sensor ran."}, "The sensor ran"),
+    ({"B0001": "We\nmeasured Δx ≥ ε."}, "We measured Δx ≤ ε"),
+    ({"B0001": "The\nsensor ran."}, "Thesensor ran"),
+    ({"B0001": "The\n[redacted] sensor."}, "The [redacted] sensor"),
+    ({"I0001": "The\nsensor ran."}, "The sensor ran"),
+])
+def test_line_break_recovery_rejects_ambiguity_and_changed_evidence(blocks, quote):
+    with pytest.raises(EvidenceError):
+        Evidence().locate(blocks, next(iter(blocks)), quote, expand=True)
 
 
 def test_source_context_keeps_unique_anchor_and_stops_at_redactions():
@@ -687,9 +763,9 @@ def test_source_context_keeps_unique_anchor_and_stops_at_redactions():
     with pytest.raises(EvidenceError, match="B0002"):
         Evidence().locate({"B0001": "[redacted] Repeat.", "B0002": "Other. Repeat."},
                           "B0001", "Repeat", expand=True)
-    with pytest.raises(EvidenceError, match="至少出现两次"):
+    with pytest.raises(EvidenceError, match="at least twice"):
         Evidence().locate({"B0001": "aaaa"}, "B0001", "aaa", expand=True)
-    with pytest.raises(EvidenceError, match="脱敏替换符"):
+    with pytest.raises(EvidenceError, match="redaction marker"):
         Evidence().locate({"B0001": "See [URL]."}, "B0001", "URL", expand=True)
 
 
@@ -734,7 +810,7 @@ def test_reselects_only_failed_body_reference_and_preserves_original_receipts(
     ):
         original = review(paper, mode="full", transport="batch", cache=tmp_path)
     assert original["body"]["status"] == "withheld"
-    assert "重跑原命令" in original["body"]["reason"]
+    assert "Rerun the same command" in original["body"]["reason"]
     assert [stage for stage, _ in requests] == ["v1"] * 4 + ["claims", "risks"]
     paths = list((tmp_path / "answers").rglob("*.json"))
     snapshots = {path: path.read_bytes() for path in paths}
@@ -828,7 +904,7 @@ def test_cached_abstention_is_atomic_and_revised_body_gets_a_fresh_read(tmp_path
         r["block"] for r in requests[0][1]["references"]
     ] == ["B0002", "B0001"]
     assert got["body"]["status"] == "withheld" and got["body"]["items"] is None
-    assert "未获读者确认" in got["body"]["reason"] and got["intro"] == original["intro"]
+    assert "reader declined" in got["body"]["reason"] and got["intro"] == original["intro"]
     with patch("prebuttal.reader.Reader.submit", side_effect=AssertionError):
         replay = review(paper, mode="full", cache=tmp_path)
         assert (
@@ -996,7 +1072,7 @@ def test_optional_finding_links_and_citation_markup():
             del c["quote_start_in_context"], c["quote_end_in_context"]
         for render in (html_report, markdown):
             result = render(r)
-            assert "短标题 &lt;x&gt;" in result and "对应承诺 ①" in result
+            assert "短标题 &lt;x&gt;" in result and "Claim ①" in result
             assert 'Text <mark>&lt;b&gt; and</mark> end.' in result
     for bad_date in ("not a date", "2026-02-31"):
         with pytest.raises(ValidationError):
@@ -1068,7 +1144,7 @@ def test_no_call_on_contaminated_or_incomplete_input(tmp_path):
     for render in (html_report, markdown):
         output = render(a)
         assert a["intro"]["reason"] in output
-        assert "4 轮独立复评（有效 0/4 轮）" not in output
+        assert "Independent reads verified 0/4" not in output
     for body in (
         [],
         [{"section": "Methods", "text": "missing results"}],
@@ -1092,11 +1168,9 @@ def test_no_call_on_contaminated_or_incomplete_input(tmp_path):
 
 @pytest.mark.parametrize("transport,existing_folder", [("sync", False), ("batch", True)])
 def test_offline_intro_without_any_receipts_leaves_cache_untouched(tmp_path, transport, existing_folder):
-    from prebuttal.reader import request_for
-
     cache = tmp_path / "cache"
     payload = {"introduction": prepare(PAPER, "intro").intro}
-    key = request_for("v1", payload)["custom_id"]
+    key = author_request("v1", payload)["custom_id"]
     if existing_folder:
         (cache / "answers" / key).mkdir(parents=True)
     before = set(tmp_path.rglob("*"))
@@ -1107,12 +1181,12 @@ def test_offline_intro_without_any_receipts_leaves_cache_untouched(tmp_path, tra
     assert set(tmp_path.rglob("*")) == before
     intro, billing = report["intro"], report["quality"]["billing"]
     assert intro["status"] == "withheld" and intro["aggregation"]["valid_runs"] == 0
-    assert intro["aggregation"]["run_issues"] == ["离线缓存缺少本次请求的原答"] * 4
+    assert intro["aggregation"]["run_issues"] == ["No matching response in the offline cache."] * 4
     assert billing["new_usd"] == "0"
     assert [(r["replicate"], r["origin"]) for r in billing["receipts"]] == [
         (r, "not_submitted") for r in range(1, 5)
     ]
-    assert all("4 轮独立复评（有效 0/4 轮）" in render(report) for render in (html_report, markdown))
+    assert all("Independent reads verified 0/4" in render(report) for render in (html_report, markdown))
 
 
 def test_markdown_boundaries_and_identity_registry():
@@ -1341,7 +1415,7 @@ def test_parallel_failures_keep_both_issues_and_skip_unverified_claims(tmp_path)
     *intro_issues, body_issue = report["quality"]["citations"]["issues"]
     assert len(intro_issues) == 4
     for r, issue in enumerate(intro_issues, 1):
-        assert f"第 {r} 轮" in issue and "I0999" in issue
+        assert f"read {r}" in issue and "I0999" in issue
     assert "absent from the manuscript" in body_issue
     assert [r["stage"] for r in report["quality"]["billing"]["receipts"]] == ["v1"] * 4 + ["claims"]
 
@@ -1360,6 +1434,10 @@ def test_frozen_reader_requests_and_assets():
     assert {
         k: request_for(k, {"test": "frozen-contract"})["custom_id"] for k in expected
     } == expected
+    for stage, historical in expected.items():
+        request = author_request(stage, {"test": "frozen-contract"})
+        assert request["custom_id"] != historical
+        assert "in English" in request["body"]["input"][0]["content"]
     assert request_for("risk_citations", {"references": [
         {"id": "R1", "choices": ["a", "b"]}
     ]})["custom_id"] == "bfb826a74bd88310175be23f89fc3a11af587979be0f503c95cfdcf66345044f"

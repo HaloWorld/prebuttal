@@ -5,15 +5,15 @@
   "intro": {
     "status": "ready",
     "reason": "",
-    "claim": "在近收敛、使用权重衰减的小批量 SGD 训练中，深层 ReLU 网络的权重矩阵具有低秩偏置，而且批量越小，学到的矩阵的秩倾向于越低。",
+    "claim": "Near convergence, training deep ReLU networks by mini-batch SGD with weight decay biases the weight matrices toward low rank. Smaller batches tend to produce lower ranks.",
     "paper_type": "theory",
     "total": 6.5,
-    "mechanism_tip": "②项可用评测设计怎样区分备选解释、定理依靠什么条件或观测怎样排除混杂来说明。请勿为了提高这一项而虚构新机制。",
+    "mechanism_tip": "For ②, explain how the evaluation distinguishes competing explanations, which assumptions the theorem needs, or how the observations rule out confounders. Avoid inventing a mechanism to raise the score.",
     "items": {
       "advance": {
         "score": 2.5,
-        "reservation": "引言把低秩分析从网络顶部的线性层扩展到全网各层，但新旧结果分别针对带权重衰减的 SGD 和无正则化的梯度流，缺少可比条件下跨越旧边界的直接结果。",
-        "revision": "把顶部线性层与全网各层能覆盖的情形并列，写出比较两项结果需要的训练条件。",
+        "reservation": "The analysis extends from the top linear layers to all layers. The new result uses SGD with weight decay while the earlier one uses unregularized gradient flow. A direct comparison under matching conditions is missing.",
+        "revision": "Compare the cases covered by the top-layer and all-layer results side by side. State the training conditions needed to compare them.",
         "citations": [
           {
             "block": "I0047",
@@ -51,8 +51,8 @@
       },
       "mechanism": {
         "score": 1,
-        "reservation": "引言给出了近收敛条件和批量大小所对应的秩趋势，却没有解释随机更新与权重衰减如何共同产生这一趋势，也没有区分替代解释。",
-        "revision": "在“小批量带来低秩偏置”后补上中间一步，说明哪个梯度量发生变化、怎样进入权重近似界。",
+        "reservation": "The introduction describes near-convergence conditions and how rank varies with batch size. It leaves open how stochastic updates and weight decay jointly produce the trend and which alternative explanations can be ruled out.",
+        "revision": "Identify the intermediate step behind the small-batch bias. State which gradient quantity changes and how it enters the weight approximation bound.",
         "citations": [
           {
             "block": "I0010",
@@ -90,8 +90,8 @@
       },
       "support": {
         "score": 2,
-        "reservation": "引言预告了有条件的理论结果和跨架构经验验证，但未说明“秩倾向于降低”的精确定义，也未报告足以隔离批量大小效应的关键对照。",
-        "revision": "给出数值秩的定义，并区分定理保证的近似距离与实验中观察到的平均秩。",
+        "reservation": "The introduction announces a conditional theorem and empirical checks across architectures. It lacks a precise definition of the downward rank trend and a key control isolating the effect of batch size.",
+        "revision": "Define numerical rank. Distinguish the approximation distance bounded by the theorem from the mean rank observed in experiments.",
         "citations": [
           {
             "block": "I0010",
@@ -129,8 +129,8 @@
       },
       "leverage": {
         "score": 1,
-        "reservation": "结果直接推进了对非线性网络训练偏置的理解，但引言没有显示低秩偏置已改善泛化，或使原先不可行的下游工作变得可行。",
-        "revision": "说明哪一种训练现象因此可解释；若尚未检验泛化收益，就把主张收在训练偏置内。",
+        "reservation": "The result advances our understanding of training bias in nonlinear networks. The introduction leaves open whether low-rank bias improves generalization or enables previously infeasible downstream work.",
+        "revision": "Specify the training phenomenon the result explains. If generalization gains remain untested, limit the claim to training bias.",
         "citations": [
           {
             "block": "I0026",
@@ -210,8 +210,8 @@
       "robustness": [
         {
           "level": "minor",
-          "question": "低秩趋势跨了多种架构，但噪声实验换数据时是否也换了架构和批量大小？",
-          "action": "列出每组实验实际交叉了哪些数据和架构，将可外推范围写在结论旁。",
+          "question": "Several architectures show the low-rank trend. Did the noise experiments change architecture and batch size when they changed datasets?",
+          "action": "List which datasets and architectures each experiment crossed. State the limits of generalization beside the conclusion.",
           "citations": [
             {
               "block": "B0607",
@@ -227,8 +227,8 @@
       "rigor": [
         {
           "level": "minor",
-          "question": "定理给的是权重到低秩矩阵的距离上界。哪些训练时刻满足使上界有意义的条件？",
-          "action": "在定理后写明近收敛假设；给一个训练检查点的梯度范数和对应距离，或收窄经验解释。",
+          "question": "The theorem bounds the distance from the weights to low-rank matrices. At what points during training do its assumptions yield a meaningful bound?",
+          "action": "State the near-convergence assumption after the theorem. Report a checkpoint’s gradient norm and corresponding distance, or narrow the empirical interpretation.",
           "citations": [
             {
               "block": "B0079",
@@ -244,8 +244,8 @@
       "comparators_cost": [
         {
           "level": "minor",
-          "question": "固定其他超参数、按相同轮数结束，是否让不同批量大小经历了不同数量的更新？",
-          "action": "在比较表列出轮数和更新步数，把训练预算与训练拟合程度分开交代。",
+          "question": "Did fixing other hyperparameters and the number of epochs give different batch sizes different numbers of updates?",
+          "action": "Report both epochs and update counts in the comparison table. Describe the training budget and training fit separately.",
           "citations": [
             {
               "block": "B0368",
@@ -269,8 +269,8 @@
       "promise_match": [
         {
           "level": "high",
-          "question": "相邻训练轮的权重位移能否说明固定权重时小批量噪声仍存在？若两者不同，引言的渐近噪声承诺缺少直接测量。",
-          "action": "在同一检查点固定权重，分别报告跨批次的更新均值和方差；若已有证据只覆盖轮间位移，就据此改写主张。",
+          "question": "Does weight movement between epochs establish persistent mini-batch noise at fixed weights? If these quantities differ, the asymptotic noise claim lacks a direct measurement.",
+          "action": "Freeze the weights at one checkpoint and report the mean and variance of updates across batches. If the evidence covers only movement between epochs, limit the claim accordingly.",
           "citations": [
             {
               "block": "B0365",
@@ -298,14 +298,14 @@
       "anonymity": "archive_verified",
       "completeness": "archive_verified",
       "notes": [
-        "已绑定归档匿名稿与材料门禁。分项及保留意见取自原答；样板的中文改写建议和核查问句由编辑整理。"
+        "The archived anonymous manuscript passed the original input checks. This example translates the original scores and reservations and the editor-prepared revision advice and review questions into English."
       ]
     },
     "body": {
       "anonymity": "archive_verified",
       "completeness": "archive_verified",
       "notes": [
-        "同版全文及其配图已通过历史材料门禁。本次按原正文块号复核。逐字定位与判断是否正确分别核算。"
+        "The corresponding paper and figures passed the archive checks. The review uses the original body block IDs. Exact quotation matches and judgment accuracy are assessed separately."
       ]
     },
     "citations": {
