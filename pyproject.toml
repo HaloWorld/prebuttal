@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prebuttal"
-version = "1.2.0"
+version = "1.3.0.dev0"
 description = "Single-manuscript, evidence-linked pre-submission review"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -29,7 +29,7 @@ packages = ["prebuttal"]
 include-package-data = false
 
 [tool.setuptools.package-data]
-prebuttal = ["report.css", "report.js", "standards/v1/*.json", "standards/v1/*.md"]
+prebuttal = ["report.css", "report.js", "rubric.en.md", "standards/v1/*.json", "standards/v1/*.md"]
 
 [dependency-groups]
 dev = ["pytest>=8"]

@@ -1,4 +1,12 @@
 (() => {
+  // Navigation wraps differently with narrow windows and larger system fonts.
+  const nav = document.querySelector(".section-nav");
+  const measureNav = () => {
+    document.documentElement.style.setProperty("--nav-height", nav.offsetHeight + "px");
+  };
+  measureNav();
+  if ("ResizeObserver" in window) new ResizeObserver(measureNav).observe(nav);
+
   const toggles = document.querySelectorAll("input[data-profile]");
   const update = () => {
     let selected = 0;
@@ -19,7 +27,7 @@
   const expand = document.querySelector("[data-expand]");
   function updateExpand() {
     const allOpen = drawers.length > 0 && drawers.every(d => d.open);
-    expand.textContent = allOpen ? "收起全部依据" : "展开全部依据";
+    expand.textContent = allOpen ? "Collapse evidence" : "Expand evidence";
     expand.setAttribute("aria-expanded", String(allOpen));
     expand.disabled = !drawers.length;
   }

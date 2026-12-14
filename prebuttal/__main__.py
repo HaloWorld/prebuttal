@@ -2,58 +2,106 @@
 
 import argparse
 import sys
+from collections import Counter
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
 from jsonschema import ValidationError
 
 from . import review, save
-from .model import SCHEMA_VERSION
+from .output import publish, stage_reports
 from .progress import cli_progress
+from .render import STAGE, fee_text
+
+
+def installed_version():
+    try:
+        return version("prebuttal")
+    except PackageNotFoundError:
+        return "source checkout (not installed)"
+
+
+def usage_summary(billing):
+    counts = Counter(row["origin"] for row in billing["receipts"])
+    new = counts["sync"] + counts["batch"]
+    parts = [f"{new} new", f"{counts['cache']} cached"]
+    for origin, label in (
+        ("not_submitted", "not submitted"),
+        ("unconfirmed_submission", "unconfirmed"),
+        ("resumed", "resumed"),
+    ):
+        if counts[origin]:
+            parts.append(f"{counts[origin]} {label}")
+    amount = billing["new_usd"]
+    parts.append(
+        f"Estimated new cost {fee_text(amount)}" if amount is not None
+        else "Cost unconfirmed. Check provider usage before retrying."
+    )
+    return " · ".join(parts)
 
 
 def main(argv=None):
     p = argparse.ArgumentParser(
         prog="prebuttal",
-        description="单篇论文投稿前诊断，默认评引言并检查正文。",
+        description="Score a manuscript's introduction and check its claims against the body.",
         allow_abbrev=False,
     )
     p.add_argument(
         "manuscript",
-        help="稿件路径、论文链接、arXiv/OpenReview ID 或引言文字",
+        help="file path, paper URL, arXiv or OpenReview ID, or introduction text",
     )
-    p.add_argument("--intro-only", action="store_true", help="只评引言，跳过正文检查")
+    p.add_argument("--intro-only", action="store_true", help="skip the body check")
     p.add_argument(
-        "-q", "--quiet", action="store_true", help="隐藏进度，仍显示缺测和错误原因"
+        "-q", "--quiet", action="store_true", help="hide progress but still show errors and reasons for missing results"
     )
     p.add_argument(
         "-o",
         "--out",
         type=Path,
         default=Path("prebuttal-report"),
-        help="报告输出目录（默认 %(default)s）",
+        help="write reports here and preserve earlier reports in history/ (default %(default)s)",
     )
-    p.add_argument("--version", action="version", version=f"%(prog)s {SCHEMA_VERSION}")
+    p.add_argument("--version", action="version", version=f"%(prog)s {installed_version()}")
     args = p.parse_args(argv)
+    result = None
     try:
         with cli_progress(sys.stderr, args.quiet) as progress:
-            result = review(
-                args.manuscript,
-                mode="intro" if args.intro_only else "full",
-                progress=progress,
-            )
-            progress.start("写入报告")
-            save(result, args.out)
+            def before_submit(stage, count):
+                label = "Citation reselection" if stage == "risk_citations" else STAGE[stage]
+                unit = "request" if count == 1 else "requests"
+                progress.branch().note(f"{label} · {count} new {unit} may incur charges")
+
+            progress.before_submit = before_submit
+            with stage_reports(args.out, args.manuscript) as staged:
+                result = review(
+                    args.manuscript,
+                    mode="intro" if args.intro_only else "full",
+                    progress=progress,
+                )
+                progress.start("Writing reports")
+                save(result, staged)
+                backup = publish(staged, args.out)
+    except KeyboardInterrupt:
+        print("Review interrupted. Check provider usage before retrying.", file=sys.stderr)
+        return 130
     except (ValueError, OSError, ValidationError) as exc:
-        print(
-            "生成失败。"
-            + (exc.message if isinstance(exc, ValidationError) else str(exc)),
-            file=sys.stderr,
-        )
+        detail = exc.message if isinstance(exc, ValidationError) else str(exc)
+        if result is None:
+            print(f"Review failed. {detail}", file=sys.stderr)
+        else:
+            print(f"Could not save the report. {detail}", file=sys.stderr)
+            print(usage_summary(result["quality"]["billing"]), file=sys.stderr)
+            print("Choose a writable output directory with -o. Matching cached responses will be reused.", file=sys.stderr)
         return 2
+    if backup and not args.quiet:
+        print(f"Previous report saved in {backup}", file=sys.stderr)
+    billing = result["quality"]["billing"]
+    if billing["receipts"] and (not args.quiet or billing["new_usd"] is None):
+        print(usage_summary(billing), file=sys.stderr)
     print(args.out / "report.html")
-    for module in ("intro", "body"):
+    for module, name in (("intro", "Introduction score"), ("body", "Body review")):
         if result[module]["status"] == "withheld":
-            print(f"{module} 缺测。{result[module]['reason']}", file=sys.stderr)
+            print(f"{name} withheld. {result[module]['reason']}", file=sys.stderr)
     return (
         0
         if result["intro"]["status"] == "ready"

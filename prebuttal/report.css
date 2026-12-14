@@ -294,9 +294,6 @@ button:disabled {
   display: block;
   width: fit-content;
   max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   font-size: .92rem;
   font-weight: 600;
 }
@@ -520,7 +517,7 @@ fieldset {
 
 .rubric li {
   display: grid;
-  grid-template-columns: 3.6rem 1fr;
+  grid-template-columns: 4.1rem 1fr;
   gap: .36rem;
   font-size: .82rem;
   padding: .32rem .4rem;
@@ -534,7 +531,7 @@ fieldset {
 }
 
 .rubric .current b:after {
-  content: "本稿";
+  content: "Selected";
   display: block;
   font-size: .8rem;
 }
@@ -795,7 +792,7 @@ h1,h2,h3,b,strong,th {
 }
 
 [id] {
-  scroll-margin-top: 4rem;
+  scroll-margin-top: calc(var(--nav-height, 3.5rem) + .75rem);
 }
 
 .section-nav {
@@ -840,7 +837,7 @@ h1,h2,h3,b,strong,th {
   border-radius: .4rem;
 }
 
-.weakest {
+.flagged {
   border-color: var(--teal);
 }
 
@@ -988,6 +985,15 @@ th {
   .info {
     font-size: .8rem;
     padding: .35rem .5rem;
+  }
+  .nav-links {
+    flex-wrap: wrap;
+    gap: .2rem .75rem;
+    overflow: visible;
+  }
+  .section-nav button {
+    max-width: 6.5rem;
+    line-height: 1.3;
   }
   .hero {
     padding: .85rem 1rem;

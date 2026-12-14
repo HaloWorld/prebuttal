@@ -43,7 +43,7 @@ def web_url(value):
         or u.username is not None
         or u.password is not None
     ):
-        raise ValueError("论文链接需要不含账号密码的 HTTP(S) 地址")
+        raise ValueError("Use an HTTP or HTTPS paper URL without a username or password.")
     return u
 
 
@@ -78,7 +78,7 @@ def document_url(value):
     ):
         ids = parse_qs(u.query).get("id", [])
         if len(ids) != 1 or not re.fullmatch(NOTE, ids[0]):
-            raise ValueError("OpenReview 链接需要唯一的论文 id")
+            raise ValueError("An OpenReview URL needs exactly one paper ID.")
         return "https://openreview.net/pdf?id=" + quote(ids[0])
     return value
 
@@ -96,12 +96,12 @@ def fetch(url):
         code = getattr(exc, "code", None)
         if code in (401, 403):
             raise ValueError(
-                f"来源要求登录、人工验证或未开放下载（HTTP {code}），请在浏览器下载有权访问的 PDF，再传入本地路径"
+                f"The source restricted the download (HTTP {code}). Download the PDF in your browser if you have access, then use its local path."
             ) from None
         raise ValueError(
-            f"无法获取论文（HTTP {code}）"
+            f"Could not download the manuscript (HTTP {code})."
             if code
-            else "无法连接论文来源，请改用本地文件"
+            else "Could not reach the document source. Use a local file."
         ) from None
 
 
@@ -151,7 +151,7 @@ def sectioned_text(text, mode, *, require_intro=False):
             marked.append(raw)
     if require_intro and not (intro_seen and end_seen):
         raise ValueError(
-            "PDF 中无法可靠定位引言和下一节，请提供带章节标题的 Markdown 或结构化 JSON"
+            "Could not identify both the introduction and the next section in the PDF. Use Markdown with headings or structured JSON."
         )
     if intro_seen:
         return markdown("\n".join(marked), mode)
@@ -226,9 +226,9 @@ def pdf_paper(raw, mode):
     try:
         pdf = PdfReader(io.BytesIO(raw), strict=False)
         if pdf.is_encrypted and not pdf.decrypt(""):
-            raise ValueError("请先解密 PDF 再提交")
+            raise ValueError("Decrypt the PDF before submitting it.")
         if len(pdf.pages) > 300:
-            raise ValueError("单篇 PDF 最多支持 300 页")
+            raise ValueError("The PDF exceeds the 300-page limit.")
         pages = []
         for page in pdf.pages:
             text = page.extract_text() or ""
@@ -236,10 +236,10 @@ def pdf_paper(raw, mode):
         metadata = pdf.metadata
     except (PyPdfError, KeyError, IndexError, TypeError, RecursionError, OSError):
         raise ValueError(
-            "无法提取 PDF 的文本层，请提供可复制文字的 PDF 或 Markdown"
+            "Could not extract PDF text. Supply a PDF with selectable text or a Markdown file."
         ) from None
     if not any(page.strip() for page in pages):
-        raise ValueError("PDF 没有可读文本层，请先做 OCR 或提供文本")
+        raise ValueError("The PDF has no readable text layer. Run OCR or provide text.")
     text, removed = pdf_text(pages)
     paper = sectioned_text(text.replace("\u00ad", ""), mode, require_intro=True)
     paper["front"] = paper.get("front", "") + "\n" + removed
@@ -260,7 +260,7 @@ def pdf_paper(raw, mode):
 
 def parse_document(raw, suffix, kind, mode):
     if len(raw) > LIMIT:
-        raise ValueError("单篇文件超过 48 MiB")
+        raise ValueError("The file exceeds the 48 MiB limit.")
     if raw.lstrip()[:5] == b"%PDF-" or suffix == ".pdf" or kind == "application/pdf":
         return pdf_paper(raw, mode)
     if suffix == ".tex" or kind in (
@@ -268,15 +268,15 @@ def parse_document(raw, suffix, kind, mode):
         "application/x-tex",
         "application/x-latex",
     ):
-        raise ValueError("请下载 LaTeX 工程，在本地传入主 .tex 文件")
+        raise ValueError("Download the LaTeX project and pass the local path to the main .tex file.")
     try:
         text = raw.decode("utf-8-sig")
     except UnicodeDecodeError:
-        raise ValueError("文档无法按 UTF-8 解码，请提供 PDF 或 UTF-8 文本") from None
+        raise ValueError("Could not decode the document as UTF-8. Supply a PDF or UTF-8 text.") from None
     if kind == "text/html" or re.match(
         r"\s*<(?:!doctype\s+html|html)\b", text, re.IGNORECASE
     ):
-        raise ValueError("该链接返回网页，请提供 PDF 或文档直链")
+        raise ValueError("The URL returned a web page. Supply a PDF or a direct document link.")
     if suffix == ".json" or kind == "application/json" or text.lstrip().startswith("{"):
         return json.loads(text)
     if suffix in (".md", ".txt", ".markdown") or kind in (
@@ -284,14 +284,14 @@ def parse_document(raw, suffix, kind, mode):
         "text/markdown",
     ):
         return sectioned_text(text, mode)
-    raise ValueError("支持 PDF、本地 LaTeX、UTF-8 Markdown、TXT 和结构化 JSON")
+    raise ValueError("Supported inputs include PDFs, local LaTeX files, UTF-8 Markdown, TXT and structured JSON.")
 
 
 def load_input(value, mode, cache, offline):
     if isinstance(value, dict):
         return value
     if not isinstance(value, (str, Path)):
-        raise TypeError("请提供稿件路径、论文链接、引言文字或结构化稿件")
+        raise TypeError("Supply a manuscript path, paper URL, introduction text or structured manuscript.")
     if isinstance(value, str) and value.lstrip().startswith("{"):
         return json.loads(value)
     if isinstance(value, str) and (
@@ -310,16 +310,16 @@ def load_input(value, mode, cache, offline):
             cached = cache / "documents" / (sha(url) + ".json")
             if offline:
                 if not cached.is_file():
-                    raise ValueError("离线缓存中没有此链接的稿件，请提供本地文件")
+                    raise ValueError("The offline cache has no manuscript for this link. Supply a local file.")
                 saved = json.loads(cached.read_bytes())
                 fingerprint = saved.get("sha256") if isinstance(saved, dict) else None
                 if not isinstance(fingerprint, str) or not re.fullmatch(
                     r"[0-9a-f]{64}", fingerprint
                 ):
-                    raise ValueError("离线稿件回执无效")
+                    raise ValueError("Invalid cached document receipt.")
                 data = (cached.parent / fingerprint).read_bytes()
                 if digest(data) != saved["sha256"]:
-                    raise ValueError("离线稿件指纹不符")
+                    raise ValueError("The cached document hash does not match the receipt.")
                 return parse_document(data, saved["suffix"], saved["type"], mode)
             data, kind = fetch(url)
             suffix = Path(urlsplit(url).path).suffix.lower()
@@ -340,6 +340,6 @@ def load_input(value, mode, cache, offline):
 
         return latex_paper(path, mode, LIMIT)
     if path.stat().st_size > LIMIT:
-        raise ValueError("单篇文件超过 48 MiB")
+        raise ValueError("The file exceeds the 48 MiB limit.")
     with path.open("rb") as handle:
         return parse_document(handle.read(LIMIT + 1), path.suffix.lower(), "", mode)

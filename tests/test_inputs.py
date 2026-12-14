@@ -1,44 +1,15 @@
-import io
 import json
 from pathlib import Path
 from urllib.error import HTTPError
 
 import pytest
 from pypdf import PdfWriter
-from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
+from author_cases import pdf_bytes
 from prebuttal import review
 from prebuttal.__main__ import main
 from prebuttal.inputs import document_url, load_input, sectioned_text
 from prebuttal.source import prepare
-
-
-def pdf_bytes(lines):
-    writer = PdfWriter()
-    page = writer.add_blank_page(612, 792)
-    face = DictionaryObject(
-        {
-            NameObject("/Type"): NameObject("/Font"),
-            NameObject("/Subtype"): NameObject("/Type1"),
-            NameObject("/BaseFont"): NameObject("/Helvetica"),
-        }
-    )
-    page[NameObject("/Resources")] = DictionaryObject(
-        {NameObject("/Font"): DictionaryObject({NameObject("/F1"): face})}
-    )
-    stream = DecodedStreamObject()
-    stream.set_data(
-        (
-            "BT /F1 11 Tf 12 TL 45 745 Td "
-            + " ".join(f"({line}) Tj T*" for line in lines)
-            + " ET"
-        ).encode()
-    )
-    page[NameObject("/Contents")] = writer._add_object(stream)
-    writer.add_metadata({"/Author": "Nina Example"})
-    output = io.BytesIO()
-    writer.write(output)
-    return output.getvalue()
 
 
 @pytest.fixture
@@ -287,7 +258,7 @@ def test_provider_access_denied_and_unreadable_pdf(tmp_path, monkeypatch):
     )
     with pytest.raises(ValueError, match="403"):
         review("openreview:Bkg6RiCqY7", cache=tmp_path)
-    with pytest.raises(ValueError, match="离线缓存"):
+    with pytest.raises(ValueError, match="offline cache"):
         review("openreview:Bkg6RiCqY7", cache=tmp_path, offline=True)
     pdf = PdfWriter()
     pdf.add_blank_page(100, 100)

@@ -331,13 +331,13 @@ The identity $\{a_{i+j}\}$ uses the endpoint labels.\end{proof}
 @pytest.mark.parametrize(
     ("include", "message"),
     [
-        ("missing", "找不到"),
-        ("main", "循环"),
-        ("../outside", "超出"),
-        ("/outside", "相对路径"),
+        ("missing", "Missing"),
+        ("main", "cycle"),
+        ("../outside", "outside"),
+        ("/outside", "relative path"),
         ("private.json", ".tex"),
-        (r"\chosen", "静态"),
-        ("link", "超出"),
+        (r"\chosen", "static"),
+        ("link", "outside"),
     ],
 )
 def test_project_boundary_and_missing_files(tmp_path, include, message):
@@ -361,7 +361,7 @@ def test_missing_introduction_encoding_and_expansion_budget(tmp_path):
         load_input(p, "intro", tmp_path, True)
     write(p, r"\input{part}\input{part}")
     part = write(tmp_path / "part.tex", r"\section{Introduction}" + INTRO)
-    with pytest.raises(ValueError, match="大小上限"):
+    with pytest.raises(ValueError, match="size limit"):
         latex_paper(p, "intro", p.stat().st_size + part.stat().st_size)
 
 
@@ -371,7 +371,7 @@ def test_remote_tex_cannot_resolve_files_from_local_directory(tmp_path, monkeypa
     monkeypatch.setattr(
         "prebuttal.inputs.fetch", lambda _: (rb"\input{local}", "text/plain")
     )
-    with pytest.raises(ValueError, match="本地"):
+    with pytest.raises(ValueError, match="local"):
         load_input("https://example.org/main.tex", "full", tmp_path, False)
 
 
@@ -455,7 +455,7 @@ def test_input_can_open_a_group_that_ends_in_the_main_file(tmp_path):
         and "Wrong version." not in intro
     )
     write(path, tex.replace(r"\egroup", ""))
-    with pytest.raises(ValueError, match="分组边界"):
+    with pytest.raises(ValueError, match="group boundary"):
         load_input(path, "intro", tmp_path, True)
 
 
@@ -482,7 +482,7 @@ Drawing commands stay out of the manuscript.
     assert "Paths in the sample." in body and "Endpoints in the smallest path." in body
     assert "Drawing commands" not in body and "diagram" not in body
     write(path, tex + r"\input{ordinary-section.pdf_tex}")
-    with pytest.raises(ValueError, match="只支持包含 .tex"):
+    with pytest.raises(ValueError, match="only support .tex"):
         load_input(path, "full", tmp_path, True)
 
 
@@ -496,7 +496,7 @@ def test_grouped_preamble_identity_and_unresolved_version(tmp_path):
         r"\newif\ifdraft\ifreviewversion\drafttrue\fi",
     ):
         write(path, preamble + doc)
-        with pytest.raises(ValueError, match="条件分支"):
+        with pytest.raises(ValueError, match="conditional"):
             load_input(path, "intro", tmp_path, True)
 
 

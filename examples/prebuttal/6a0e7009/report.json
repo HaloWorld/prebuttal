@@ -5,15 +5,15 @@
   "intro": {
     "status": "ready",
     "reason": "",
-    "claim": "即使未知分布由标准高斯经单隐藏层 ReLU 网络推送得到，且每个输出坐标只使用对数级数量的 ReLU、权重受多项式界约束，也存在多项式时间统计查询（SQ）算法无法学习的最坏情形。",
+    "claim": "Some pushforwards of a standard Gaussian through a single-hidden-layer ReLU network resist learning by polynomial-time statistical query (SQ) algorithms in the worst case. This holds even with logarithmically many ReLUs per output coordinate and polynomially bounded weights.",
     "paper_type": "theory",
     "total": 10.5,
-    "mechanism_tip": "②项可用评测设计怎样区分备选解释、定理依靠什么条件或观测怎样排除混杂来说明。请勿为了提高这一项而虚构新机制。",
+    "mechanism_tip": "For ②, explain how the evaluation distinguishes competing explanations, which assumptions the theorem needs, or how the observations rule out confounders. Avoid inventing a mechanism to raise the score.",
     "items": {
       "advance": {
         "score": 3,
-        "reservation": "引言把已知的 SQ 困难实例推进到了更浅、更小的网络，但没有刻画困难性从何种深度和规模开始出现，也没有证明这一推进适用于 SQ 之外的算法。",
-        "revision": "用相同的输入维数、网络深度和权重限制，把前作下界与本文下界并排说明。",
+        "reservation": "The introduction extends known hard SQ instances to smaller, shallower networks. It leaves open the depth and size at which hardness begins and whether the result extends beyond SQ algorithms.",
+        "revision": "Compare the two lower bounds side by side under matching input dimensions, network depths and weight constraints.",
         "citations": [
           {
             "block": "I0081",
@@ -51,8 +51,8 @@
       },
       "mechanism": {
         "score": 2.5,
-        "reservation": "引言说明了如何在压低权重的同时保持低阶矩，但所选证据没有接全从一维矩匹配到保持小规模的高维困难实例这一环。",
-        "revision": "在保持低阶矩的构造后补一句，交代怎样嵌入高维网络而仍满足规模限制。",
+        "reservation": "The introduction describes reducing weights while preserving low-order moments. The cited passages leave a gap between one-dimensional moment matching and a high-dimensional hard instance that stays small.",
+        "revision": "After the moment-preserving construction, explain how the high-dimensional embedding satisfies the network size limit.",
         "citations": [
           {
             "block": "I0049",
@@ -90,8 +90,8 @@
       },
       "support": {
         "score": 3,
-        "reservation": "结果支持的是 SQ 模型中存在困难族的最坏情形结论，不支持一般计算不可解，也没有给出与下界匹配的上界。",
-        "revision": "分别写出学习下界与高斯检验结论所需的输出维数和误差条件，给出对应定理编号。",
+        "reservation": "The result establishes a worst-case hard family in the SQ model. General computational intractability and a matching upper bound remain open.",
+        "revision": "Give the output dimensions and error conditions separately for the learning lower bound and Gaussian testing result. Cite the corresponding theorem numbers.",
         "citations": [
           {
             "block": "I0026",
@@ -129,8 +129,8 @@
       },
       "leverage": {
         "score": 2,
-        "reservation": "下界说明允许输出任意近似分布也不能绕开这一 SQ 障碍，但引言没有展示它如何在不同任务中产生可核查的下游结果。",
-        "revision": "说明下界排除了哪一类统计查询学习器，并写出这些学习器可用的精度与查询预算。",
+        "reservation": "The SQ obstruction persists even when the learner may output any approximating distribution. The introduction leaves its verifiable downstream implications across different tasks unclear.",
+        "revision": "Specify which SQ learners the lower bound rules out, including their tolerance and query budget.",
         "citations": [
           {
             "block": "I0009",
@@ -210,8 +210,8 @@
       "robustness": [
         {
           "level": "minor",
-          "question": "平滑后仍能分离的结论在哪些噪声尺度和矩阶上成立？",
-          "action": "把噪声尺度随矩阶变化的条件写进界中，并列出固定尺度下能得到的结论。",
+          "question": "For which noise scales and moment orders does separation persist after smoothing?",
+          "action": "Include the dependence of the noise scale on the moment order in the bound. State the result for fixed noise scales separately.",
           "citations": [
             {
               "block": "B0132",
@@ -227,8 +227,8 @@
       "rigor": [
         {
           "level": "minor",
-          "question": "式（2）改写时，对角因子的次序可能写反。现有文字只够定位这个疑点。",
-          "action": "从同一行约束重新代入简化后的速度式，并核对初值。若是排印次序问题，给出更正及其不影响后续界的理由。",
+          "question": "The diagonal factors in the rewrite of equation (2) may appear in reverse order. The text only establishes where the issue might arise.",
+          "action": "Substitute the simplified velocity expression back into the same constraint and check the initial condition. If the order is a typo, correct it and explain why the later bounds still hold.",
           "citations": [
             {
               "block": "B0107",
@@ -242,8 +242,8 @@
         },
         {
           "level": "external",
-          "question": "可逆性和连续性的辅助推导指向补充证明，主文未展开该步。",
-          "action": "给出附件的引理号，并在主文写明调用它所需的条件。",
+          "question": "The argument for invertibility and continuity refers to a supplementary proof. The main text omits that step.",
+          "action": "Give the supplementary lemma number and state the assumptions needed to invoke it in the main text.",
           "citations": [
             {
               "block": "B0116",
@@ -259,8 +259,8 @@
       "comparators_cost": [
         {
           "level": "external",
-          "question": "与先前两隐层结果比较时，从监督到无监督下界的传递步骤指向补充材料。",
-          "action": "标明该归约的位置，并并列列出两种设定的网络大小与查询精度。",
+          "question": "The comparison to earlier two-hidden-layer results refers to the supplement for the transfer from a supervised to an unsupervised lower bound.",
+          "action": "Locate the reduction and compare network sizes and query tolerances for the two settings side by side.",
           "citations": [
             {
               "block": "B0030",
@@ -276,8 +276,8 @@
       "promise_match": [
         {
           "level": "high",
-          "question": "用复制输出坐标扩大维数后，是否仍能得到引言所称的高斯不可区分性？若这种扩维改变了检验问题，较高维的承诺需要另外论证。",
-          "action": "把学习下界与对高维高斯的检验结论分开陈述，检验复制坐标后的联合分布是否仍满足后者假设。",
+          "question": "Does duplicating output coordinates preserve the claimed Gaussian indistinguishability? If increasing dimension this way changes the testing problem, the higher-dimensional claim needs a separate argument.",
+          "action": "State the learning lower bound and high-dimensional Gaussian testing result separately. Check the latter’s assumptions for the joint distribution after duplicating coordinates.",
           "citations": [
             {
               "block": "B0056",
@@ -297,14 +297,14 @@
       "anonymity": "archive_verified",
       "completeness": "archive_verified",
       "notes": [
-        "已绑定归档匿名稿与材料门禁。分项及保留意见取自原答；样板的中文改写建议和核查问句由编辑整理。"
+        "The archived anonymous manuscript passed the original input checks. This example translates the original scores and reservations and the editor-prepared revision advice and review questions into English."
       ]
     },
     "body": {
       "anonymity": "archive_verified",
       "completeness": "archive_verified",
       "notes": [
-        "同版全文及其配图已通过历史材料门禁。本次按原正文块号复核。逐字定位与判断是否正确分别核算。"
+        "The corresponding paper and figures passed the archive checks. The review uses the original body block IDs. Exact quotation matches and judgment accuracy are assessed separately."
       ]
     },
     "citations": {

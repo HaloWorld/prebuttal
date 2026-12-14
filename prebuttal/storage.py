@@ -18,7 +18,7 @@ def api_key():
         )
     if not key or not all("!" <= char <= "~" for char in key):
         raise RuntimeError(
-            "请设置 OPENAI_API_KEY 环境变量，或在当前目录的 .env 中配置密钥"
+            "Set OPENAI_API_KEY in the environment or in a .env file in the current directory."
         )
     return key
 

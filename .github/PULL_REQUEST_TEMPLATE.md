@@ -10,6 +10,10 @@ For changes to an evaluation standard, prompt or metric, link the registered Exp
 
 Give the exact offline reproduction command and result, followed by the test command and its passed, failed and skipped counts. Use aggregate results or synthetic examples.
 
+## Author walkthrough
+
+For product changes, follow `docs/author-acceptance.md`. Describe the installed package check, the failure or recovery scenario and what the author can now do. Include an example of a recommendation checked against its source, or explain why it does not apply. Distinguish synthetic fixtures, cached reviews, new reads and published releases. Note any untested behavior.
+
 ## Frozen assets and private data
 
 - [ ] I verified that this diff leaves `prebuttal/standards/v1/` and `evaluation/benchmark_v1/` byte-for-byte intact.
