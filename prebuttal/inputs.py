@@ -107,7 +107,7 @@ def fetch(url):
 
 def section_heading(line):
     if COMMON.fullmatch(line):
-        return 1, line.rstrip(".:：")
+        return "", line.rstrip(".:：")
     match = NUMBERED.fullmatch(line) or JOINED.fullmatch(line)
     if match:
         number, title = match.groups()
@@ -118,9 +118,9 @@ def section_heading(line):
                 COMMON.fullmatch(title) or title[0].isupper() or not title[0].isascii()
             )
         ):
-            return number.count(".") + 1, title
+            return number, title
     if re.fullmatch(r"(?i)appendix\s+[a-z](?:[.: ]+.{1,65})?", line):
-        return 1, line
+        return "", line
     return None
 
 
@@ -130,7 +130,8 @@ def sectioned_text(text, mode, *, require_intro=False):
         return markdown(text, mode)
     lines = text.splitlines()
     marked = []
-    intro_seen = end_seen = False
+    intro_number = None
+    end_seen = False
     for i, raw in enumerate(lines):
         line = raw.strip()
         if re.fullmatch(NUMBER + r"[.)]?", line) and i + 1 < len(lines):
@@ -141,19 +142,24 @@ def sectioned_text(text, mode, *, require_intro=False):
                 continue
         heading = section_heading(line)
         if heading:
-            depth, title = heading
-            if re.fullmatch(INTRO, title, re.IGNORECASE):
-                intro_seen = True
-            elif intro_seen and depth == 1:
-                end_seen = True
+            number, title = heading
+            depth = number.count(".") + 1
+            if intro_number is None and re.fullmatch(INTRO, title, re.IGNORECASE):
+                intro_number = number
+            elif intro_number is not None and not end_seen:
+                # An extracted PDF can lose a parent heading. "2.1 Results"
+                # cannot be a child of "1 Introduction", even at greater depth.
+                if not number.startswith((intro_number or "1") + "."):
+                    end_seen = True
+                    depth = 1
             marked.append("#" * depth + " " + title)
         else:
             marked.append(raw)
-    if require_intro and not (intro_seen and end_seen):
+    if require_intro and not end_seen:
         raise ValueError(
             "Could not identify both the introduction and the next section in the PDF. Use Markdown with headings or structured JSON."
         )
-    if intro_seen:
+    if intro_number is not None:
         return markdown("\n".join(marked), mode)
     return markdown(text, mode)
 

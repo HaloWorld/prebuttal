@@ -1097,10 +1097,12 @@ def test_markdown_boundaries_and_identity_registry():
     raw = (
         "# Anonymous Paper\n## 1 Introduction\n"
         + INTRO_TEXT
-        + "\n### Methods\nSensitive body here.\n## Results\nMore.\n## Conclusion\nEnd."
+        + "\n### Methods\nWe outline the controls.\n## Results\nSensitive body here.\n## Conclusion\nEnd."
     )
     parsed = read_md(raw, "intro")
     assert "Sensitive" not in parsed["introduction"] and "body" not in parsed
+    assert "We outline the controls." in parsed["introduction"]
+    assert prepare(parsed, "intro").intro_check["completeness"] == "screened"
     assert (
         prepare(
             dict(

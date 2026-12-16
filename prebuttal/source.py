@@ -132,7 +132,8 @@ AUTHOR_NOTE = "Local screening excluded front matter, acknowledgments and refere
 
 
 def private_section(title):
-    return bool(PRIVATE.fullmatch(clean_title(title.strip().lstrip("#").strip())))
+    title = re.sub(r"[ \t]+#+$", "", title.strip().lstrip("#").strip())
+    return bool(PRIVATE.fullmatch(clean_title(title)))
 
 
 def identity_pattern(name):
@@ -220,6 +221,12 @@ def clean_title(s):
     ).strip()
 
 
+class _SectionedPaper(dict):
+    """Keep the parsed heading depth out of the public manuscript JSON fields."""
+
+    intro_depth: int
+
+
 def markdown(text, mode):
     matches = list(HEAD.finditer(text))
     idx = next(
@@ -239,13 +246,13 @@ def markdown(text, mode):
             i
             for i in range(idx + 1, len(matches))
             if len(matches[i][1]) <= len(m[1])
-            or main_heading(clean_title(matches[i][2]))
             or private_section(matches[i][2])
         ),
         len(matches),
     )
     stop = matches[end].start() if end < len(matches) else len(text)
-    paper = {"front": text[: m.start()], "introduction": text[m.end() : stop].strip()}
+    paper = _SectionedPaper(front=text[: m.start()], introduction=text[m.end() : stop].strip())
+    paper.intro_depth = len(m[1])
     if mode == "full":
         paper["body"] = []
         hierarchy = {}
@@ -333,8 +340,11 @@ def main_heading(s):
     )
 
 
-def foreign_intro_heading(line):
+def foreign_intro_heading(line, intro_depth=None):
     s = line.strip()
+    heading = HEAD.fullmatch(s)
+    if heading and intro_depth is not None and len(heading[1]) > intro_depth:
+        return False
     title = clean_title(s.lstrip("#").strip())
     if s.startswith("#") or title != s:
         return main_heading(title)
@@ -414,7 +424,8 @@ def prepare(paper, mode, anonymity="author"):
         intro = redact(intro, identities)
     problem = text_problem(intro)
     limitations = [problem] if problem else []
-    if any(foreign_intro_heading(line) for line in intro.splitlines()):
+    depth = paper.intro_depth if isinstance(paper, _SectionedPaper) else None
+    if any(foreign_intro_heading(line, depth) for line in intro.splitlines()):
         limitations.append("The introduction includes other section headings. Check its boundaries.")
     if re.search(
         r"(?m)^[A-Z][a-zA-Z'’-]+(?:[ \t]+[A-Z]\.)?[ \t]+[A-Z][a-zA-Z'’-]+(?:\s*[,¹²*†]|[ \t]*$)",

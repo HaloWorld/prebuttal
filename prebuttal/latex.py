@@ -7,7 +7,7 @@ from pylatexenc import latexwalker as lw
 from pylatexenc.latex2text import LatexNodes2Text
 from pylatexenc.macrospec import EnvironmentSpec, MacroSpec, ParsedMacroArgs
 
-from .source import INTRO_TITLE, clean_title, main_heading, markdown, private_section
+from .source import INTRO_TITLE, clean_title, markdown, private_section
 
 HEADINGS = {"chapter": 1, "section": 2, "subsection": 3, "subsubsection": 4}
 AUTHORS = {"author", "authorrunning", "IEEEauthorblockN", "icmlauthor", "name"}
@@ -629,9 +629,7 @@ class Manuscript:
                     self.has_intro = True
                     self.intro_depth = depth
                 elif self.intro_depth is not None and (
-                    depth <= self.intro_depth
-                    or main_heading(title)
-                    or private_section(title)
+                    depth <= self.intro_depth or private_section(title)
                 ):
                     self.intro_depth = None
                 out.append("\n" + "#" * HEADINGS[name] + " " + title + "\n")
