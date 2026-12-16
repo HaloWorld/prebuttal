@@ -6,6 +6,7 @@ from itertools import groupby, islice
 from urllib.parse import urlsplit
 
 from .model import TYPES, canonical, sha
+from .sentences import HEAD, passage_groups
 
 # Chinese punctuation can separate a URL from the next sentence without a space.
 URL = re.compile(
@@ -41,7 +42,6 @@ MARKERS = [
     ),
 ]
 INTRO_TITLE = re.compile(r"(?i)^(?:introduction|引言|绪论)\b")
-HEAD = re.compile(r"(?m)^[ \t]*(#{1,6})[ \t]+(.+?)[ \t]*$")
 EVIDENCE_SECTION = re.compile(
     r"(?i)method|approach|model|theor|analy|experiment|result|evaluat|proof|setting|benchmark|framework|方法|理论|分析|实验|结果|评测|证明"
 )
@@ -77,8 +77,8 @@ DEFERRED_PROOF = re.compile(
 )
 
 
-def excerpt_groups(text):
-    """Keep track of which 42-word pieces came from the same sentence."""
+def _historical_groups(text):
+    """Preserve the original V1 split for the archived research protocol."""
     boundaries = [
         m.end() for m in re.finditer(r'(?<=[.!?])\s+(?=[A-Z0-9“"(\[])|\n\s*\n', text)
     ]
@@ -96,26 +96,38 @@ def excerpt_groups(text):
         start = end
 
 
+def _repeated(text, span):
+    start, end = span
+    tail = text[start:end]
+    return text.find(tail) != start or text.find(tail, start + 1) >= 0
+
+
+def excerpt_groups(text, *, replay=False):
+    for pieces, short in passage_groups(text):
+        # Keep the IDs of formerly rejoined ambiguous tails for cache replay.
+        if short and len(pieces) > 1 and not (replay and _repeated(text, pieces[-1])):
+            pieces = [(pieces[0][0], pieces[-1][1])]
+        yield pieces
+
+
 def excerpts(text):
     return [span for group in excerpt_groups(text) for span in group]
 
 
-def numbered_intro(text):
-    """Join ambiguous sentence tails while preserving old excerpt IDs for replay."""
+def numbered_intro(text, *, author=False):
+    """Archived studies use the historical split. Product inputs use sentence boundaries."""
     excerpts_by_id, blocks, tails = {}, {}, {}
-    for group in excerpt_groups(text):
+    groups = excerpt_groups(text, replay=True) if author else _historical_groups(text)
+    for group in groups:
         for start, end in group:
             key = f"I{len(excerpts_by_id) + 1:04d}"
             excerpts_by_id[key] = blocks[key] = text[start:end]
-        if len(group) > 1:
-            start, end = group[-1]
-            tail = text[start:end]
-            if text.find(tail) != start or text.find(tail, start + 1) >= 0:
-                # Restore the cut in the original sentence, including its whitespace.
-                parent = f"I{len(excerpts_by_id) - 1:04d}"
-                tails[key] = parent
-                blocks[parent] = text[group[-2][0] : end]
-                del blocks[key]
+        if len(group) > 1 and _repeated(text, group[-1]):
+            # Restore the cut in the original sentence, including its whitespace.
+            parent = f"I{len(excerpts_by_id) - 1:04d}"
+            tails[key] = parent
+            blocks[parent] = text[group[-2][0] : end]
+            del blocks[key]
     return blocks, excerpts_by_id, tails
 
 
@@ -132,7 +144,8 @@ AUTHOR_NOTE = "Local screening excluded front matter, acknowledgments and refere
 
 
 def private_section(title):
-    return bool(PRIVATE.fullmatch(clean_title(title.strip().lstrip("#").strip())))
+    title = re.sub(r"[ \t]+#+$", "", title.strip().lstrip("#").strip())
+    return bool(PRIVATE.fullmatch(clean_title(title)))
 
 
 def identity_pattern(name):
@@ -220,6 +233,12 @@ def clean_title(s):
     ).strip()
 
 
+class _SectionedPaper(dict):
+    """Keep the parsed heading depth out of the public manuscript JSON fields."""
+
+    intro_depth: int
+
+
 def markdown(text, mode):
     matches = list(HEAD.finditer(text))
     idx = next(
@@ -239,13 +258,13 @@ def markdown(text, mode):
             i
             for i in range(idx + 1, len(matches))
             if len(matches[i][1]) <= len(m[1])
-            or main_heading(clean_title(matches[i][2]))
             or private_section(matches[i][2])
         ),
         len(matches),
     )
     stop = matches[end].start() if end < len(matches) else len(text)
-    paper = {"front": text[: m.start()], "introduction": text[m.end() : stop].strip()}
+    paper = _SectionedPaper(front=text[: m.start()], introduction=text[m.end() : stop].strip())
+    paper.intro_depth = len(m[1])
     if mode == "full":
         paper["body"] = []
         hierarchy = {}
@@ -333,8 +352,11 @@ def main_heading(s):
     )
 
 
-def foreign_intro_heading(line):
+def foreign_intro_heading(line, intro_depth=None):
     s = line.strip()
+    heading = HEAD.fullmatch(s)
+    if heading and intro_depth is not None and len(heading[1]) > intro_depth:
+        return False
     title = clean_title(s.lstrip("#").strip())
     if s.startswith("#") or title != s:
         return main_heading(title)
@@ -414,7 +436,8 @@ def prepare(paper, mode, anonymity="author"):
         intro = redact(intro, identities)
     problem = text_problem(intro)
     limitations = [problem] if problem else []
-    if any(foreign_intro_heading(line) for line in intro.splitlines()):
+    depth = paper.intro_depth if isinstance(paper, _SectionedPaper) else None
+    if any(foreign_intro_heading(line, depth) for line in intro.splitlines()):
         limitations.append("The introduction includes other section headings. Check its boundaries.")
     if re.search(
         r"(?m)^[A-Z][a-zA-Z'’-]+(?:[ \t]+[A-Z]\.)?[ \t]+[A-Z][a-zA-Z'’-]+(?:\s*[,¹²*†]|[ \t]*$)",
@@ -434,7 +457,7 @@ def prepare(paper, mode, anonymity="author"):
         ic["anonymity"] = "blocked"
         ic["notes"].extend(limitations_front)
     intro = mask(intro)
-    ib, original_excerpts, joined_tails = numbered_intro(intro)
+    ib, original_excerpts, joined_tails = numbered_intro(intro, author=True)
     body = {}
     sections = {}
     bc = off()

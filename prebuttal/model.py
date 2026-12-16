@@ -9,6 +9,7 @@ from jsonschema import Draft202012Validator
 
 from .aggregation import MIN_VALID_INTRO_RUNS, summarize
 from .rubric import STANDARD
+from .sentences import protect_math, sentence_ends
 
 SCHEMA_PATH = STANDARD / "report.schema.json"
 SCHEMA_VERSION = "1.2.0"
@@ -88,18 +89,28 @@ class EvidenceError(ValueError):
     """An answer did not identify unique evidence in the actual manuscript."""
 
 
-SENTENCE_END = re.compile(r"[。！？.!?](?=\s|$)")
 CONTEXT_LIMIT = 400
 REDACTION = re.compile(r"\[redacted\]|\[URL\]")
+MARKER_WIDTH = len("[redacted]")
+
+
+def substantive_claim(quote):
+    """Require visible words in a masked claim, without reconstructing missing text."""
+    visible = REDACTION.sub(" ", quote)
+    words = re.findall(r"[^\W\d_]+", visible)
+    return (
+        len(re.findall(r"[\u3400-\u9fff]", visible)) >= 6
+        or (len(words) >= 3 and sum(map(len, words)) >= 12)
+    )
 
 
 def sentence_span(text, start, end):
     left, right = 0, len(text)
-    for match in SENTENCE_END.finditer(text):
-        if match.end() <= start:
-            left = match.end()
-        if match.end() >= end:
-            right = match.end()
+    for boundary in sentence_ends(protect_math(text)):
+        if boundary <= start:
+            left = boundary
+        if boundary >= end:
+            right = boundary
             break
     while left < start and text[left].isspace():
         left += 1
@@ -207,16 +218,21 @@ class Evidence:
             noun = "citation" if count == 1 else "citations"
             raise EvidenceError(f"{scope} verification failed for {count} {noun}.\n" + "\n".join(issues))
 
-    def locate(self, blocks, block_id, quote, *, expand=False, allow_redacted_block=False):
+    def locate(
+        self, blocks, block_id, quote, *, expand=False, allow_redacted_block=False, claim=False
+    ):
         if not isinstance(quote, str) or not quote.strip():
             self.fail(f"{quote_preview(block_id)} has an empty quotation.")
-        whole_intro = (
-            allow_redacted_block and not expand and re.fullmatch(r"I[0-9]{4,}", block_id)
-            and blocks.get(block_id) == quote
-            and any(c.isalnum() for c in REDACTION.sub("", quote))
-        )
-        if REDACTION.search(quote) and not whole_intro:
-            self.fail(f"The quotation in {quote_preview(block_id)} contains a redaction marker.")
+        masked_claim = False
+        if REDACTION.search(quote):
+            intro = re.fullmatch(r"I[0-9]{4,}", block_id)
+            whole_intro = (
+                intro and allow_redacted_block and not expand and blocks.get(block_id) == quote
+                and any(c.isalnum() for c in REDACTION.sub("", quote))
+            )
+            masked_claim = intro and claim and substantive_claim(quote)
+            if not (whole_intro or masked_claim):
+                self.fail(f"The quotation in {quote_preview(block_id)} contains a redaction marker.")
         label = f'{quote_preview(block_id)} “{quote_preview(quote)}”'
         if block_id not in blocks:
             self.fail(f"{label} refers to a missing block.")
@@ -236,10 +252,9 @@ class Evidence:
         if second >= 0:
             self.fail(f"{label} occurs at least twice in this block at character offsets {start} and {second}." + elsewhere)
         end = start + len(quote)
-        if not whole_intro and any(m.start() < end and start < m.end() for m in REDACTION.finditer(
-            text, max(0, start - len("[redacted]")), end + len("[redacted]")
-        )):
-            self.fail(f"The quotation in {quote_preview(block_id)} overlaps a redaction marker.")
+        for marker in REDACTION.finditer(text, max(0, start - MARKER_WIDTH), end + MARKER_WIDTH):
+            if marker.start() < start < marker.end() or marker.start() < end < marker.end():
+                self.fail(f"The quotation in {quote_preview(block_id)} overlaps a redaction marker.")
         if restored:
             self.context_notes.append(f"{label} matched uniquely after restoring the original line breaks.")
         if others:
@@ -258,6 +273,11 @@ class Evidence:
                 "Verified a longer passage from the same block."
             )
             quote = text[start:end]
+        if masked_claim:
+            self.context_notes.append(
+                f"Claim in {block_id} matches the screened text exactly. "
+                "Only the words visible around redaction markers can support the claim."
+            )
         self.text_count += 1
         return {
             "block": block_id,

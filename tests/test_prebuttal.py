@@ -1031,7 +1031,8 @@ def test_numbered_intro_keeps_chinese_prose_after_url(url, punctuation):
     prefix = "我们使用第三方数据集 "
     suffix = punctuation + "实验结果表明，新方法优于基线。"
     src = prepare({"introduction": prefix + url + suffix}, "intro")
-    assert src.intro == {"I0001": prefix + "[URL]" + suffix}
+    assert "".join(src.intro.values()) == prefix + "[URL]" + suffix
+    assert len(src.intro) == (2 if punctuation == "。" else 1)
 
 
 def test_no_call_on_contaminated_or_incomplete_input(tmp_path):
@@ -1097,10 +1098,12 @@ def test_markdown_boundaries_and_identity_registry():
     raw = (
         "# Anonymous Paper\n## 1 Introduction\n"
         + INTRO_TEXT
-        + "\n### Methods\nSensitive body here.\n## Results\nMore.\n## Conclusion\nEnd."
+        + "\n### Methods\nWe outline the controls.\n## Results\nSensitive body here.\n## Conclusion\nEnd."
     )
     parsed = read_md(raw, "intro")
     assert "Sensitive" not in parsed["introduction"] and "body" not in parsed
+    assert "We outline the controls." in parsed["introduction"]
+    assert prepare(parsed, "intro").intro_check["completeness"] == "screened"
     assert (
         prepare(
             dict(
