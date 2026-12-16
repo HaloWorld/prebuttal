@@ -42,6 +42,17 @@ def check_report(page):
     expect(page.get_by_role("button", name="Expand evidence")).to_be_disabled()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
+    page.goto(Path("nested/report.html").resolve().as_uri())
+    page.get_by_role("button", name="Expand evidence").click()
+    expect(page.locator("#intro-advance blockquote").first).to_contain_text(
+        "We match the recording budget across environments."
+    )
+    page.get_by_role("link", name="Audit", exact=True).click()
+    expect(page.locator("#audit")).to_contain_text("Only the words visible around redaction markers")
+    page.get_by_role("button", name="Rubric and evidence").click()
+    expect(page.get_by_role("dialog")).to_contain_text("accepts 1–3 sentences")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
 
 def main():
     with sync_playwright() as pw:

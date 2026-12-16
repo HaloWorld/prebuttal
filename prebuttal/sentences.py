@@ -14,18 +14,32 @@ _ABBREVIATION = re.compile(
     re.IGNORECASE,
 )
 _AUTHORS = re.compile(r"\bet\s+al\.$", re.IGNORECASE)
-_CITATION = re.compile(r"\s*[\[(0-9]")
+_AUTHOR_CONTINUATION = re.compile(r"\s*[\[(0-9a-z]")
+# Bound the search for a closing delimiter in incomplete TeX and PDF extracts.
 _MATH = re.compile(
-    r"(?<!\\)\$\$.*?(?<!\\)\$\$|(?<!\\)\$(?:\\.|[^$\\\n])+\$|"
-    r"\\\(.*?\\\)|\\\[.*?\\\]|"
-    r"\\begin\{((?:math|displaymath|equation|align|alignat|flalign|eqnarray|gather|multline)\*?)\}.*?\\end\{\1\}",
+    r"(?<!\\)\$\$.{0,8192}?(?<!\\)\$\$|(?<!\\)\$(?:\\.|[^$\\\n]|\n(?!\n)){1,8192}\$|"
+    r"\\\(.{0,8192}?\\\)|\\\[.{0,8192}?\\\]|"
+    r"\\begin\{((?:math|displaymath|equation|align|alignat|flalign|eqnarray|gather|multline)\*?)\}"
+    r".{0,8192}?\\end\{\1\}",
     re.DOTALL,
 )
 
 
 def protect_math(text):
     """Treat each delimited formula as a word without moving any source offset."""
-    return _MATH.sub(lambda match: "x" * len(match[0]), text)
+    def mask(match):
+        raw = match[0]
+        # Unpaired delimiters (including prices) must not swallow a heading.
+        return raw if HEAD.search(raw) or "\n\n" in raw else "x" * len(raw)
+
+    return _MATH.sub(mask, text)
+
+
+def _abbreviation(text, end):
+    before = text[max(0, end - 16):end]
+    return _ABBREVIATION.search(before) or (
+        _AUTHORS.search(before) and _AUTHOR_CONTINUATION.match(text, end)
+    )
 
 
 def sentence_ends(text):
@@ -33,18 +47,21 @@ def sentence_ends(text):
     for match in _BOUNDARY.finditer(text):
         if match["heading"]:
             yield match.start()
-        elif match[0] == ".":
-            end = match.end()
-            before = text[max(0, end - 16):end]
-            if _ABBREVIATION.search(before) or (
-                _AUTHORS.search(before) and _CITATION.match(text, end)
-            ):
-                continue
+        elif match[0] == "." and _abbreviation(text, match.end()):
+            continue
         yield match.end()
 
 
 _HAN = r"\u3400-\u9fff，；、：。！？"
 _TOKEN = re.compile(rf"(?P<han>[{_HAN}])|[^\s{_HAN}]+")
+
+
+def _joins_previous(text, last, token):
+    if token[0][0] in "，；、：。！？”’」』）】":
+        return True
+    if token[0].lower() == "al." and text[max(0, last - 2):last].lower() == "et":
+        return True
+    return text[last - 1] == "." and _abbreviation(text, last)
 
 
 def passage_groups(text):
@@ -62,7 +79,7 @@ def passage_groups(text):
         for token in tokens:
             if first is None:
                 first = token.start()
-            elif units >= 84:
+            elif units >= 84 and not _joins_previous(masked, last, token):
                 cut, weight = comma or (last, units)
                 pieces.append((first, cut))
                 first = cut

@@ -88,6 +88,16 @@ def test_unstructured_input_still_checks_for_stray_headings(tmp_path):
         assert "Body only." in source.body.values()
 
 
+def test_numbered_siblings_keep_their_depth_after_a_nested_introduction(tmp_path):
+    text = (
+        "1.1 Introduction\n" + INTRO_TEXT + "\n1.1.1 Results\nA nested result."
+        "\n1.2 Methods\nMain method.\n1.3 Results\nMain result."
+    )
+    paper = load_input(text, "full", tmp_path, True)
+    assert "A nested result." in paper["introduction"]
+    assert [block["section"] for block in paper["body"]] == ["Methods", "Results"]
+
+
 @pytest.mark.parametrize("reference", [
     "Fig. 1", "Eq. (1)", "Tab. 2", "Sec. 3", "Prop. 2.1", "Thm. 3",
     "Lem. 4", "Cor. 5", "Def. 6", "App. A", "Lee et al. [5]", "Lee et al.\n(R1)",
@@ -104,11 +114,32 @@ def test_academic_references_stay_with_sentence_and_context(reference):
 
 
 def test_real_sentence_end_and_headings_without_blank_lines():
-    parts = ["We follow Lee et al.", "This experiment uses two inputs.",
+    parts = ["Lee et al. show a gap.", "We follow Lee et al.", "This experiment uses two inputs.",
              "## Main results", "We find a gap", "###### Robustness", "Across both trials."]
     text = "\n".join(parts)
     assert list(prepare({"introduction": text}, "intro").intro.values()) == parts
-    assert Evidence().locate({"B0001": text}, "B0001", "gap")["context"] == parts[3]
+    assert Evidence().locate({"B0001": text}, "B0001", "find a gap")["context"] == "We find a gap"
+
+
+@pytest.mark.parametrize(("prefix", "link"), [
+    (41, "Fig. 2"), (41, "Eq. (3)"), (40, "et al. [5]"), (41, "et al. [5]"),
+])
+def test_reference_at_the_length_limit_stays_together(prefix, link):
+    text = "term " * prefix + link + " " + "rest " * 24 + "last."
+    blocks = list(prepare({"introduction": text}, "intro").intro.values())
+    assert len(blocks) == 2 and " ".join(blocks) == text
+    assert any(link in block for block in blocks)
+
+
+def test_length_limit_never_strands_chinese_punctuation():
+    text = "甲" * 84 + "，" + "乙" * 84 + "。”"
+    blocks = list(prepare({"introduction": text}, "intro").intro.values())
+    assert blocks == ["甲" * 84 + "，", "乙" * 84 + "。”"]
+
+
+def test_dollar_amounts_do_not_hide_a_real_heading():
+    text = "We spent $1.\n## Trials\nThe new trial cost $2."
+    assert list(prepare({"introduction": text}, "intro").intro.values()) == text.splitlines()
 
 
 def test_chinese_no_spacing_and_bounded_mixed_language_blocks():

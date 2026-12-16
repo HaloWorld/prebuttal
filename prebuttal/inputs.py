@@ -151,7 +151,7 @@ def sectioned_text(text, mode, *, require_intro=False):
                 # cannot be a child of "1 Introduction", even at greater depth.
                 if not number.startswith((intro_number or "1") + "."):
                     end_seen = True
-                    depth = 1
+                    depth = min(depth, intro_number.count(".") + 1)
             marked.append("#" * depth + " " + title)
         else:
             marked.append(raw)

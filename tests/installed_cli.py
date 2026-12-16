@@ -41,6 +41,31 @@ def write_manuscripts():
     return tex, pdf
 
 
+def check_nested_introduction():
+    doc = Path("nested.tex")
+    repeated = "We match the recording budget across environments."
+    doc.write_text(
+        r"\section{Introduction}See Fig. 1 for the listening test at \url{https://example.org/data}."
+        + "\n" + repeated + r"\subsection{Results}" + repeated + "\n"
+        + "\n".join(r"\section{" + row["section"] + "}" + row["text"] for row in PAPER["body"])
+    )
+    replies = answers()
+    replies["v1"]["judgments"]["advance"].update(
+        excerpt_ids=[4], level=2.5, half_step_zh="The budgets match. Transfer is untested."
+    )
+    replies["claims"]["claims"][0]["quote"] = "listening test at [URL]"
+    with patch("prebuttal.reader.batch.run", side_effect=fake_transport(replies, [])):
+        prebuttal.review(doc, mode="full", cache="cache", transport="batch")
+    proc = run(doc, "-o", "nested")
+    assert "0 new · 6 cached · Estimated new cost $0.00" in proc.stderr
+    report = json.loads(Path("nested/report.json").read_bytes())
+    assert report["intro"]["aggregation"]["valid_runs"] == 4
+    [citation] = report["intro"]["items"]["advance"]["citations"]
+    assert (citation["block"], citation["quote"]) == ("I0004", repeated)
+    assert report["body"]["targets"][0]["citation"]["quote"] == "listening test at [URL]"
+    assert "example.org" not in json.dumps(report)
+
+
 def parallel_terminal(doc, receipts):
     # Hold both cache locks so the real console must keep two rows live for multiple ticks.
     locks = [Path("cache/answers", row["request_sha256"], "lock") for row in (receipts[0], receipts[4])]
@@ -107,7 +132,8 @@ def main():
     [copy] = Path("tex/history").glob("*/report.html")
     assert copy.read_bytes() == before
     assert "too short" in Path("tex/report.html").read_text()
-    print("Installed CLI passed. Verified TeX, wrapped PDF, two live terminal rows, costs, missing key and recovery.")
+    check_nested_introduction()
+    print("Installed CLI passed. Verified nested TeX, masked claims, wrapped PDF, two live terminal rows, costs, missing key and recovery.")
 
 
 if __name__ == "__main__":
