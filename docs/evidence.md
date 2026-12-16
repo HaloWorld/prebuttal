@@ -23,7 +23,9 @@ Two separate groups of four reads, A and B, scored each of 200 anonymous initial
 
 A dimension raises a boundary flag when it straddles 2 or its valid scores span at least 1 point. About half the papers in each group triggered at least one flag. The revision category records whether zero, one or at least two dimension means fall below 2. Read the representative passages before acting on a flag. The accept–reject interval lay above chance, while the Oral–Poster comparison and agreement with human means did not support finer ranking. Strong experiments, valid derivations and external novelty require evidence beyond the introduction. [Confirmation protocol and analysis](../evaluation/heldout_k4_confirmation/README.md)
 
-The technical audit counts selections actually checked in each round and identifies failed rounds. An entire numbered introduction block remains citable if it is verbatim, unique and has substantive text after removing `[URL]` or `[redacted]`. Free quotations used to extract claims or verify the body, including any extensions, must avoid those markers.
+The technical audit counts selections checked in each round and identifies failed rounds. In the current author tool, a selected whole passage is identified by its block ID even if its text occurs elsewhere. The verifier accepts a half-point explanation of up to three sentences and 600 characters. It still checks claim scope and result citations. The historical V1 checks and the results above use the original protocol.
+
+Whole introduction blocks may include `[URL]` or `[redacted]` when substantive text remains. A masked claim quotation must match a unique source span, include each marker in full and satisfy the [visible text minimum](../README.md#reports-and-exit-codes). The audit records the match. This check establishes the location only. Body quotations must avoid those markers.
 
 ## Historical tier discrimination
 

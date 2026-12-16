@@ -785,7 +785,7 @@ def reference_table(profiles, *, md):
     return model_note, table(headers, rows, md=md)
 
 
-def standards(profiles, accepted, *, md=False):
+def standards(profiles, accepted, *, md=False, legacy=False):
     evidence = json.loads((STANDARD / "validation.json").read_bytes())
     outcomes = evidence["outcomes"]
     rates = dict(outcomes["series"])
@@ -873,6 +873,20 @@ def standards(profiles, accepted, *, md=False):
     if any(p["id"] in CCF_GROUPS for p in profiles):
         reference_notes.append(("CCF sample sizes", ccf_sampling()))
 
+    if legacy:
+        checks = (
+            "Only whole introduction excerpts with substantive text may include redaction markers. "
+            "Claim and body quotations must avoid them. A joined line break can be restored only from a unique source match. "
+            "Half points require a one-sentence explanation. "
+        )
+    else:
+        checks = (
+            "A block ID distinguishes repeated whole introduction passages. Introduction passages and unique claim "
+            "quotations can include complete redaction markers if enough visible text remains. Body quotations cannot. "
+            "A joined line break can be restored only from a unique source match. "
+            "The reader is asked to explain a half point in one sentence. The current verifier accepts 1–3 sentences "
+            "up to 600 characters in total. "
+        )
     title = "Rubric and evidence"
     out = [
         f'<details><summary>{title}</summary>' if md else (
@@ -913,9 +927,7 @@ def standards(profiles, accepted, *, md=False):
              "The body reader checks the claims without seeing the introduction score."),
             ("Verify the evidence",
              "Each quotation must match a unique, verbatim span in a numbered block of the screened text. "
-             "The report stores its character offsets. Only whole introduction excerpts with substantive text may include redaction markers. "
-             "Claim and body quotations must avoid them. A joined line break can be restored only from a unique source match. "
-             "Half points require a one-sentence explanation. Dimension ③ needs a citation for the claim scope and, "
+             f"The report stores its character offsets. {checks}Dimension ③ needs a citation for the claim scope and, "
              "for a score of 2 or above, a result citation. The program checks the format and excerpt IDs. "
              "Each withheld module includes a reason. If the introduction fails input checks, the body cannot be checked."),
         ], ordered=True, style="method-steps"),
@@ -1068,7 +1080,8 @@ def markdown(r):
         ])
     out.extend(md_intro(intro, accepted))
     out.extend(md_body(body, records))
-    out.extend(["<details><summary>Technical audit and receipts</summary>", audit(r, md=True), "</details>", standards(profiles, accepted, md=True)])
+    out.extend(["<details><summary>Technical audit and receipts</summary>", audit(r, md=True), "</details>",
+                standards(profiles, accepted, md=True, legacy="aggregation" not in intro)])
     return "\n\n".join(out) + "\n"
 
 
@@ -1094,7 +1107,7 @@ def html_report(r):
         overview(r, profiles, accepted, records, top_three(r["intro"], r["body"])),
         intro_section(r["intro"], profiles, accepted), body_section(r["body"], records),
         '<details class="audit" id="audit"><summary>Technical audit and receipts</summary>', audit(r), "</details></main>",
-        standards(profiles, accepted), '<script type="text/javascript">',
+        standards(profiles, accepted, legacy="aggregation" not in r["intro"]), '<script type="text/javascript">',
         (ASSETS / "report.js").read_text(encoding="utf-8"), "</script></body></html>\n",
     ])
 

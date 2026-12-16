@@ -75,7 +75,12 @@ def selected_citations(source, blocks, ids, evidence):
                 f"The reader selected the ending without the start of the sentence in {parent}."
             )
         quote = blocks[keys[0]] if len(keys) == 1 else source.intro[parent]
-        cites.append(evidence.locate(source.intro, parent, quote, allow_redacted_block=True))
+        # A whole block has an unambiguous ID even if another block says the
+        # same thing. Keep the cross-block check for reconstructed older spans.
+        scope = source.intro
+        if len(keys) == 1 and quote == source.intro[parent]:
+            scope = {parent: source.intro[parent]}
+        cites.append(evidence.locate(scope, parent, quote, allow_redacted_block=True))
     order = {parent: i for i, parent in enumerate(groups, 1)}
     return cites, [order[parent] for parent in positions]
 
@@ -130,8 +135,7 @@ def intro_result(source, blocks, answer, evidence):
             "revision": answer["revisions"][dim],
             "citations": cites,
         }
-    # Use the original half-step, main-claim, scope/result and unique-quote acceptance rules.
-    if not rubric.accepts(source.intro_text, original):
+    if not rubric.accepts(source.intro_text, original, verified_excerpts=True):
         raise Unavailable("A half-point, claim scope or quotation check failed under the introduction rubric.")
     return {
         "status": "ready",
@@ -159,7 +163,8 @@ def targets_result(source, blocks, answer, evidence):
             if block not in blocks or quote not in blocks[block]:
                 evidence.locate(blocks, block, quote)
             citation = evidence.locate(
-                source.intro, parent, quote, expand=blocks[block] == source.intro[parent]
+                source.intro, parent, quote, expand=blocks[block] == source.intro[parent],
+                claim=True,
             )
         except EvidenceError:
             continue

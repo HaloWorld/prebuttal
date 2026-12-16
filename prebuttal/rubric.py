@@ -6,6 +6,8 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
+from .sentences import protect_math, sentence_ends
+
 STANDARD = Path(__file__).with_name("standards") / "v1"
 RUBRIC = STANDARD / "rubric.md"
 _scoring = json.loads((STANDARD / "scoring.json").read_bytes())
@@ -16,8 +18,23 @@ ITEM = SCORE_SCHEMA["properties"]["judgments"]["properties"]["advance"]
 _validator = Draft202012Validator(SCORE_SCHEMA)
 
 
-def accepts(text, answer):
-    """Apply the frozen format, verbatim quotation, scope/result and half-grade gates."""
+def _half_step(note, indexed):
+    if not indexed:
+        # Preserve the exact historical test for the unnumbered V1 answer.
+        sentences = [s for s in re.split(r"[。！？!?]+", note) if s.strip(' ”’"')]
+        return len(sentences) == 1
+    if len(note) > 600:
+        return False
+    start = count = 0
+    for end in (*sentence_ends(protect_math(note)), len(note)):
+        if any(c.isalnum() for c in note[start:end]):
+            count += 1
+        start = end
+    return 1 <= count <= 3
+
+
+def accepts(text, answer, *, verified_excerpts=False):
+    """Default to frozen V1. Author reviews have already verified numbered spans."""
     if not _validator.is_valid(answer) or answer["recognized"] or answer["unusable"]:
         return False
     if not answer["main_claim_zh"].strip() or list(answer).index(
@@ -33,12 +50,13 @@ def accepts(text, answer):
             return False
         for quote in item["quotes"]:
             start = text.find(quote)
-            if not quote.strip() or start < 0 or text.find(quote, start + 1) >= 0:
+            if not quote.strip() or start < 0:
+                return False
+            if not verified_excerpts and text.find(quote, start + 1) >= 0:
                 return False
         note = item["half_step_zh"].strip()
-        sentences = [s for s in re.split(r"[。！？!?]+", note) if s.strip(' ”’"')]
         if int(2 * item["level"]) % 2:
-            if len(sentences) != 1:
+            if not _half_step(note, verified_excerpts):
                 return False
         elif note:
             return False
