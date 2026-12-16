@@ -115,6 +115,49 @@ def fake_transport(replies, requests):
     return run
 
 
+TRANSFER = (
+    "We test whether listener preferences transfer across rooms. "
+    "Listeners preferred the new system in two quiet rooms. "
+    "We did not test noisy rooms."
+)
+
+
+def transfer_batch(rows, cache):
+    """Two equally low scores cite different limitations of the same experiment."""
+    readings = [
+        (3.5, [1, 2], "Preferences transfer between the two rooms.",
+         "Both rooms show the same preference.", "The size of the effect is unclear.",
+         "The effect repeats, but its size is missing."),
+        (2.5, [2, 3], "Preferences transfer to noisy rooms.",
+         "Both tests used quiet rooms.", "Noisy rooms were excluded.",
+         "The result repeats only under quiet conditions."),
+        (3, [1, 2, 3], "Preferences transfer across quiet rooms.",
+         "The result covers both quiet rooms.", "The opening claim leaves room noise unspecified.", ""),
+        (2.5, [1, 2], "Preferences transfer across rooms in general.",
+         "The test covers two rooms.", "Two rooms give limited coverage.",
+         "The comparison is direct but narrow."),
+    ]
+    records = {}
+    for row in rows:
+        slot = int(row["custom_id"].partition("#r")[2] or 1)
+        score, ids, claim, reason, concern, half = readings[slot - 1]
+        replies = answers()
+        reply = replies["v1"]
+        reply["main_claim_zh"] = claim
+        reply["judgments"]["support"].update(
+            level=score, excerpt_ids=ids, reason_zh=reason, half_step_zh=half
+        )
+        reply["support_roles"]["results"] = [2 if 1 in ids else 1]
+        reply["reservations_zh"]["support"] = concern
+        reply["revisions"]["support"] = "Limit the transfer claim to the two quiet rooms tested."
+        if slot in (1, 3):
+            reply["judgments"]["advance"].update(
+                level=2.5, half_step_zh="The change is measurable but the comparison is narrow."
+            )
+        records.update(fake_transport(replies, [])([row], cache))
+    return records
+
+
 def pdf_bytes(lines):
     writer = PdfWriter()
     page = writer.add_blank_page(612, 792)

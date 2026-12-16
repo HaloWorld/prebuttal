@@ -14,7 +14,7 @@ from unittest.mock import patch
 from filelock import FileLock
 
 import prebuttal
-from author_cases import PAPER, answers, fake_transport, pdf_bytes
+from author_cases import PAPER, TRANSFER, answers, fake_transport, pdf_bytes, transfer_batch
 
 
 CLI = Path(sys.executable).with_name("prebuttal")
@@ -64,6 +64,26 @@ def check_nested_introduction():
     assert (citation["block"], citation["quote"]) == ("I0004", repeated)
     assert report["body"]["targets"][0]["citation"]["quote"] == "listening test at [URL]"
     assert "example.org" not in json.dumps(report)
+
+
+def check_read_comparison():
+    manuscript = {"introduction": TRANSFER}
+    with patch("prebuttal.reader.batch.run", side_effect=transfer_batch):
+        seeded = prebuttal.review(manuscript, cache="cache", transport="batch")
+    proc = run(json.dumps(manuscript), "--intro-only", "-o", "transfer")
+    assert proc.stdout.strip() == "transfer/report.html"
+    assert "0 new · 4 cached · Estimated new cost $0.00" in proc.stderr
+    report = json.loads(Path("transfer/report.json").read_bytes())
+    assert prebuttal.validate(report)["intro"] == seeded["intro"]
+    assert report["intro"]["total"] == 9.125
+    assert report["intro"]["aggregation"]["medoid_run"] == 3
+    item = report["intro"]["items"]["support"]
+    assert item["run_scores"] == [3.5, 2.5, 3, 2.5]
+    assert item["read_evidence"][1]["citations"][1]["quote"] == "We did not test noisy rooms."
+    for path in ("transfer/report.md", "transfer/report.html"):
+        text = Path(path).read_text()
+        assert "211 of 254 accepted papers scored below this mean" in text and "0 tied" not in text
+        assert "Noisy rooms were excluded." in text and "Two rooms give limited coverage." in text
 
 
 def parallel_terminal(doc, receipts):
@@ -133,7 +153,9 @@ def main():
     assert copy.read_bytes() == before
     assert "too short" in Path("tex/report.html").read_text()
     check_nested_introduction()
-    print("Installed CLI passed. Verified nested TeX, masked claims, wrapped PDF, two live terminal rows, costs, missing key and recovery.")
+    check_read_comparison()
+    print("Installed CLI passed. Verified historical counts, read comparisons, nested TeX, masked claims, "
+          "wrapped PDF, two live terminal rows, costs, missing key and recovery.")
 
 
 if __name__ == "__main__":

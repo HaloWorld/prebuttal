@@ -28,7 +28,7 @@ python -m pip install .
 prebuttal --version
 ```
 
-This checkout prints `prebuttal 1.3.0.dev0`. The report format remains at schema v1.2.0. If the command still shows 1.2.0, check the active environment and run `python -m prebuttal --version` from outside the repository with the Python interpreter used for installation.
+This checkout prints `prebuttal 1.3.0.dev0` and writes reports using schema v1.3.0. If the command still shows 1.2.0, check the active environment and run `python -m prebuttal --version` from outside the repository with the Python interpreter used for installation.
 
 ```sh
 prebuttal paper.pdf
@@ -67,9 +67,13 @@ Downloads and reader receipts go to the user's system cache. Set `PREBUTTAL_CACH
 
 **What to check first.** The overview links to at most three checks. High-risk body findings come first, followed by introduction dimensions below level 2 on every valid read, then minor body issues. Within each group, checks follow the rubric or checklist order. An older single-read report labels that limitation. Scores that cross level 2 between reads carry a warning on the dimension card. Reference group means provide context only. The list can be empty. Check the cited passage and its context before accepting a suggestion.
 
-The six required top-level fields are `schema_version`, `mode`, `source_id`, `intro`, `body` and `quality`. They identify the contract version, reading mode and numbered introduction, then store the four introduction dimensions and total, body findings, and the input, citation and billing audits. A missing `intro.total` is `null`. Body status is `ready`, `withheld` or `not_requested`. Reports from v1.1.0 also carry `generated_at`, and a text citation can carry up to 400 characters of context. Older reports can still be opened and rendered. [Example JSON](examples/prebuttal/6a0e7009/report.json) · [Report schema](prebuttal/standards/v1/report.schema.json)
+**Reading the comparison.** The overview compares your mean across three or four valid reads with historical scores from one read per accepted paper. It counts scores strictly below your mean and shows exact matches when present. The historical scores move in half-point steps, so different means can have the same count. These counts cannot establish a percentile for a multi-read mean. [Reference data](docs/evidence.md)
 
-In v1.2.0, `intro.aggregation` records the valid count, round totals and representative round. The round closest to the four-dimensional mean supplies the claim, quotations and revision advice. The report shows per-round scores for a dimension if valid reads straddle 2 (one below 2 and one at least 2) or span at least one point.
+**Investigating disagreement.** The read closest to the four dimension means supplies the main claim, concerns and suggested revisions. A warning appears when valid scores on a dimension straddle 2 (one below 2 and one at least 2) or span at least one point. Open **Compare reads and evidence** under the warning to check how each read interpreted the claim, why it gave that score and which passages it used. Two reads can give the same score for different reasons.
+
+The six required top-level fields are `schema_version`, `mode`, `source_id`, `intro`, `body` and `quality`. They identify the contract version, reading mode and numbered introduction, then store the four introduction dimensions and total, body findings, and the input, citation and billing audits. A missing `intro.total` is `null`. Body status is `ready`, `withheld` or `not_requested`. Reports from v1.1.0 also carry `generated_at`, and a text citation can carry up to 400 characters of context. Older reports can still be opened and rendered. [Example JSON](examples/prebuttal/6a0e7009/report.json) · [Report schema](prebuttal/report.schema.json)
+
+Since schema v1.2.0, `intro.aggregation` records the valid count, read totals and representative read. Schema v1.3.0 adds `read_evidence` to each `intro.items` entry with a `boundary_warning` of `true`. Its four slots match `run_scores` in order. Missing reads are `null`. Rendering older JSON preserves the evidence it contains. To recover details from matching cached responses, run `review(manuscript, offline=True)` with the same input and cache.
 
 Each introduction score cites whole numbered passages verbatim. If two passages have identical wording, their IDs distinguish them. Reusing the same ID within a dimension is invalid. The reader is asked to justify a half point in one sentence. The author tool accepts one to three sentences totaling at most 600 characters. An integer score still requires an empty half-point explanation.
 

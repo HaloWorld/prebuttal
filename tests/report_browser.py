@@ -54,6 +54,37 @@ def check_report(page):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
 
+def check_read_comparison(page):
+    page.goto(Path("transfer/report.html").resolve().as_uri())
+    expect(page.locator(".score-head")).to_contain_text("Introduction mean (4 valid reads)")
+    expect(page.locator(".standing")).to_have_text(
+        "In the historical sample, 211 of 254 accepted papers scored below this mean."
+    )
+    expect(page.locator(".hero-score .standing-note")).to_contain_text("one read, scored in half-point steps")
+    expect(page.locator(".read-comparison")).to_have_count(1)
+    support = page.locator("#intro-support")
+    expect(support.locator(".action")).to_contain_text("Limit the transfer claim to the two quiet rooms tested.")
+    expect(support.locator(".boundary-warning")).to_contain_text("3.5 / 2.5 / 3 / 2.5")
+    drawer = support.locator(".read-comparison")
+    headings = drawer.get_by_role("heading", level=4)
+    expect(drawer.locator("blockquote").first).to_be_hidden()
+    drawer.locator("summary").press("Enter")
+    expect(headings).to_have_text([
+        "Read 1 · 3.5 / 4", "Read 2 · 2.5 / 4", "Read 3 · 3 / 4 · Representative", "Read 4 · 2.5 / 4"
+    ])
+    expect(drawer.get_by_text("Both tests used quiet rooms.")).to_be_visible()
+    expect(drawer.get_by_text("Two rooms give limited coverage.")).to_be_visible()
+    passage = drawer.locator("figure").filter(has_text="I0003").first
+    expect(passage.locator("blockquote")).to_have_text("We did not test noisy rooms.")
+    passage.scroll_into_view_if_needed()
+    expect(passage).to_be_in_viewport()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    page.get_by_role("button", name="Expand evidence").click()
+    expect(passage).to_be_visible()
+    page.get_by_role("button", name="Collapse evidence").click()
+    expect(passage).to_be_hidden()
+
+
 def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL"))
@@ -62,8 +93,9 @@ def main():
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             check_report(page)
+            check_read_comparison(page)
             assert not errors, errors
-            print(f"Passed at {width}x{height}. Checked navigation, evidence, costs and recovery.")
+            print(f"Passed at {width}x{height}. Checked navigation, read comparisons, evidence, costs and recovery.")
             page.close()
         browser.close()
 

@@ -4,15 +4,15 @@ import hashlib
 import json
 import math
 import re
+from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
 from .aggregation import MIN_VALID_INTRO_RUNS, summarize
-from .rubric import STANDARD
 from .sentences import protect_math, sentence_ends
 
-SCHEMA_PATH = STANDARD / "report.schema.json"
-SCHEMA_VERSION = "1.2.0"
+SCHEMA_PATH = Path(__file__).with_name("report.schema.json")
+SCHEMA_VERSION = "1.3.0"
 _SCHEMA = Draft202012Validator(
     json.loads(SCHEMA_PATH.read_bytes()),
     format_checker=Draft202012Validator.FORMAT_CHECKER,
@@ -60,7 +60,7 @@ def validate(report):
         summed = sum(item["score"] for item in a["items"].values())
         if not math.isclose(a["total"], summed, rel_tol=0, abs_tol=0.001):
             raise ValueError("The introduction score does not equal the sum of the four dimensions.")
-    if report["schema_version"] == SCHEMA_VERSION:
+    if report["schema_version"] in ("1.2.0", SCHEMA_VERSION):
         check_aggregation(a)
     if (report["mode"] == "intro") != (report["body"]["status"] == "not_requested"):
         raise ValueError("The body status does not match the review mode.")
@@ -83,6 +83,19 @@ def check_aggregation(intro):
         raise ValueError("The aggregate score does not match the individual reads.")
     if any(items[d][k] != value for d in INTRO for k, value in stats[d].items()):
         raise ValueError("The dimension scores do not match the individual reads.")
+    for item in items.values():
+        if "read_evidence" not in item:
+            continue
+        for score, entry in zip(item["run_scores"], item["read_evidence"], strict=True):
+            if (score is None) != (entry is None):
+                raise ValueError("Read evidence must match the valid score slots.")
+            if entry and bool(score % 1) != bool(entry["half_step"].strip()):
+                raise ValueError("The half-point explanation does not match the read score.")
+        representative = item["read_evidence"][agg["medoid_run"] - 1]
+        if representative["claim"] != intro["claim"] or any(
+            representative[k] != item[k] for k in ("reservation", "citations")
+        ):
+            raise ValueError("Read evidence does not match the representative read.")
 
 
 class EvidenceError(ValueError):

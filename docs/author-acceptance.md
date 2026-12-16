@@ -53,6 +53,8 @@ The installed command reads a local TeX project and a generated PDF with a wrapp
 
 The `nested/` case covers issue #20. The introduction contains `Fig. 1`, a URL and a Results subsection that repeats an earlier sentence. The reader selects the second occurrence, gives a two-sentence half-point explanation and cites a claim spanning the masked link. Verify that the installed CLI recovers all six cached responses, cites I0004 and retains only the masked link. The audit should explain what the visible text can support.
 
+In `transfer/`, the four cached reads give a mean of 9.125 (displayed as 9.13). The overview should show 211 historical single reads below this mean without assigning a percentile. Open **Compare reads and evidence** under ③. Reads 2 and 4 both give 2.5. Read 2 focuses on noise, while read 4 questions the number of rooms. Check the representative read’s advice against I0002 and I0003. Limiting the claim to two quiet rooms matches the reported test. The text leaves listener preferences in noisy rooms unknown.
+
 At 1280, 375 and 320 CSS pixels, follow an issue to its source, open the rubric, toggle a reference group, expand and collapse the evidence, and inspect the cost and the recovery link. At 320 pixels the old fixed scroll margin could leave the top of a finding behind a three-line navigation bar. Check the visible position after navigation.
 
 ## Before releasing
