@@ -45,7 +45,7 @@ def test_historical_counts_for_means(tmp_path, scores, total, shown, lower, ties
         assert "one read, scored in half-point steps" in overview
         assert "cannot establish a percentile for a multi-read mean" in overview
         assert "higher than" not in output.lower() and "0 tied" not in output
-        assert "Compare reads and evidence" not in output
+        assert "Compare reads and evidence" not in output and "Where reads differed" not in output
         if ties:
             assert f"{ties} scored the same." in overview
         else:
@@ -87,7 +87,10 @@ def test_disagreement_keeps_both_low_reads_and_their_own_sources(transfer_report
     with patch("prebuttal.reader.Reader.submit", side_effect=AssertionError):
         replay = review({"introduction": TRANSFER}, offline=True, cache=tmp_path)
     assert replay["intro"] == intro and replay["quality"]["billing"]["new_usd"] == "0"
+    assert '<a href="#reads-support">③ Evidence · 2.5–3.5 / 4</a>' in html_report(replay)
+    assert "[③ Evidence · 2.5–3.5 / 4](#intro-support)" in markdown(replay)
     for output in (html_report(replay), markdown(replay)):
+        assert "No revision met the priority criteria" in output and "Where reads differed" in output
         assert output.count("Compare reads and evidence") == 1
         panel = output.split("Compare reads and evidence</summary>")[1].split("</details>")[0]
         assert "Read 3 · 3 / 4 · Representative" in panel and panel.count("Representative") == 1
@@ -138,6 +141,7 @@ def test_old_aggregate_still_validates_and_never_invents_a_comparison(transfer_r
     for output in (html_report(report), markdown(report)):
         assert "3.5 / 2.5 / 3 / 2.5" in output and "211 of 254 accepted papers" in output
         assert "saved only the representative read" in output and "Compare reads and evidence" not in output
+        assert "Where reads differed" not in output
         assert "Noisy rooms were excluded." not in output and item["reservation"] in output
     item["run_scores"][0] = 3
     with pytest.raises(ValueError, match="aggregate score"):

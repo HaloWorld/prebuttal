@@ -68,7 +68,9 @@ def check_read_comparison(page):
     drawer = support.locator(".read-comparison")
     headings = drawer.get_by_role("heading", level=4)
     expect(drawer.locator("blockquote").first).to_be_hidden()
-    drawer.locator("summary").press("Enter")
+    page.get_by_role("link", name="③ Evidence · 2.5–3.5 / 4").click()
+    expect(drawer.locator("summary")).to_be_in_viewport()
+    assert drawer.bounding_box()["y"] >= page.locator("nav").bounding_box()["height"] - 1
     expect(headings).to_have_text([
         "Read 1 · 3.5 / 4", "Read 2 · 2.5 / 4", "Read 3 · 3 / 4 · Representative", "Read 4 · 2.5 / 4"
     ])
@@ -83,6 +85,8 @@ def check_read_comparison(page):
     expect(passage).to_be_visible()
     page.get_by_role("button", name="Collapse evidence").click()
     expect(passage).to_be_hidden()
+    drawer.locator("summary").press("Enter")
+    expect(passage).to_be_visible()
 
 
 def main():

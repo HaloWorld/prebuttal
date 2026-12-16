@@ -209,8 +209,24 @@ def check_guidance(intro, priorities):
     if intro["status"] != "ready" and not priorities:
         return "Resolve the missing results before deciding what to revise."
     if not priorities:
+        if any("read_evidence" in item for item in intro["items"].values()):
+            return "No revision met the priority criteria. Check where the reads differed before revising."
         return "No specific revision flagged. Check the source passages before acting on the suggestions."
     return "Check each suggestion against the cited passage. A verbatim quote can still leave the interpretation open."
+
+
+def comparison_links(intro, *, md=False):
+    """Keep disagreement visible even when no revision meets the priority criteria."""
+    if intro["status"] != "ready":
+        return []
+    links = []
+    for i, dim in enumerate(INTRO):
+        item = intro["items"][dim]
+        if "read_evidence" in item:
+            scores = [s for s in item["run_scores"] if s is not None]
+            label = f"{NUMBERS[i]} {SHORT_INTRO[dim]} · {score_text(min(scores))}–{score_text(max(scores))} / 4"
+            links.append(f"[{label}](#intro-{dim})" if md else f'<a href="#reads-{dim}">{label}</a>')
+    return links
 
 
 def body_link(body, counts, priorities):
@@ -307,10 +323,11 @@ def quote_drawer(citations, *, expanded=False):
     )
 
 
-def read_comparison(item, representative, *, md=False):
+def read_comparison(dim, item, representative, *, md=False):
     """Keep original slot order, including tied scores and missing reads."""
-    attrs = "" if md else ' class="drawer read-comparison"'
+    attrs = "" if md else f' id="reads-{dim}" class="drawer read-comparison"'
     out = [f"<details{attrs}><summary>Compare reads and evidence</summary>"]
+    passages = md_citations if md else citation_cards
     slots = zip(item["run_scores"], item["read_evidence"], strict=True)
     for number, (score, entry) in enumerate(slots, 1):
         title = f"Read {number} · " + ("Missing" if entry is None else f"{score_text(score)} / 4")
@@ -328,7 +345,6 @@ def read_comparison(item, representative, *, md=False):
                     f"**{label}** {md_safe(entry[field])}" if md
                     else f'<p><span class="label">{label}</span>{esc(entry[field])}</p>'
                 )
-        passages = md_citations if md else citation_cards
         out.append(passages(entry["citations"], comparison=True))
     out.append(BLOCK_KEY if md else f'<p class="block-key">{BLOCK_KEY}</p>')
     out.append("</details>")
@@ -485,7 +501,11 @@ def overview(report, profiles, accepted, records, priorities):
     if label := body_link(body, counts, priorities):
         out.append(f'<a href="#body-heading">{label}</a>')
     out.append(f'<p class="standing-note">{check_guidance(intro, priorities)}</p>')
-    out.append("</section></div></div>")
+    out.append("</section>")
+    if links := comparison_links(intro):
+        out.append('<section class="boundary-warning"><h2>Where reads differed</h2>'
+                   + "<br>".join(links) + "</section>")
+    out.append("</div></div>")
     if intro["status"] == "ready":
         out.append(switches(profiles))
     return "".join(out) + "</section>"
@@ -523,7 +543,7 @@ def intro_section(intro, profiles, accepted):
         if note := boundary_note(item):
             out.append(f'<p class="boundary-warning">{esc(note)}</p>')
         if "read_evidence" in item:
-            out.append(read_comparison(item, intro["aggregation"]["medoid_run"]))
+            out.append(read_comparison(dim, item, intro["aggregation"]["medoid_run"]))
         if dim == "mechanism" and intro["mechanism_tip"]:
             out.append(f'<p class="tip">{esc(intro["mechanism_tip"])}</p>')
         out.extend([score_drawer(cells, i, item), quote_drawer(item["citations"]), "</article>"])
@@ -1064,7 +1084,7 @@ def md_intro(intro, accepted):
         if note := boundary_note(item):
             out.append("**" + note + "**")
         if "read_evidence" in item:
-            out.append(read_comparison(item, intro["aggregation"]["medoid_run"], md=True))
+            out.append(read_comparison(dim, item, intro["aggregation"]["medoid_run"], md=True))
         if dim == "mechanism" and intro["mechanism_tip"]:
             out.append(md_safe(intro["mechanism_tip"]))
         grade = item.get("medoid_score", score)
@@ -1139,6 +1159,8 @@ def markdown(r):
     if label := body_link(body, counts, priorities):
         out.append(f"[{label}](#body-heading)")
     out.append(check_guidance(intro, priorities))
+    if links := comparison_links(intro, md=True):
+        out.extend(["## Where reads differed", "\n".join(f"- {link}" for link in links)])
     if intro["status"] == "ready":
         out.extend([
             "<details><summary>Introduction scores and reference means</summary>",
