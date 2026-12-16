@@ -9,6 +9,7 @@ from jsonschema import Draft202012Validator
 
 from .aggregation import MIN_VALID_INTRO_RUNS, summarize
 from .rubric import STANDARD
+from .sentences import protect_math, sentence_ends
 
 SCHEMA_PATH = STANDARD / "report.schema.json"
 SCHEMA_VERSION = "1.2.0"
@@ -88,18 +89,17 @@ class EvidenceError(ValueError):
     """An answer did not identify unique evidence in the actual manuscript."""
 
 
-SENTENCE_END = re.compile(r"[。！？.!?](?=\s|$)")
 CONTEXT_LIMIT = 400
 REDACTION = re.compile(r"\[redacted\]|\[URL\]")
 
 
 def sentence_span(text, start, end):
     left, right = 0, len(text)
-    for match in SENTENCE_END.finditer(text):
-        if match.end() <= start:
-            left = match.end()
-        if match.end() >= end:
-            right = match.end()
+    for boundary in sentence_ends(protect_math(text)):
+        if boundary <= start:
+            left = boundary
+        if boundary >= end:
+            right = boundary
             break
     while left < start and text[left].isspace():
         left += 1

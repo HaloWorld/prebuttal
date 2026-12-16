@@ -283,18 +283,14 @@ def test_math_boundaries_leave_other_tokens_and_prose_alone(tmp_path):
     )
 
 
-def test_math_and_citation_keep_the_42_word_boundary(tmp_path):
+def test_math_and_citation_at_the_old_42_word_boundary(tmp_path):
     prefix = "word " * 38
     path = write(
         tmp_path / "main.tex",
         r"\section{Introduction}" + prefix + r"$\mathbb E$ follows~\cite{Ref} called later today.",
     )
     source = prepare(load_input(path, "intro", tmp_path, True), "intro")
-    assert source.intro == source.original_excerpts == {
-        "I0001": prefix + r"$\mathbb{E}$ follows [R1] called",
-        "I0002": "later today.",
-    }
-    assert not source.joined_tails
+    assert source.intro == {"I0001": prefix + r"$\mathbb{E}$ follows [R1] called later today."}
 
 
 def test_theorem_environments_and_math_source(tmp_path):

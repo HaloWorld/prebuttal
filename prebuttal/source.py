@@ -6,6 +6,7 @@ from itertools import groupby, islice
 from urllib.parse import urlsplit
 
 from .model import TYPES, canonical, sha
+from .sentences import HEAD, passage_groups
 
 # Chinese punctuation can separate a URL from the next sentence without a space.
 URL = re.compile(
@@ -41,7 +42,6 @@ MARKERS = [
     ),
 ]
 INTRO_TITLE = re.compile(r"(?i)^(?:introduction|引言|绪论)\b")
-HEAD = re.compile(r"(?m)^[ \t]*(#{1,6})[ \t]+(.+?)[ \t]*$")
 EVIDENCE_SECTION = re.compile(
     r"(?i)method|approach|model|theor|analy|experiment|result|evaluat|proof|setting|benchmark|framework|方法|理论|分析|实验|结果|评测|证明"
 )
@@ -77,8 +77,8 @@ DEFERRED_PROOF = re.compile(
 )
 
 
-def excerpt_groups(text):
-    """Keep track of which 42-word pieces came from the same sentence."""
+def _historical_groups(text):
+    """Preserve the original V1 split for the archived research protocol."""
     boundaries = [
         m.end() for m in re.finditer(r'(?<=[.!?])\s+(?=[A-Z0-9“"(\[])|\n\s*\n', text)
     ]
@@ -96,26 +96,38 @@ def excerpt_groups(text):
         start = end
 
 
+def _repeated(text, span):
+    start, end = span
+    tail = text[start:end]
+    return text.find(tail) != start or text.find(tail, start + 1) >= 0
+
+
+def excerpt_groups(text, *, replay=False):
+    for pieces, short in passage_groups(text):
+        # Keep the IDs of formerly rejoined ambiguous tails for cache replay.
+        if short and len(pieces) > 1 and not (replay and _repeated(text, pieces[-1])):
+            pieces = [(pieces[0][0], pieces[-1][1])]
+        yield pieces
+
+
 def excerpts(text):
     return [span for group in excerpt_groups(text) for span in group]
 
 
-def numbered_intro(text):
-    """Join ambiguous sentence tails while preserving old excerpt IDs for replay."""
+def numbered_intro(text, *, author=False):
+    """Archived studies use the historical split. Product inputs use sentence boundaries."""
     excerpts_by_id, blocks, tails = {}, {}, {}
-    for group in excerpt_groups(text):
+    groups = excerpt_groups(text, replay=True) if author else _historical_groups(text)
+    for group in groups:
         for start, end in group:
             key = f"I{len(excerpts_by_id) + 1:04d}"
             excerpts_by_id[key] = blocks[key] = text[start:end]
-        if len(group) > 1:
-            start, end = group[-1]
-            tail = text[start:end]
-            if text.find(tail) != start or text.find(tail, start + 1) >= 0:
-                # Restore the cut in the original sentence, including its whitespace.
-                parent = f"I{len(excerpts_by_id) - 1:04d}"
-                tails[key] = parent
-                blocks[parent] = text[group[-2][0] : end]
-                del blocks[key]
+        if len(group) > 1 and _repeated(text, group[-1]):
+            # Restore the cut in the original sentence, including its whitespace.
+            parent = f"I{len(excerpts_by_id) - 1:04d}"
+            tails[key] = parent
+            blocks[parent] = text[group[-2][0] : end]
+            del blocks[key]
     return blocks, excerpts_by_id, tails
 
 
@@ -445,7 +457,7 @@ def prepare(paper, mode, anonymity="author"):
         ic["anonymity"] = "blocked"
         ic["notes"].extend(limitations_front)
     intro = mask(intro)
-    ib, original_excerpts, joined_tails = numbered_intro(intro)
+    ib, original_excerpts, joined_tails = numbered_intro(intro, author=True)
     body = {}
     sections = {}
     bc = off()

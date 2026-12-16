@@ -1,10 +1,14 @@
 """Offline regressions for the introduction seen by the score and claim readers."""
 
+from unittest.mock import patch
+
 import pytest
 
-from author_cases import INTRO_TEXT, PAPER, pdf_bytes
+from author_cases import INTRO_TEXT, PAPER, answers, fake_transport, pdf_bytes
+from prebuttal import review
 from prebuttal.inputs import load_input
-from prebuttal.source import prepare
+from prebuttal.model import Evidence
+from prebuttal.source import excerpts, numbered_intro, prepare
 
 
 @pytest.mark.parametrize("suffix", ["md", "tex", "txt", "pdf"])
@@ -82,3 +86,80 @@ def test_unstructured_input_still_checks_for_stray_headings(tmp_path):
         source = prepare(load_input(text, "full", tmp_path, True), "full")
         assert source.intro_text == INTRO_TEXT
         assert "Body only." in source.body.values()
+
+
+@pytest.mark.parametrize("reference", [
+    "Fig. 1", "Eq. (1)", "Tab. 2", "Sec. 3", "Prop. 2.1", "Thm. 3",
+    "Lem. 4", "Cor. 5", "Def. 6", "App. A", "Lee et al. [5]", "Lee et al.\n(R1)",
+    "e.g. Model A", "i.e. Model A", "cf. Model B", "A vs. B",
+])
+def test_academic_references_stay_with_sentence_and_context(reference):
+    sentence = f"We compare {reference} under a fixed budget of 2.25 units."
+    text = "First trial. " + sentence + " Next trial."
+    assert [text[a:b] for a, b in excerpts(text)] == ["First trial.", sentence, "Next trial."]
+    assert prepare({"introduction": text}, "intro").intro["I0002"] == sentence
+    citation = Evidence().locate({"B0001": text}, "B0001", "fixed budget")
+    assert citation["context"] == sentence
+    assert text[citation["start"]:citation["end"]] == "fixed budget"
+
+
+def test_real_sentence_end_and_headings_without_blank_lines():
+    parts = ["We follow Lee et al.", "This experiment uses two inputs.",
+             "## Main results", "We find a gap", "###### Robustness", "Across both trials."]
+    text = "\n".join(parts)
+    assert list(prepare({"introduction": text}, "intro").intro.values()) == parts
+    assert Evidence().locate({"B0001": text}, "B0001", "gap")["context"] == parts[3]
+
+
+def test_chinese_no_spacing_and_bounded_mixed_language_blocks():
+    parts = ["证据充分吗？", "我们比较两种模型。", "“结果一致！”", "具体数据见附表。"]
+    text = "".join(parts)
+    assert list(prepare({"introduction": text}, "intro").intro.values()) == parts
+    cite = Evidence().locate({"B0001": text}, "B0001", "结果")
+    assert cite["context"] == parts[2]
+    long = "甲乙" * 40 + "，" + "丙丁" * 28 + "[redacted]" + "数据" * 55 + "。"
+    blocks = list(prepare({"introduction": long}, "intro").intro.values())
+    assert "".join(blocks) == long and 2 <= len(blocks) <= 4
+    assert blocks[0].endswith("，") and max(map(len, blocks)) <= 130
+    assert any("[redacted]" in block for block in blocks)
+
+
+@pytest.mark.parametrize("size", [43, 50, 60])
+def test_complete_ordinary_sentence_and_historical_projection(size):
+    text = " ".join(f"term{i}" for i in range(size)) + "."
+    assert prepare({"introduction": text}, "intro").intro == {"I0001": text}
+    assert excerpts(text) == [(0, len(text))]
+    # Archived research reconstructs the original request separately.
+    archived = numbered_intro(text)[0]
+    assert [len(block.split()) for block in archived.values()] == [42, size - 42]
+
+
+@pytest.mark.parametrize("formula", [
+    "$x + y = z$", r"\(x + y = z\)", r"\[x + y = z\]",
+    "$$x + y = z$$", "\\begin{align*}x + y &= z.\\quad\nA &= b\\end{align*}",
+])
+def test_long_sentence_never_splits_a_delimited_formula(formula):
+    text = "start " * 40 + formula + " " + " ".join(f"term{i}" for i in range(27)) + "."
+    pieces = list(prepare({"introduction": text}, "intro").intro.values())
+    assert len(pieces) == 2 and " ".join(pieces) == text
+    assert any(formula in piece for piece in pieces)
+
+
+def test_readers_see_the_same_complete_numbered_introduction(tmp_path):
+    first = "See Fig. 1 for our listening test for speech quality."
+    result = "We confirm the estimated gap under fixed budgets."
+    doc = tmp_path / "paper.md"
+    doc.write_text(
+        f"# Introduction\n{first}\n## Results\n{result}\n"
+        + "\n".join("# " + row["section"] + "\n" + row["text"] for row in PAPER["body"])
+    )
+    requests = []
+    with patch("prebuttal.reader.batch.run", side_effect=fake_transport(answers(), requests)):
+        report = review(doc, mode="full", transport="batch", cache=tmp_path)
+    assert report["intro"]["status"] == report["body"]["status"] == "ready"
+    expected = {"I0001": first, "I0002": "## Results", "I0003": result}
+    assert [payload["introduction"] for _, payload in requests] == [expected] * 6
+    assert report["body"]["targets"][0]["citation"]["context"] == first
+    replay = review(doc, mode="full", cache=tmp_path, offline=True)
+    assert replay["quality"]["billing"]["new_usd"] == "0"
+    assert replay["intro"] == report["intro"] and replay["body"] == report["body"]
