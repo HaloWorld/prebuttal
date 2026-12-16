@@ -1,7 +1,8 @@
-"""Public, single-manuscript API. Only the numbered introduction can produce a rank."""
+"""Public, single-manuscript API. Only the numbered introduction produces a score."""
 
 from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
+from copy import deepcopy
 from datetime import date
 
 from . import rubric
@@ -212,6 +213,18 @@ def body_result(source, answer, targets, evidence):
     return {"status": "ready", "reason": "", "targets": targets, "items": items}
 
 
+def read_evidence(run, dim, judgment):
+    """Pair the accepted explanation with the verified spans from this same read."""
+    item = run["items"][dim]
+    return {
+        "claim": run["claim"],
+        "reason": judgment["reason_zh"],
+        "half_step": judgment["half_step_zh"].strip(),
+        "reservation": item["reservation"],
+        "citations": item["citations"],
+    }
+
+
 def assess_intro(source, reader, evidence, progress):
     blocks = introduction_for(source, reader, "v1")
     reads = reader.read_intro({"introduction": blocks})
@@ -246,10 +259,16 @@ def assess_intro(source, reader, evidence, progress):
             source.paper_type,
         )
     else:
-        intro = runs[aggregation["medoid_run"] - 1]
+        intro = deepcopy(runs[aggregation["medoid_run"] - 1])
         intro["total"] = total
-        for dim in INTRO:
-            intro["items"][dim].update(items[dim])
+        for dim, stats in items.items():
+            item = intro["items"][dim]
+            item.update(stats)
+            if stats["boundary_warning"]:
+                item["read_evidence"] = [
+                    read_evidence(run, dim, read.answer["judgments"][dim]) if run else None
+                    for run, read in zip(runs, reads, strict=True)
+                ]
     intro["aggregation"] = aggregation
     progress.finish("done" if items is not None else "withheld")
     progress.note(f"Valid introduction reads {valid}/{INTRO_RUNS}")

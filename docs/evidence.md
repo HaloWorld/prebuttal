@@ -46,7 +46,11 @@ On a separate sample, an independent model judged 174/192 introduction assessmen
 
 ## Reference groups in the report
 
-The historical product-reader reference comprises 254 accepted papers and 78 rejected papers. The report shows per-dimension means and, among accepted papers, counts strictly below the current score and tied with it. The 90th percentile of total score was 9.5/16. A second development reference submitted 30 published papers in each of four CCF categories. A, B, C and outside the list had 27, 29, 29 and 28 valid papers, respectively. Venue, year, availability, reader settings and missing scores all affect these distributions. [Reference calibration and replay](../evaluation/README.md#reference-calibration)
+The historical product-reader reference comprises 254 accepted papers and 78 rejected papers, each scored once. Among accepted papers the 90th percentile of these single reads was 9.5/16. The overview counts historical totals strictly below the current mean. Averages of 9.125, 9.25, 9.375 and 9.5 all have 211 historical totals below them. Only 9.5 has exact matches (19). The other three fall between half-point steps. The report uses the unrounded score for this comparison and shows only observed matches.
+
+These counts describe the historical sample. Estimating a percentile for a mean would require a reference distribution with the same repeated reads and validity rules. The historical four-read confirmation above used a separate cohort.
+
+A second development reference submitted 30 published papers in each of four CCF categories. A, B, C and outside the list had 27, 29, 29 and 28 valid papers, respectively. Venue, year, availability, reader settings and missing scores all affect these distributions. [Reference calibration and replay](../evaluation/README.md#reference-calibration)
 
 Body checks independently report risks and conditions to verify. The report records missing bodies, attachments or receipts and the reason. Locations refer to the extracted, anonymized and numbered text. Authors should check the interpretation, derivation and experimental conclusion against the paper.
 

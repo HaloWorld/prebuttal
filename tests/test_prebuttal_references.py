@@ -177,13 +177,17 @@ def test_standards_figures_references_and_limits_agree_across_formats():
             "90.6%", "174/192", "89.0%", "170/191", "12.5%", "6/48", "one in ten",
             "Each tier started with 30 papers", "gpt-6.2-astra", "ICLR 2026", f"{iclr[1]} anonymous", iclr[2], "Oral", "Poster",
             f"{accepted['total_mean']:.2f}/16", f"{accepted['total_quantiles']['90']:g}/16",
-            f"{below} of {n} papers", f"{ties} tied", f"higher than {100 * below / n:.1f}%",
+            f"{below} of {n} papers", f"{ties} tied", "Historical single reads", "same multi-read procedure",
         ))
+        assert "higher than" not in output and "90th percentile" not in output
         assert output.count("gpt-6.2-sol") == 1
         assert "开发集" not in output and "独立模型请求复核" not in output
     for p in profiles:
         assert f"<td>{p['n']}</td><td>{p['total_mean']:.2f}</td>" in h
         assert f"| {p['n']} | {p['total_mean']:.2f} |" in m
+    for md in (True, False):
+        legacy = standards(profiles, accepted, md=md, legacy=True)
+        assert "90th percentile" in legacy and f"higher than {100 * below / n:.1f}%" in legacy
 
 
 def test_standards_reads_updated_chart_values_and_preserves_unknown_labels(tmp_path, monkeypatch):

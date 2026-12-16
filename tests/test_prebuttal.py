@@ -20,6 +20,7 @@ from prebuttal.__main__ import main
 from prebuttal.model import AXES, INTRO, LEVELS, Evidence, EvidenceError
 from prebuttal.reader import IntroRead, author_request
 from prebuttal.render import html_report, markdown
+from prebuttal.rubric import STANDARD
 from prebuttal.source import markdown as read_md
 from prebuttal.source import mask, prepare
 
@@ -67,10 +68,14 @@ def test_batch_wire_identity_cache_paths_and_representative_evidence(tmp_path):
     intro = report["intro"]
     assert intro["aggregation"]["valid_runs"] == 4 and intro["aggregation"]["medoid_run"] == 2
     assert intro["total"] == 8.375 and intro["claim"] == "Claim from read 2." and intro["paper_type"] == "theory"
+    assert [k for k, v in intro["items"].items() if "read_evidence" in v] == ["advance", "mechanism"]
+    assert intro["items"]["mechanism"]["read_evidence"][0]["half_step"]
+    assert not intro["items"]["advance"]["read_evidence"][0]["half_step"]
     for item in intro["items"].values():
         assert item["revision"] == "Revision 2" and item["reservation"] == "Concern 2"
         assert item["medoid_score"] == 2 and item["citations"][0]["quote"] == source.intro["I0002"]
     for output in [html_report(report), markdown(report)]:
+        assert output.count("Compare reads and evidence") == 2
         assert all(s in output for s in ("4/4 valid", "Individual totals ranged from 8 to 9", "Read 2 was closest to the four dimension means",
                                          "8.38", "Scores varied across reads", "3 / 2 / 2 / 2", "The mean was 2.25"))
     assert report["quality"]["citations"]["text_verified"] == 16
@@ -136,6 +141,7 @@ def test_two_survivors_withhold_scores_and_explain_both_failures(tmp_path):
     with patch("prebuttal.reader.batch.run", side_effect=submit):
         intro = review(PAPER, cache=tmp_path, transport="batch")["intro"]
     assert intro["status"] == "withheld" and intro["total"] is None and intro["items"] is None
+    assert "read_evidence" not in json.dumps(intro)
     assert "recognized" in intro["reason"] and "API" in intro["reason"]
     agg = intro["aggregation"]
     assert (agg["planned_runs"], agg["min_valid_runs"], agg["valid_runs"]) == (4, 3, 2)
@@ -952,13 +958,13 @@ def test_current_and_archived_report_versions(tmp_path, capsys):
     assert result.value.code == 0
     assert capsys.readouterr().out.strip() == f"prebuttal {version('prebuttal')}"
     new = review({"introduction": ""}, offline=True, cache=tmp_path)
-    assert new["schema_version"] == "1.2.0"
+    assert new["schema_version"] == "1.3.0"
     assert date.fromisoformat(new["generated_at"]) == date.today()
     assert new["generated_at"] in html_report(new) and new["generated_at"] in markdown(new)
     for version in ("1.0.0", "1.0.1", "1.1.0"):
         old = sample("6a0e7009")
         old["schema_version"] = version
-        old_schema = SCHEMA_PATH.with_name(f"report-{version}.schema.json")
+        old_schema = STANDARD / f"report-{version}.schema.json"
         Draft202012Validator(json.loads(old_schema.read_bytes())).validate(old)
         assert validate(old) and "generated_at" not in old
         assert f"Schema v{version}" in html_report(old) and f"Schema v{version}" in markdown(old)
@@ -1331,7 +1337,6 @@ def test_frozen_reader_requests_and_assets():
     from hashlib import sha256
 
     from prebuttal.reader import request_for
-    from prebuttal.rubric import STANDARD
 
     expected = {
         "v1": "7543c1bdda42491d5a9d550c93d4022ce188f5f321b8c3b04e2c8a59e416b1a6",
