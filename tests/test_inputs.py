@@ -1,11 +1,12 @@
 import json
+from email.message import Message
 from pathlib import Path
 from urllib.error import HTTPError
 
 import pytest
+from author_cases import pdf_bytes
 from pypdf import PdfWriter
 
-from author_cases import pdf_bytes
 from prebuttal import review
 from prebuttal.__main__ import main
 from prebuttal.inputs import document_url, load_input, sectioned_text
@@ -189,7 +190,7 @@ def test_pdf_sources_and_document_cache(tmp_path, pdf, monkeypatch, source, targ
     assert (
         clean.intro_check["anonymity"] == clean.body_check["completeness"] == "screened"
     )
-    assert any("Results / Low light" == value for value in clean.sections.values())
+    assert any(value == "Results / Low light" for value in clean.sections.values())
     assert not any(
         word in str([clean.intro, clean.sections, clean.body])
         for word in ("Example", "Private", "@")
@@ -251,7 +252,7 @@ def test_cli_rejects_removed_options(option, capsys):
 def test_provider_access_denied_and_unreadable_pdf(tmp_path, monkeypatch):
     class Denied:
         def open(self, req, timeout):
-            raise HTTPError(req.full_url, 403, "Forbidden", {}, None)
+            raise HTTPError(req.full_url, 403, "Forbidden", Message(), None)
 
     monkeypatch.setattr(
         "prebuttal.inputs.build_opener", lambda *args: Denied()
@@ -284,3 +285,99 @@ def test_declared_chinese_identity_and_inline_json(tmp_path):
     assert "示例大学" not in str(prepare(manuscript, "intro").intro)
     assert prepare(manuscript, "intro", "strict").intro_check["anonymity"] == "blocked"
     assert load_input(json.dumps(manuscript), "intro", tmp_path, True) == manuscript
+
+
+@pytest.mark.parametrize("text, allowed", [
+    ("| a | b |\n| --- | --- |\n||1|\n|2||", True),
+    ("|x| < 1\n|x| + |y| < 2\nA third bound follows.", True),
+    ("| alpha | beta |\n| --- | :---: |\n| a | b | c |", False),
+    (r"| a \| b | score |" + "\n|---|---|\n|test|1|", True),
+    ("| a | b |\n|---|---|\n|x|1|\n\n| a | b | c |\n|---|---|---|\n|x|1|2|", True),
+])
+def test_math_and_separate_tables_are_not_one_table(text, allowed):
+    from author_cases import PAPER
+
+    extra = {"section": "Results", "text": text}
+    paper = dict(PAPER, body=[*PAPER["body"], extra])
+    checked = prepare(paper, "full")
+    assert (checked.body_check["completeness"] == "screened") is allowed
+    assert checked.body["B0004"] == text
+
+
+def test_pdf_running_numbers_and_contact_note_across_columns():
+    from prebuttal.inputs import pdf_text
+
+    def prefix(start):
+        return "\n".join(f"{n:03}" for n in range(start, start + 20)) + "\n"
+
+    pages = [
+        prefix(0) + "Anonymous paper\n1 Introduction\nThe second comparison\n"
+        "1Example University, Science Lab,\nExample City. Correspondence to: A. Scientist\n"
+        "<a@example.edu>.\nPreliminary work. Under review by a\nconference. Do not distribute.\n"
+        "uses a new control under the same conditions.\n2 Methods\nWe use this series.\n1",
+        prefix(20) + "Anonymous paper\n3 Results\nHere is a sequence from the data.\n001\n002\n003\n"
+        "Every value in the control is smaller.\n4 Discussion\nA separate explanation is possible.\n2",
+    ]
+    text, removed = pdf_text(pages)
+    assert "The second comparison\nuses a new control" in text
+    numbered = pages[0].replace("The second comparison", "2Results that must stay")
+    assert "2Results that must stay" in pdf_text([numbered, pages[1]])[0]
+    assert "001\n002\n003" in text and "015\n016" not in text and "032\n033" not in text
+    for private in ("Example University", "a@example.edu", "Under review", "Do not distribute"):
+        assert private not in text and private in removed
+    paper = sectioned_text(text, "full", require_intro=True)
+    paper["front"] += "\n" + removed
+    assert prepare(paper, "full", "strict").intro_check["anonymity"] == "blocked"
+    assert "001\n002\n003" in pdf_text([pages[0]])[0]
+    assert "015\n016" in pdf_text([pages[0], prefix(0) + "Data table"])[0]
+
+
+@pytest.mark.parametrize("boundary", ["bookmark", "heading", "other page", "none"])
+def test_pdf_bibliography_cannot_reopen_on_an_initial_or_equation(tmp_path, boundary):
+    from io import BytesIO
+
+    from pypdf import PdfReader
+
+    lines = [
+        "1 Introduction", "We compare recorder precision during independent exposures in low light.",
+        "2 Methods", SETUP, "3 Results", STATEMENT, "4 Discussion", ARGUMENT,
+        "References", "A. Private Author", "I. Private Editor", "Private reference one.",
+        "2 More private references", "Private reference two.", "# Further titles", "Private reference three.",
+    ]
+    if boundary == "heading":
+        lines.append("Appendix A")
+    lines += ["A. Calibration", "The last proof uses the first exposure.", "B. Further tests",
+              "The second proof uses the last exposure.", "Acknowledgments", "Private funding."]
+    path = tmp_path / "recorder.pdf"
+    writer = PdfWriter()
+    writer.add_page(PdfReader(BytesIO(pdf_bytes(lines))).pages[0])
+    writer.add_outline_item(title="Do not send the bookmark contents", page_number=0)
+    if boundary == "other page":
+        writer.add_blank_page(612, 792)
+    if boundary in ("bookmark", "other page"):
+        writer.add_outline_item(title="Calibration", page_number=int(boundary == "other page"))
+    writer.write(path)
+    source = prepare(load_input(path, "full", tmp_path, True), "full")
+    body = str([source.body, source.sections])
+    assert "Private" not in body and "bookmark" not in body
+    for phrase in ("last proof", "second proof"):
+        assert (phrase in body) == (boundary in ("bookmark", "heading"))
+
+
+def test_pdf_math_near_page_edges_stays_in_the_argument():
+    from prebuttal.inputs import pdf_text
+
+    pages = [
+        "Running paper title\n1 Introduction\nAn independent calibration is needed.\n2 Methods\n"
+        "The angle has limit\nP\n−→ 1/λ.\n1",
+        "Running paper title\n√\nA second estimate follows.\n1. If L/m → 0 and the bound holds\n"
+        "use the earlier constant. We get\nP\n−→ 1/λ.\n2",
+        "Running paper title\n√\n3 Results\nThe final estimate and its version for the lower tail\n"
+        "2Nve−c. This proves the first assertion of Theo-\nrem 1.\n0.25\n0.5\n1\nExposure time\n4 Discussion\nOnly here.\n3",
+    ]
+    text, removed = pdf_text(pages)
+    assert removed == "Running paper title"
+    body = "\n".join(prepare(sectioned_text(text, "full", require_intro=True), "full").body.values())
+    assert body.count("P\n−→ 1/λ.") == body.count("√") == 2
+    assert "1. If L/m → 0" in body and "2Nve−c." in body
+    assert "0.5\n1\nExposure time" in body

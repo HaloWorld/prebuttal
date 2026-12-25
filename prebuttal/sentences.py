@@ -69,6 +69,7 @@ def passage_groups(text):
     masked = protect_math(text)
     start = 0
     for end in chain(sentence_ends(masked), (len(text),)):
+        last = start
         tokens = _TOKEN.finditer(masked, start, end)
         start = end
         # Two units per space-delimited word, one per Han character.

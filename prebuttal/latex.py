@@ -226,9 +226,9 @@ class InputArgs:
 
 
 def parser_context():
-    specs = {name: "[{" for name in METADATA}
-    specs.update({name: "*[[{" for name in CITES})
-    specs.update({name: "{" for name in FORMATTING})
+    specs = dict.fromkeys(METADATA, "[{")
+    specs.update(dict.fromkeys(CITES, "*[[{"))
+    specs.update(dict.fromkeys(FORMATTING, "{"))
     specs.update(
         {
             "icmlauthor": "{{",
