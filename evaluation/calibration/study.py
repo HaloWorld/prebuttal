@@ -6,40 +6,22 @@ and local paper keys stay in the study cache, outside the product release.
 
 import argparse
 import gzip
-import hashlib
 import json
 import math
-import re
 import sys
-import unicodedata
 from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+if not __package__:  # Also support the documented direct script commands.
+    sys.path.insert(0, str(HERE.parents[1]))
+
+from datasets.legacy import MANIFEST, RANKS, ccf_rows, digest, lock_read, records
+
 DIMENSIONS = ("advance", "mechanism", "support", "leverage")
-RANKS = ("A", "B", "C", "outside")
-MANIFEST = "9b8d7e4a3a8bce88c1b3001bef02d7c8dc506d2f4ddb42c9631fb029bced2539"
 FROZEN_REQUESTS = "3fbfd28df942376afbb088412621a4f617e1fb7462ffb542a7bc9181ffc5c25d"
 MODEL = "gpt-6.2-sol"
-# Inclusive physical line numbers in the hash-locked TXT, identified before scoring.
-# These are bylines, grant/contact footnotes, running venue headers or split URLs.
-OMIT = {
-    "A07-2023": (26, 26),
-    "B05-2024": (24, 28),
-    "B07-2023": (23, 24),
-    "B08-2023": (21, 22),
-    "C02-2025": (6, 11),
-    "C03-2023": (23, 25),
-    "C04-2023": (20, 24),
-    "C10-2024": (19, 24),
-    "O01-2024": (15, 28),
-    "O03-2025": (20, 20),
-    "O07-2024": (51, 52),
-    "O07-2025": (28, 30),
-    "O09-2023": (40, 41),
-    "O10-2023": (21, 26),
-}
 STYLE = {
     "accepted": ("顶会录用均值", "#527199", "7 3", True),
     "rejected": ("顶会拒稿均值", "#966144", "2 3", True),
@@ -50,96 +32,13 @@ STYLE = {
 }
 
 
-def digest(raw):
-    return hashlib.sha256(raw).hexdigest()
-
-
-def lock_read(path, expected):
-    raw = path.read_bytes()
-    if digest(raw) != expected:
-        raise ValueError("Registered source changed: " + path.name)
-    return raw
-
-
-def records(raw):
-    return [json.loads(line) for line in gzip.decompress(raw).splitlines() if line]
-
-
-URL = re.compile(
-    r"(?i)(?:https?://|www\.|(?<![\w.])(?:[\w-]+\.)+"
-    r"(?:org|com|edu|net|io|ai|co|dev|ac\.[a-z]{2}|cn|uk|de|fr)(?=/|\b))"
-    r'[^\s<>{}\[\]"\\。，、；：！？（）“”‘’「」『』《》【】…]*'
-)
-
-
-def normalized_urls(text):
-    return re.sub(r"(?i)(https?)\s*:\s*/\s*/\s*", r"\1://", text)
-
-
-def mask(text):
-    def hide(m):
-        clean = m[0].rstrip(".,;:!?)")
-        return "[URL]" + m[0][len(clean) :]
-
-    return URL.sub(hide, normalized_urls(text))
-
-
-def anonymize(row, raw):
-
-    lines = raw.decode().splitlines()
-    if lines[0].strip() != row["heading"].strip():
-        raise ValueError("Introduction heading mismatch: " + row["id"])
-    start, end = OMIT.get(row["id"], (0, 0))
-    body = "\n".join(
-        line for i, line in enumerate(lines, 1) if i > 1 and not start <= i <= end
-    )
-    if row["id"] == "A03-2025":
-        body = body.replace("https://gitlab.inria.fr/\nroberdam/kummer-line", "[URL]")
-    body = unicodedata.normalize("NFKC", body)
-    body = re.sub(r"(?<=\w)[\u00ad-]\n(?=[a-z])", "", body).replace("\u00ad", "")
-    body = re.sub(r"\s+", " ", body).strip()
-    body = mask(body)
-    names = [re.sub(r"\s+\d{4}$", "", s) for s in row["authors"]]
-    for name in [row["title"], *names]:
-        if len(name) > 2:
-            body = re.sub(
-                re.escape(unicodedata.normalize("NFKC", name)),
-                "[redacted]",
-                body,
-                flags=re.IGNORECASE,
-            )
-    if re.search(
-        r"(?i)[\w.+-]+@[\w.-]+\.[a-z]{2,}|https?://|www\.|orcid\.org|under review|copyright ©|corresponding author",
-        body,
-    ):
-        raise ValueError("Identity or venue marker persists: " + row["id"])
-    return body
-
-
 def dev_papers(project):
     root = (
         HERE.parents[1] / "datasets/ccf_dev"
         if project.resolve() == HERE
         else project / "data/benchmark"
     )
-    rows = [json.loads(x) for x in lock_read(root / "dev.jsonl", MANIFEST).splitlines()]
-    if (
-        Counter(r["rank"] for r in rows) != {k: 30 for k in RANKS}
-        or len({r["id"] for r in rows}) != 120
-    ):
-        raise ValueError("Unexpected dev roster")
-    for row in rows:
-        key = row["id"]
-        if (
-            row["split"] != "dev"
-            or row["year"] not in (2023, 2024, 2025)
-            or not re.fullmatch(r"[ABCO]\d{2}-202[345]", key)
-            or row["txt"] != "dev/" + key + ".txt"
-        ):
-            raise ValueError("Outside registered dev scope")
-        text = anonymize(
-            row, lock_read(root / "dev" / (key + ".txt"), row["txt_sha256"])
-        )
+    for row, text in ccf_rows(root):
         yield (
             {
                 "blind_id": digest(text.encode()),
@@ -283,9 +182,8 @@ def main():
     )
     args = ap.parse_args()
     sys.path.insert(0, str(args.research_root.resolve()))
-    from scripts.reviewer_criteria.files import dump
-
     from scripts.reviewer_criteria import clean_batch, clean_gate, strong_gate, v2_api
+    from scripts.reviewer_criteria.files import dump
 
     v2_api.DOTENV = args.env_file or args.project / ".env"
     group, expected = history(args.research_root)

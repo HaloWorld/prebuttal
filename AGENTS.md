@@ -6,11 +6,30 @@ Begin with the author's task, the failure seen in a normal invocation and an obs
 
 Keep the default command simple. Preserve stdout for the report path and use stderr for progress and diagnostics. Preserve verbatim source evidence and distinguish a missing assessment from a clear finding. Keep the runtime package version independent of the JSON schema.
 
-Use [the author walkthrough](docs/author-acceptance.md) to test a built wheel outside the checkout. Run the tests and reproduce the public examples. For a report change, open the result at desktop and phone widths. Trace a suggestion to its evidence, check the reasoning and record one limitation or counterexample. Use synthetic material in automated checks.
+Use [the author walkthrough](prebuttal/tests/README.md) to test a built wheel outside the checkout. Run the tests and reproduce the public examples. For a report change, open the result at desktop and phone widths. Trace a suggestion to its evidence, check the reasoning and record one limitation or counterexample. Use synthetic material in automated checks.
 
 Report which source checks, installed-package checks and release checks ran. Describe any gaps. Only describe a version as released after verifying the published installation.
 
-## Evaluation and data
+## What belongs where
+
+- [prebuttal/](prebuttal/) owns the author tool, its shipped standards and product tests.
+- [docs/](docs/README.md) teaches authors how to use Prebuttal. Keep research notes with the work.
+- [datasets/](datasets/README.md) maintains one growing collection of manuscripts, human reviews and decisions. Venue and year are attributes. Preserve originals and standardize shared fields once.
+- [evaluation/](evaluation/README.md) maintains checks we intend to repeat, with stable inputs, criteria and evidence. Pin the exact versions used. Growing the collection must never change a frozen run.
+- [research/](research/README.md) holds one directory per open question. Keep experimental splits, model outputs, prompts, derived features and costs with the study.
+
+## How a study changes the repository
+
+The person doing the study carries its results through these steps. Use the existing study entry, without a separate tracking system.
+
+1. **Start with the collection.** Query `datasets` before collecting. Record what was already used in development or confirmation. Obtain explicit scope and budget for any live requests.
+2. **Add data as it arrives.** Preserve authorized originals, provenance and hashes outside Git. Add permitted public references and shared preparation to `datasets`. Link different versions of the same submission and count each human review once. Verify the revision, timing and manuscript match separately. Leave missing values unknown. Pass only `datasets.manuscript()` to a reader.
+3. **Account for every input before archiving.** Reconcile new, reused, withheld and missing papers, reviews and version pairs. Explain omissions and access limits. Rebuild offline without the study directory and read a sample through `datasets`, including a check against the original. Verify counts and overlaps. If this fails, keep the study open. Use only synthetic fixtures in automated tests.
+4. **Keep the result on main.** Move adopted behavior and tests to `prebuttal`, repeatable checks to `evaluation` and usage changes to `docs`. Record the conclusion, limits, data access and exact replay commit in `research/README.md`. Verify replay and run mainline checks without the study. Then retire the process files to Git history. Keep required private receipts separately.
+
+The [first seven studies](research/README.md#completed-studies) moved out of `evaluation`. Their processes remain at `63dcbbb`. The [data import](datasets/README.md#private-archive) preserves the reusable inputs independently of that checkout. The frozen benchmark and existing CCF texts stay in place.
+
+## Evaluation and privacy
 
 Keep the frozen standard and benchmark unchanged in product work. Follow the experiment proposal process for changes to evaluation criteria, reader prompts or metrics. Separate historical validation from observations on new prompts. Avoid claims of accuracy based on synthetic responses or a single paper.
 
