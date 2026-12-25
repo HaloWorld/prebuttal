@@ -1,15 +1,19 @@
-"""Measured comparison profiles and the integer anchors of the published rubric."""
+"""Measured comparison profiles and the English introduction rubric."""
 
+import hashlib
 import json
 import math
 import re
+from base64 import urlsafe_b64encode
+from importlib import metadata
 from pathlib import Path
+from typing import NamedTuple
 
 from .model import INTRO
 from .rubric import STANDARD
 
 PROFILE_PATH = STANDARD / "reference_profiles.json"
-DISPLAY_RUBRIC = Path(__file__).with_name("rubric.en.md")
+RUBRIC_PATH = Path(__file__).with_name("rubric.en.md")
 PROFILE_LABELS = {
     "顶会录用均值": "Accepted",
     "顶会拒稿均值": "Rejected",
@@ -73,14 +77,77 @@ def standing(total, accepted):
     return lower, ties, sum(hist)
 
 
-def rubric_cells():
-    rows = []
-    for line in DISPLAY_RUBRIC.read_text(encoding="utf-8").splitlines():
-        if re.match(r"^\| \*\*[0-4]\*\* \|", line):
-            cells = [c.strip().replace("**", "") for c in line.strip("|").split("|")]
-            if cells[0] != str(len(rows)) or len(cells) != 5:
-                raise ValueError("Changed public rubric table")
-            rows.append(cells[1:])
-    if len(rows) != 5:
-        raise ValueError("Missing public rubric levels")
-    return rows
+class Rubric(NamedTuple):
+    claim: str
+    scale: str
+    half_points: str
+    questions: dict[str, str]
+    levels: dict[str, list[str]]
+
+
+def _rubric_text():
+    """Use the wheel's own RECORD when installed. A checkout has no package hash."""
+    raw = RUBRIC_PATH.read_bytes()
+    try:
+        files = metadata.files("prebuttal") or ()
+    except metadata.PackageNotFoundError:
+        files = ()
+    for entry in files:
+        if (
+            entry.name != RUBRIC_PATH.name
+            or entry.locate().resolve() != RUBRIC_PATH.resolve()
+        ):
+            continue
+        if entry.hash:
+            actual = hashlib.new(entry.hash.mode, raw).digest()
+            if urlsafe_b64encode(actual).rstrip(b"=").decode() != entry.hash.value:
+                raise ValueError(
+                    "Installed English rubric changed. Reinstall Prebuttal and retry."
+                )
+        break
+    return raw.decode("utf-8").replace("\r\n", "\n")
+
+
+def read_rubric():
+    """Read the opening paragraphs and named score tables from the English standard."""
+    sections = {}
+    for section in re.split(r"^## ", _rubric_text(), flags=re.MULTILINE)[1:]:
+        title, _, body = section.partition("\n")
+        title = title.strip()
+        if title in sections or ("| Score |" in body and title not in INTRO.values()):
+            raise ValueError(f"Unexpected or duplicate rubric section: {title}")
+        sections[title] = body.strip().split("\n\n")
+
+    def opening(title):
+        paragraph = sections.get(title, [""])[0]
+        if not paragraph or "|" in paragraph:
+            raise ValueError(f"Missing rubric description: {title}")
+        return " ".join(paragraph.splitlines())
+
+    questions = {}
+    levels = {}
+    for dim, title in INTRO.items():
+        questions[dim] = opening(title)
+        tables = [block for block in sections[title] if block.startswith("|")]
+        if len(tables) != 1:
+            raise ValueError(f"Expected one rubric table for {title}.")
+        table = tables[0].splitlines()
+        if table[:2] != ["| Score | Criterion |", "| --- | --- |"]:
+            raise ValueError(f"Invalid rubric table for {title}.")
+        rows = {}
+        for row in table[2:]:
+            match = re.fullmatch(r"\| ([0-4]) \| ([^|]+) \|", row)
+            if not match or not match[2].strip() or match[1] in rows:
+                raise ValueError(f"Invalid or duplicate rubric level for {title}.")
+            rows[match[1]] = match[2].strip()
+        if len(rows) != 5:
+            raise ValueError(f"Expected rubric levels 0 through 4 for {title}.")
+        levels[dim] = [rows[str(i)] for i in range(5)]
+
+    return Rubric(
+        opening("Central claim"),
+        opening("Score scale"),
+        opening("Half points"),
+        questions,
+        levels,
+    )

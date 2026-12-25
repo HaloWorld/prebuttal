@@ -18,6 +18,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Compare the two frozen Chinese V1 protocol copies
+        run: cmp prebuttal/standards/v1/rubric.md evaluation/benchmark_v1/reports/reviewer_criteria/historical_pilot3/rubric.md
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

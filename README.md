@@ -2,7 +2,7 @@
 
 Prebuttal shows what a reader understood from your introduction and where the body may fall short of that claim. Start with a sentence you might change. Follow it to the cited text before accepting the advice.
 
-[Read a sample report](docs/examples/6a0e7009/report.md) · [Author guide](docs/README.md) · [What the scores measure](evaluation/evidence.md)
+[Read a sample report](docs/examples/6a0e7009/report.md) · [Author guide](docs/README.md) · [Scoring rubric](prebuttal/rubric.en.md) · [What the scores measure](evaluation/evidence.md)
 
 ## Review a manuscript
 
@@ -34,7 +34,7 @@ The command prints the path to `prebuttal-report/report.html`. Progress, warning
 | [prebuttal](prebuttal/) | Run the author tool and [test the installed package](prebuttal/tests/README.md). |
 | [docs](docs/README.md) | Review a manuscript, interpret the report and open the examples. |
 | [datasets](datasets/README.md) | Sync original sources locally and select screened manuscripts and human ratings. |
-| [evaluation](evaluation/README.md) | Verify the [frozen standard](prebuttal/standards/v1/manifest.json), reference groups and historical benchmarks. |
+| [evaluation](evaluation/README.md) | Verify the [frozen V1 protocol](evaluation/README.md#scoring-standard-and-frozen-protocol), reference groups and historical benchmarks. |
 | [research](research/README.md) | Start a study, check earlier findings or recover an archived experiment. |
 
 From a checkout, run `python -m datasets sync` to [build the local research dataset](datasets/README.md). Use `--offline` to skip downloads. You can review your own manuscript without this step.

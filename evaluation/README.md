@@ -1,13 +1,23 @@
 # Evaluation
 
-Use this directory to check a fixed protocol against its recorded evidence. The [author tool](../prebuttal/) reads its own [versioned standard](../prebuttal/standards/v1/manifest.json). Its users do not need to run these checks.
+Use this directory to check a fixed protocol against its recorded evidence. The [author tool](../prebuttal/) ships with the [English scoring standard](../prebuttal/rubric.en.md) and the frozen V1 protocol. Authors can run it without this directory.
 
 - [Benchmark V1](#benchmark-v1) reproduces the signed historical comparisons and verifies the sealed ICLR 2027 predictions.
 - [Reference calibration](#reference-calibration) rebuilds all six comparison groups used in the report.
 
 [Results and limits](evidence.md) · [Evaluation methods and adoption criteria](methodology.md) · [Earlier studies](../research/README.md#completed-studies)
 
-Start candidate prompts, metrics and experiments in [research](../research/README.md). Bring a check here when it has fixed inputs, a defined measure and a replay command independent of the study. Retain the original V1 paths and bytes. A new author-facing standard needs its own versioned assets, fingerprints and product version.
+Start candidate prompts, metrics and experiments in [research](../research/README.md). Bring a check here when it has fixed inputs, a defined measure and a replay command independent of the study.
+
+## Scoring standard and frozen protocol
+
+Maintain the introduction rubric in **[rubric.en.md](../prebuttal/rubric.en.md)**. It defines the four dimensions, evidence requirements, half points and examples. HTML and Markdown reports read their questions, level descriptions and scoring summaries directly from that document. Each dimension has a named section and a two-column table with one row per integer score. Keep the opening paragraph of each section suitable for the report.
+
+The current model request embeds the [frozen Chinese V1 text](../prebuttal/standards/v1/rubric.md). The author request also asks for English feedback and verbatim quotations. Changes to the English document leave both the model input and the request cache keys unchanged. The [V1 manifest](../prebuttal/standards/v1/manifest.json) pins the historical files. CI compares the packaged protocol with the [signed benchmark copy](benchmark_v1/reports/reviewer_criteria/historical_pilot3/rubric.md) byte for byte. Preserve their paths and contents.
+
+Review wording changes against the intended scoring conditions. Run `python -m docs.examples.reproduce "$(mktemp -d)/examples"` to check the effect on published reports. In an installed wheel, the CLI also checks the document against the package's own `RECORD` hash when available. These checks cannot judge the meaning of a wording change.
+
+A change to the criteria or the model instructions, including switching the scoring prompt to English, needs a separate [experiment proposal](../.github/ISSUE_TEMPLATE/experiment-proposal.yml), versioned assets, request fingerprints and a product version. Historical results cannot establish equivalence for a new prompt.
 
 ## Benchmark V1
 

@@ -11,7 +11,7 @@ from typing import NamedTuple
 
 from . import batch, references
 from .model import AXES, INTRO, LEVELS, report_view
-from .references import read_profiles, rubric_cells, standing
+from .references import read_profiles, read_rubric, standing
 from .rubric import STANDARD
 from .storage import write_bytes
 
@@ -387,24 +387,21 @@ def read_comparison(dim, item, representative, *, md=False):
     return ("\n\n" if md else "").join(out)
 
 
-RUBRIC_NOTE = "Half points require evidence beyond the lower level and one specific gap to the next level."
-
-
-def grade_rows(cells, index, score):
-    for point, row in enumerate(cells):
-        yield point, row[index]
+def grade_rows(levels, score):
+    for point, text in enumerate(levels):
+        yield point, text
         if score == point + 0.5:
             yield score, f"The passages meet level {point} and go further, with one specific requirement left for level {point + 1}."
 
 
-def score_drawer(cells, index, item):
+def score_drawer(rubric, dim, item):
     score = item.get("medoid_score", item["score"])
     out = ['<details class="drawer grading"><summary>Scoring criteria (0–4)</summary><ul class="rubric">']
-    for point, text in grade_rows(cells, index, score):
+    for point, text in grade_rows(rubric.levels[dim], score):
         hit = ' class="current" aria-current="true"' if score == point else ""
         out.append(f"<li{hit}><b>{point:g}</b><span>{esc(text)}</span></li>")
     note = medoid_note(item) + " " if "medoid_score" in item else ""
-    out.append(f'</ul><p class="rubric-note">{note}{RUBRIC_NOTE}</p></details>')
+    out.append(f'</ul><p class="rubric-note">{note}{esc(rubric.half_points)}</p></details>')
     return "".join(out)
 
 
@@ -579,11 +576,10 @@ def overview(report, profiles, accepted, records, *, md):
     return ("\n\n" if md else "").join(out)
 
 
-def intro_section(intro, accepted):
+def intro_section(intro, accepted, rubric):
     out = ['<section aria-labelledby="intro-heading"><div class="section-head"><h2 id="intro-heading">Revising the introduction</h2></div>']
     if intro["status"] != "ready":
         return "".join(out) + '<p class="no-data">No verified introduction scores are available.</p></section>'
-    cells = rubric_cells()
     margins = intro_margins(intro, accepted)
     out.append('<div class="intro-grid">')
     for i, (dim, name) in enumerate(INTRO.items()):
@@ -604,7 +600,7 @@ def intro_section(intro, accepted):
             out.append(read_comparison(dim, item, intro["aggregation"]["medoid_run"]))
         if dim == "mechanism" and intro["mechanism_tip"]:
             out.append(f'<p class="tip">{esc(intro["mechanism_tip"])}</p>')
-        out.extend([score_drawer(cells, i, item), "</article>"])
+        out.extend([score_drawer(rubric, dim, item), "</article>"])
     return "".join(out) + "</div></section>"
 
 
@@ -916,7 +912,9 @@ def reference_table(profiles, *, md):
     return model_note, table(headers, rows, md=md)
 
 
-def standards(profiles, accepted, *, md=False, legacy=False):
+def standards(profiles, accepted, *, rubric=None, md=False, legacy=False):
+    if rubric is None:
+        rubric = read_rubric()
     evidence = json.loads((STANDARD / "validation.json").read_bytes())
     outcomes = evidence["outcomes"]
     rates = dict(outcomes["series"])
@@ -1036,17 +1034,13 @@ def standards(profiles, accepted, *, md=False, legacy=False):
         ),
         heading("1. What the review measures"),
         paragraph("The review examines the scientific claim in the introduction and the evidence in the body. Writing style and formatting do not affect the score."),
-        paragraph("All four dimensions assess the same central claim using only passages from the introduction.", "Introduction score (0–16)"),
+        paragraph(rubric.claim, "Introduction score (0–16)"),
         points([
-            ("① Advance", "What can the authors do beyond the closest prior work?"),
-            ("② Mechanism", "Why does this change address the earlier limitation?"),
-            ("③ Evidence", "Do the reported results support the full scope of the claim?"),
-            ("④ Impact", "Who faces this constraint, and what becomes possible when it is lifted?"),
+            (f"{NUMBERS[i]} {SHORT_INTRO[dim]}", rubric.questions[dim])
+            for i, dim in enumerate(INTRO)
         ], style="method-dimensions"),
-        paragraph("Each read scores four equally weighted dimensions from 0 to 4 in half-point steps. "
-                  "A 2 marks a sound incremental advance. A 3 requires a substantial contribution backed by the cited passages. "
-                  f"A 4 is reserved for rare breakthroughs. Four scores of 2 give 8/16. Accepted papers averaged {accepted['total_mean']:.2f}/16."),
-        paragraph("Open “Scoring criteria (0–4)” under each recommendation to compare the evidence with the score levels. " + RUBRIC_NOTE),
+        paragraph(rubric.scale + f" Four scores of 2 give 8/16. Accepted papers averaged {accepted['total_mean']:.2f}/16."),
+        paragraph("Open “Scoring criteria (0–4)” under each recommendation to compare the evidence with the score levels. " + rubric.half_points),
         paragraph("The four checks cover " + ", ".join(AXES.values()) + ". Each finding includes a next step and one of four labels "
                   + " / ".join(SHORT_LEVEL[k] for k in URGENCY) + ".", "Body review (unscored)"),
 
@@ -1124,12 +1118,11 @@ def md_citations(citations):
     return "\n\n".join(out)
 
 
-def md_intro(intro, accepted):
+def md_intro(intro, accepted, rubric):
     out = ["## Revising the introduction"]
     if intro["status"] != "ready":
         return [*out, "Introduction score unavailable. " + formatted_reason(intro["reason"], md=True)]
     margins = intro_margins(intro, accepted)
-    cells = rubric_cells()
     for i, (dim, name) in enumerate(INTRO.items()):
         item = intro["items"][dim]
         score = item["score"]
@@ -1151,8 +1144,8 @@ def md_intro(intro, accepted):
             "<details><summary>Scoring criteria (0–4)</summary>",
             table(("Level", "Criteria"), [
                 (f"{point:g}" + (marker if point == grade else ""), text)
-                for point, text in grade_rows(cells, i, grade)
-            ], md=True), (medoid_note(item) + " " if "medoid_score" in item else "") + RUBRIC_NOTE, "</details>",
+                for point, text in grade_rows(rubric.levels[dim], grade)
+            ], md=True), (medoid_note(item) + " " if "medoid_score" in item else "") + md_safe(rubric.half_points), "</details>",
         ])
     return out
 
@@ -1189,20 +1182,20 @@ def layout(report):
     r = report_view(report)
     profiles = read_profiles()
     accepted = next(p for p in profiles if p["id"] == "accepted")
-    return r, profiles, accepted, risk_list(r["body"])
+    return r, profiles, accepted, risk_list(r["body"]), read_rubric()
 
 
 def markdown(report):
     return _markdown(*layout(report))
 
 
-def _markdown(r, profiles, accepted, records):
+def _markdown(r, profiles, accepted, records, rubric):
     intro, body = r["intro"], r["body"]
     out = ["# Manuscript review", metadata(r), overview(r, profiles, accepted, records, md=True)]
-    out.extend(md_intro(intro, accepted))
+    out.extend(md_intro(intro, accepted, rubric))
     out.extend(md_body(body, records))
     out.extend(["<details><summary>Technical audit and receipts</summary>", audit(r, md=True), "</details>",
-                standards(profiles, accepted, md=True, legacy="aggregation" not in intro)])
+                standards(profiles, accepted, rubric=rubric, md=True, legacy="aggregation" not in intro)])
     return "\n\n".join(out) + "\n"
 
 
@@ -1210,7 +1203,7 @@ def html_report(report):
     return _html(*layout(report))
 
 
-def _html(r, profiles, accepted, records):
+def _html(r, profiles, accepted, records, rubric):
     nav = [("overview", "Review"), ("intro-heading", "Intro")]
     if r["body"]["status"] != "not_requested":
         nav.append(("body-heading", "Body"))
@@ -1226,9 +1219,9 @@ def _html(r, profiles, accepted, records):
         "".join(f'<a href="#{anchor}">{label}</a>' for anchor, label in nav),
         '</div><button type="button" data-expand aria-expanded="false">Expand evidence</button></nav>',
         overview(r, profiles, accepted, records, md=False),
-        intro_section(r["intro"], accepted), body_section(r["body"], records),
+        intro_section(r["intro"], accepted, rubric), body_section(r["body"], records),
         '<details class="audit" id="audit"><summary>Technical audit and receipts</summary>', audit(r), "</details></main>",
-        standards(profiles, accepted, legacy="aggregation" not in r["intro"]), '<script type="text/javascript">',
+        standards(profiles, accepted, rubric=rubric, legacy="aggregation" not in r["intro"]), '<script type="text/javascript">',
         (ASSETS / "report.js").read_text(encoding="utf-8"), "</script></body></html>\n",
     ])
 
