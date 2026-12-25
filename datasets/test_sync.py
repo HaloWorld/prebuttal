@@ -109,13 +109,15 @@ def test_reviews_require_matched_forum_and_early_evidence(checkout):
         sync.sync(offline=True)
 
 
-def test_legacy_join_preserves_unknowns_and_checks_bytes(checkout):
+@pytest.fixture
+def benchmark_path(checkout):
     path = checkout / "evaluation/benchmark_v1/data/peer_editions/test"
     path.mkdir(parents=True)
     intro = PAPER["introduction"]
     fingerprint = sha256(intro.encode()).hexdigest()
     roster = {
         "id": "entry",
+        "forum": "https://openreview.net/forum?id=entry",
         "blind_id": "blind",
         "status": "ready",
         "source_form": "archived_anonymous_pdf",
@@ -140,15 +142,37 @@ def test_legacy_join_preserves_unknowns_and_checks_bytes(checkout):
         file.write_bytes(blob)
         hashes[file.name] = sha256(blob).hexdigest()
     (path / "manifest.json").write_text(json.dumps({"edition": "ICLR 2026", "sha256": hashes}))
+    return path
+
+
+def test_legacy_join_preserves_unknowns_and_checks_bytes(benchmark_path):
     assert sync.sync(offline=True) == 0
     (result,) = datasets.query(conference="ICLR-2026", decision="Poster")
     assert result["manuscript_version"] == "unknown"
     assert datasets.reviews(result["id"]) == [{"text": None, "rating": 4}]
     assert datasets.reviews(result["id"], before_rebuttal=True) == []
-    (path / "inputs.jsonl.gz").write_bytes(b"changed")
+    (benchmark_path / "inputs.jsonl.gz").write_bytes(b"changed")
     with pytest.raises(ValueError, match="changed"):
         sync.sync(offline=True)
-    assert datasets.manuscript(result["id"]) == {"introduction": intro, "body": []}
+    assert datasets.manuscript(result["id"]) == {"introduction": PAPER["introduction"], "body": []}
+
+
+def test_benchmark_and_added_version_share_one_submission(benchmark_path):
+    payload = json.dumps(PAPER).encode()
+    ref = pin("https://example.org/revised.json", payload)
+    raw = datasets.data_dir() / "raw"
+    raw.mkdir(parents=True)
+    (raw / ref["sha256"]).write_bytes(payload)
+    register(dict(ref, conference="ICLR-2026", manuscript_version="published", forum="entry"))
+
+    assert sync.sync(offline=True) == 0
+    assert len(datasets.query()) == 1
+    (original,) = datasets.query(manuscript_version="unknown")
+    (revised,) = datasets.query(manuscript_version="published")
+    assert len(datasets.query(all_versions=True)) == 2
+    assert datasets.sources(original["id"])["forum"] == "entry"
+    assert datasets.sources(original["id"])["other_versions"] == [revised["id"]]
+    assert datasets.sources(revised["id"])["other_versions"] == [original["id"]]
 
 
 def test_no_network_or_inline_text(checkout):

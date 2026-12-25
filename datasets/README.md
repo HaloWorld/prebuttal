@@ -77,7 +77,7 @@ After checking the source terms, create or extend `datasets/sources.jsonl` with 
 | `decision` (optional) | `Accept`, `Oral`, `Spotlight`, `Poster`, `Reject`, `Withdrawn` or `Desk Reject` |
 | `license` (optional) | Source license, when known. Third-party material retains its own terms. |
 
-For OpenReview, verify the manuscript version belongs to the submission before adding its `forum` and `reviews`. Each review reference contains `url` and `sha256` for one official review JSON note or a single-note response. Set `rebuttal_start_ms` only for a verified cutoff in Unix milliseconds. Only a review last modified before that cutoff qualifies for the timing filter. Inspect the original receipt for other fields.
+For OpenReview, verify that each version belongs to the submission and set `forum` to the same bare submission ID on every version, even when there are no reviews. Each entry in `reviews` contains `url` and `sha256` for one official review JSON note or a single-note response. Set `rebuttal_start_ms` only for a verified cutoff in Unix milliseconds. Only a review last modified before that cutoff qualifies for the timing filter. Inspect the original receipt for other fields.
 
 ## CCF development set
 

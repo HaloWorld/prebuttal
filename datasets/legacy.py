@@ -186,6 +186,7 @@ def benchmark():
                 "source": {
                     "manifest": str(path.relative_to(ROOT)),
                     "key": key,
+                    "forum": key,  # The roster's forum field is a URL. Its id is the submission ID.
                     "blind_id": row["blind_id"],
                     "sha256": row["version_sha256"],
                     "content_sha256": row["content_sha256"],
