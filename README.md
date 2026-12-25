@@ -2,7 +2,7 @@
 
 Prebuttal shows what a reader understood from your introduction and where the body may fall short of that claim. Start with a sentence you might change. Follow it to the cited text before accepting the advice.
 
-[Open an example in Markdown](examples/prebuttal/6a0e7009/report.md) · [What the scores measure](docs/evidence.md) · [Evaluation method](docs/methodology.md)
+[Read a sample report](docs/examples/6a0e7009/report.md) · [Author guide](docs/README.md) · [What the scores measure](evaluation/evidence.md)
 
 ## Review a manuscript
 
@@ -13,7 +13,7 @@ python -m pip install .
 prebuttal --version
 ```
 
-This source build is `1.3.0.dev0`. The package and report format have separate versions. The archived examples below work without a key.
+This source build is `1.3.0.dev0`. The package and report format have separate versions. The [archived examples](docs/README.md#examples) work without a key.
 
 **A live review sends screened manuscript text to the OpenAI API and can incur charges.** Use a manuscript you may share. Set `OPENAI_API_KEY` in the environment or a local `.env` file. The reader needs access to `gpt-6.2-sol`.
 
@@ -25,64 +25,20 @@ prebuttal intro.txt --intro-only
 
 The command prints the path to `prebuttal-report/report.html`. Progress, warnings and estimated new cost go to standard error. Use `-q` to hide routine updates. The CLI keeps the previous report in `history/` before replacing it, even when a review is incomplete. Reports, history and caches can contain private text.
 
-**Inputs.** Use a PDF with selectable text, the main file of a local LaTeX project, UTF-8 text, Markdown or a manuscript dictionary. For a full paper, mark the introduction and the following section at the same heading level. The reader also accepts arXiv IDs, OpenReview links and direct document URLs. Use a local file if a site requires login.
+[Check a PDF offline](docs/README.md#check-a-pdf-before-sending-it) · [Read the report](docs/README.md#read-the-report) · [Cost and recovery](docs/README.md#cost-and-recovery) · [Python and saved reports](docs/README.md#python-and-saved-reports)
 
-**[Check the extraction offline](docs/author-acceptance.md#check-a-pdf-before-sending-it).** Fractions, columns and figures can lose meaning in PDF text. For math-heavy work, prefer TeX or corrected text. Quotations refer to screened passages. Local screening removes front matter, acknowledgments and references and masks recognizable identity clues. Indirect self-citations can still identify a draft. [Input and evidence checks](docs/evidence.md#four-independent-introduction-reads)
+## Repository guide
 
-## Read the report
-
-1. **Is this the claim you meant to lead with?** Each read scores one claim. The opening shows the choice of the read closest to the four dimension means. Open **Compare claims** to see other readings and the claims selected separately for the body check. A reader can notice a result and give another one priority. **Check intro sources** shows the evidence each read cited.
-2. **What would you change?** Follow a priority to its source. High-risk body findings come first, then dimensions below 2 on every valid read, then minor body issues. The list stops at three and can be empty.
-3. **Why did readers differ?** Open **Compare reads and evidence** on any dimension. Equal scores can hide opposite advice. Check the reasoning and click a passage ID. A verified quote can still be misinterpreted.
-
-The introduction score averages at least three valid reads out of four. Each read scores advance, mechanism, evidence and impact from 0 to 4. The body check leaves the total out of 16 unchanged. Open the score for reference groups. The historical papers had one read each. Their scores cannot establish your acceptance probability. The [confirmation study](docs/evidence.md#independent-confirmation-on-200-manuscripts) used earlier reader instructions. The English feedback has no independent validation.
-
-## Cost and recovery
-
-A first full review uses up to six requests. Four introduction reads run alongside claim selection, then a separate reader checks the body. An introduction-only run uses up to four. A rerun can reuse cached responses and request one additional citation check when a body quotation fails. Changes to extracted passages or reader instructions, including the change to English, can trigger new charges.
-
-Use `PREBUTTAL_CACHE` to choose the storage directory. A complete cached review costs $0.00 in new model charges. If a charge is unconfirmed, check provider usage before retrying. Check the audit for missing reads, source failures and costs.
-
-| Exit | Meaning |
+| Directory | Start here |
 | --- | --- |
-| 0 | All requested checks completed |
-| 1 | Report saved with a missing assessment |
-| 2 | Input, download or output failed |
-| 130 | Interrupted |
+| [prebuttal](prebuttal/) | Run the author tool and [test the installed package](prebuttal/tests/README.md). |
+| [docs](docs/README.md) | Review a manuscript, interpret the report and open the examples. |
+| [datasets](datasets/README.md) | Sync original sources locally and select screened manuscripts and human ratings. |
+| [evaluation](evaluation/README.md) | Verify the [frozen standard](prebuttal/standards/v1/manifest.json), reference groups and historical benchmarks. |
+| [research](research/README.md) | Start a study, check earlier findings or recover an archived experiment. |
 
-## Python and saved reports
+From a checkout, run `python -m datasets sync` to [build the local research dataset](datasets/README.md). Use `--offline` to skip downloads. You can review your own manuscript without this step.
 
-Python defaults to the introduction. Set `mode="full"` to include the body. Use `offline=True` to prevent downloads and new model calls. The optional `transport="batch"` uses Batch. The optional `anonymity="strict"` checks the original input for identity clues.
+## License
 
-```python
-from prebuttal import introduction, review, save
-
-report = review("paper.pdf", mode="full", offline=True)
-save(report, "offline-review")
-intro = introduction(report)
-if intro["status"] == "ready":
-    print(intro["total"], intro["claim"])
-    for read in intro["items"]["support"].get("read_evidence", []):
-        if read and "revision" in read:
-            print(read["revision"])
-else:
-    print(intro["reason"])
-```
-
-`save` writes HTML, Markdown and JSON directly to the chosen directory. Use a fresh directory to keep earlier files. To reopen a report, load `report.json` with `json.load` and call `prebuttal.validate(report)`.
-
-**Migrating scripts to [schema 2.0.0](prebuttal/report.schema.json).** Use `introduction(report)` for the representative claim, dimension means and citations across versions. The raw `intro.total` is still the score, or `null` when withheld. A ready report stores four ordered `intro.reads` with invalid slots set to `null`. Each dimension points to one-based positions in `intro.passages`. A quotation is `text[start:end]` in its screened block. Scope and result positions refer to that read’s selected support passages.
-
-Older files retain their original content. Schema 1.3 saved individual explanations only for flagged dimensions and kept one suggested edit per dimension. Recover additional readings only from matching cached responses.
-
-## Examples and research
-
-These are English translations of earlier single reads. Download the HTML to open it locally.
-
-| Manuscript | Introduction | Files |
-| --- | ---: | --- |
-| Low-rank learning | 6.5 / 16 | [HTML](examples/prebuttal/cebdba6c/report.html) · [Markdown](examples/prebuttal/cebdba6c/report.md) |
-| Local Bayesian optimization | 8.5 / 16 | [HTML](examples/prebuttal/6739e450/report.html) · [Markdown](examples/prebuttal/6739e450/report.md) |
-| Theoretical lower bound | 10.5 / 16 | [HTML](examples/prebuttal/6a0e7009/report.html) · [Markdown](examples/prebuttal/6a0e7009/report.md) |
-
-[Offline author walkthrough](docs/author-acceptance.md) · [Frozen standard](prebuttal/standards/v1/manifest.json) · [Evaluation index](evaluation/README.md) · [Full-text study and negative result](docs/evidence.md#full-text-development-and-independent-confirmation) · [Development set](datasets/README.md)
+Prebuttal's original code and documentation are licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Section 2 excludes Anthropic and other defined parties. This license grants no rights to third-party material, including papers, reviews and excerpts in examples or benchmarks. Their respective terms apply.

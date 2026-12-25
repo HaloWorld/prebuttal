@@ -7,6 +7,8 @@ name = "prebuttal"
 version = "1.3.0.dev0"
 description = "Single-manuscript, evidence-linked pre-submission review"
 readme = "README.md"
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
     "filelock>=3.13,<5",
@@ -35,5 +37,5 @@ prebuttal = ["report.css", "report.js", "report.schema.json", "rubric.en.md", "s
 dev = ["pytest>=8"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["prebuttal/tests", "datasets"]
 pythonpath = ["."]

@@ -29,7 +29,7 @@ jobs:
         run: |
           uv sync --locked --python 3.12
           .venv/bin/python -m pytest -q --tb=short
-          .venv/bin/python -m examples.prebuttal.reproduce "$RUNNER_TEMP/examples"
+          .venv/bin/python -m docs.examples.reproduce "$RUNNER_TEMP/examples"
       - name: Build the source distribution and install its wheel
         run: |
           uv build --out-dir "$RUNNER_TEMP/dist"
@@ -39,11 +39,11 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/author"
           cd "$RUNNER_TEMP/author"
-          "$RUNNER_TEMP/wheel/bin/python" "$GITHUB_WORKSPACE/tests/installed_cli.py"
+          "$RUNNER_TEMP/wheel/bin/python" "$GITHUB_WORKSPACE/prebuttal/tests/installed_cli.py"
       - name: Open the generated reports at desktop and phone widths
         run: |
           uv venv --python 3.12 "$RUNNER_TEMP/browser"
           uv pip install --python "$RUNNER_TEMP/browser/bin/python" playwright==1.61.0
           "$RUNNER_TEMP/browser/bin/python" -m playwright install --with-deps chromium
           cd "$RUNNER_TEMP/author"
-          "$RUNNER_TEMP/browser/bin/python" "$GITHUB_WORKSPACE/tests/report_browser.py"
+          "$RUNNER_TEMP/browser/bin/python" "$GITHUB_WORKSPACE/prebuttal/tests/report_browser.py"

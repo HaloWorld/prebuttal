@@ -1,20 +1,13 @@
-# Evaluation studies
+# Evaluation
 
-The released author tool reads the versioned standards distributed in the package. This directory holds the evidence behind those standards, reference calibration and the independent research programs. Historical studies retain their original reader configurations and denominators. [Methodology and promotion rules](../docs/methodology.md) · [Evidence for the released score](../docs/evidence.md)
+Use this directory to check a fixed protocol against its recorded evidence. The [author tool](../prebuttal/) reads its own [versioned standard](../prebuttal/standards/v1/manifest.json). Its users do not need to run these checks.
 
-| Directory | Purpose and replay entry |
-| --- | --- |
-| [benchmark_v1](benchmark_v1/reports/reviewer_criteria/formal/reproduce.md) | Signed historical tier benchmarks and prospective ICLR 2027 predictions. Verify with the original programs and relative paths in the packet. |
-| [calibration](calibration/) | Verify the [CCF development set](../datasets/README.md) and rebuild the six packaged reference profiles. [Recompute script](calibration/recompute.py) |
-| [fulltext_ruler](fulltext_ruler/README.md) | Full-text Stages 0–3B. Paired development experiments and time-bounded retrieval led to the frozen Stage 1B Arm B protocol. Its independent [Stage 3B test on 300 ICLR 2025 papers](fulltext_ruler/README.md#stage-3b-independent-confirmation) is archived as a negative result. |
-| [eda_report](eda_report/README.md) | Closed introduction study of score distributions, early reviewer agreement, repeatability and individual cases. |
-| [heldout_k4_confirmation](heldout_k4_confirmation/README.md) | Closed introduction confirmation on 200 historical submissions, with two independent four-read groups. |
-| [reliability_audit](reliability_audit/README.md) | Closed introduction study separating evidence-selection and grading variability. Includes historical replay setup. |
-| [revision_pilot](revision_pilot/README.md) | Closed introduction pilot comparing separate scores with order-swapped judgments of revisions. |
-| [rubric_v15_pilot](rubric_v15_pilot/README.md) | Closed introduction study of targeted V1.5 grade-boundary changes. |
-| [rubric_v2_pilot](rubric_v2_pilot/README.md) | Closed introduction study of a 16-item checklist against frozen V1. |
+- [Benchmark V1](#benchmark-v1) reproduces the signed historical comparisons and verifies the sealed ICLR 2027 predictions.
+- [Reference calibration](#reference-calibration) rebuilds all six comparison groups used in the report.
 
-The two research programs use their own stage numbers. The six closed introduction studies use the v1.2.0 development line. Private manuscripts, case selections and API receipts for those studies and the full-text program stay in ignored local storage.
+[Results and limits](evidence.md) · [Evaluation methods and adoption criteria](methodology.md) · [Earlier studies](../research/README.md#completed-studies)
+
+Start candidate prompts, metrics and experiments in [research](../research/README.md). Bring a check here when it has fixed inputs, a defined measure and a replay command independent of the study. Retain the original V1 paths and bytes. A new author-facing standard needs its own versioned assets, fingerprints and product version.
 
 ## Benchmark V1
 
@@ -49,7 +42,7 @@ From the repository root, the Python standard library is sufficient to check the
 python evaluation/calibration/recompute.py prebuttal/standards/v1/reference_profiles.json
 ```
 
-Both calibration scripts read [`datasets/ccf_dev/`](../datasets/ccf_dev/) by default. An external `--project DIR` passed to `study.py` still selects `DIR/data/benchmark/`. See the [path changes for existing scripts](../datasets/README.md#paths-for-existing-scripts) and the [historical replay instructions](reliability_audit/README.md#historical-replay-environment).
+Both calibration scripts read [`datasets/ccf_dev/`](../datasets/ccf_dev/) by default. An external `--project DIR` passed to `study.py` still selects `DIR/data/benchmark/`. See the [path changes for existing scripts](../datasets/README.md#paths-for-existing-scripts) and the [historical replay instructions](../research/README.md#replay-an-archived-study).
 
 `calibration/grades.json.gz` contains per-paper dimension scores, denominators, missing counts and aggregate provenance hashes. Maintainers with the original billing receipts and research checkout `c5cece92e2ddd1c73f823cb6eac4a5f9d8fbc7fc` can regenerate the export. The data custodian retains private answers and credentials. Only the explicit `submit-dev` action submits new paid requests.
 
@@ -58,11 +51,3 @@ python evaluation/calibration/study.py aggregate \
   --research-root /path/to/research-checkout --cache /path/to/measured-cache \
   --output /tmp/reference_profiles.json --export-grades /tmp/grades.json.gz
 ```
-
-## New standards
-
-Register the rubric, reader, cohort, endpoints and missingness rules in an independent study directory before evaluation. A finalized standard gets a new version directory, hashes for each asset and an explicit product version change. Frozen V1 and timestamped predictions retain their original verification path. [Product V1 manifest](../prebuttal/standards/v1/manifest.json)
-
-## Examples and history
-
-With the product installed, run `python examples/prebuttal/reproduce.py /tmp/author-reports` from the repository root to regenerate and check nine files from the three verified example JSON reports. Earlier full replay tools and instructions are in the Git archive, which includes the pre-cleanup main branch and its ancestors. [Historical Git snapshot](https://github.com/HaloWorld/prebuttal/tree/b81ac28c4f40f3ee981146215a6865e8e6483604)
