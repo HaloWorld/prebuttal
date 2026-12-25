@@ -51,6 +51,8 @@ for blocks in (source.intro, source.body):
 2. **What would you change?** Follow a priority to its source. High-risk body findings come first, then dimensions below 2 on every valid read, then minor body issues. The list stops at three and can be empty.
 3. **Why did readers differ?** Open **Compare reads and evidence** on any dimension. Equal scores can hide opposite advice. Check the reasoning and click a passage ID. A verified quote can still be misinterpreted.
 
+Open **Scoring criteria (0–4)** under a recommendation to compare the cited passages with the [English scoring rubric](../prebuttal/rubric.en.md). The rubric explains when a half point is warranted and gives examples at the boundaries between scores. The model still receives the [frozen Chinese V1 instructions](../evaluation/README.md#scoring-standard-and-frozen-protocol) and writes its feedback in English.
+
 The introduction score averages at least three valid reads out of four. Each read scores advance, mechanism, evidence and impact from 0 to 4. The body check leaves the total out of 16 unchanged. Open the score for reference groups. The historical papers had one read each. Their scores cannot establish your acceptance probability. The [confirmation study](../evaluation/evidence.md#independent-confirmation-on-200-manuscripts) used earlier reader instructions. The English feedback has no independent validation.
 
 ## Cost and recovery
@@ -59,7 +61,7 @@ A first full review uses up to six requests. Four introduction reads run alongsi
 
 Use `PREBUTTAL_CACHE` to choose the storage directory. A complete cached review costs $0.00 in new model charges. If a charge is unconfirmed, check provider usage before retrying. Check the audit for missing reads, source failures and costs.
 
-The CLI checks the English score descriptions against the scoring rubric before requesting a review. If it reports a missing or mismatched translation, reinstall Prebuttal from one build and retry. This check leaves existing reports untouched and makes no model requests.
+The CLI checks the English rubric before requesting a review. If it reports a missing or damaged rubric, reinstall Prebuttal and retry. This check leaves existing reports untouched and makes no model requests.
 
 | Exit | Meaning |
 | --- | --- |

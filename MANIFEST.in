@@ -1,3 +1,3 @@
-include prebuttal/report.css prebuttal/report.js prebuttal/report.schema.json prebuttal/score_levels.en.json
+include prebuttal/report.css prebuttal/report.js prebuttal/report.schema.json prebuttal/rubric.en.md
 recursive-include prebuttal/standards/v1 *.md *.json
 prune prebuttal/tests

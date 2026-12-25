@@ -31,6 +31,6 @@ The [first seven studies](research/README.md#completed-studies) moved out of `ev
 
 ## Evaluation and privacy
 
-Keep the frozen standard and benchmark unchanged in product work. Follow the experiment proposal process for changes to evaluation criteria, reader prompts or metrics. Separate historical validation from observations on new prompts. Avoid claims of accuracy based on synthetic responses or a single paper.
+Maintain the introduction scoring standard only in [the English rubric](prebuttal/rubric.en.md). Reports read its score tables directly. Keep the [frozen V1 protocol](prebuttal/standards/v1/) and [signed benchmark](evaluation/benchmark_v1/) unchanged in product work. Model requests still use the frozen Chinese text. Follow the experiment proposal process for changes to evaluation criteria, reader prompts or metrics. Separate historical validation from observations on new prompts. Avoid claims of accuracy based on synthetic responses or a single paper.
 
 Use local fixtures or authorized offline receipts for development. Live requests require an explicit scope and budget from the user. Keep private manuscripts, generated reports, caches, credentials, raw receipts and unpublished research out of the commit and public review text.

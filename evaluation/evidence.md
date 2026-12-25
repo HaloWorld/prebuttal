@@ -6,7 +6,7 @@ The introduction score helps authors locate writing and evidence gaps. The studi
 
 Frozen V1 scores the advance over the closest prior work, the mechanism that addresses a limitation, the fit between the claim and its evidence, and the importance and impact of the advance. Each ranges from 0 to 4 in half-point steps. A half point requires an explanation of what exceeds the lower grade and what is still missing for the higher grade. A support score needs a citation for scope. Scores of 2 or above also need one for the result.
 
-In v1.2.0 at least three of four independent reads must be valid. The total is the mean of their equal-weight four-dimension sums, out of 16. The read closest to the four dimension means supplies the default claim, quotes and advice. A tie selects the earlier round. [Frozen V1 rubric](../prebuttal/standards/v1/rubric.md)
+In v1.2.0 at least three of four independent reads must be valid. The total is the mean of their equal-weight four-dimension sums, out of 16. The read closest to the four dimension means supplies the default claim, quotes and advice. A tie selects the earlier round. [English scoring standard](../prebuttal/rubric.en.md) · [Frozen V1 protocol](README.md#scoring-standard-and-frozen-protocol)
 
 ### Independent confirmation on 200 manuscripts
 

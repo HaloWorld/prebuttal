@@ -31,7 +31,7 @@ packages = ["prebuttal"]
 include-package-data = false
 
 [tool.setuptools.package-data]
-prebuttal = ["report.css", "report.js", "report.schema.json", "score_levels.en.json", "standards/v1/*.json", "standards/v1/*.md"]
+prebuttal = ["report.css", "report.js", "report.schema.json", "rubric.en.md", "standards/v1/*.json", "standards/v1/*.md"]
 
 [dependency-groups]
 dev = ["pytest>=8"]

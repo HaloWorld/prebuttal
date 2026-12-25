@@ -11,7 +11,7 @@ from jsonschema import ValidationError
 from . import review, save
 from .output import publish, stage_reports
 from .progress import cli_progress
-from .references import score_levels
+from .references import read_rubric
 from .render import STAGE, fee_text
 
 
@@ -74,7 +74,7 @@ def main(argv=None):
 
             progress.before_submit = before_submit
             with stage_reports(args.out, args.manuscript) as staged:
-                score_levels()  # Check the report translations before any paid read.
+                read_rubric()  # Validate the report standard before any paid read.
                 result = review(
                     args.manuscript,
                     mode="intro" if args.intro_only else "full",

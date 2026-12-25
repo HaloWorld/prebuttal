@@ -1,15 +1,19 @@
-"""Measured comparison profiles and the integer anchors of the published rubric."""
+"""Measured comparison profiles and the English introduction rubric."""
 
+import hashlib
 import json
 import math
 import re
+from base64 import urlsafe_b64encode
+from importlib import metadata
 from pathlib import Path
+from typing import NamedTuple
 
-from .model import INTRO, canonical, sha
-from .rubric import STANDARD, integer_criteria
+from .model import INTRO
+from .rubric import STANDARD
 
 PROFILE_PATH = STANDARD / "reference_profiles.json"
-TRANSLATIONS = Path(__file__).with_name("score_levels.en.json")
+RUBRIC_PATH = Path(__file__).with_name("rubric.en.md")
 PROFILE_LABELS = {
     "顶会录用均值": "Accepted",
     "顶会拒稿均值": "Rejected",
@@ -73,25 +77,77 @@ def standing(total, accepted):
     return lower, ties, sum(hist)
 
 
-def score_levels():
-    """Resolve each English display string against the exact criterion it translates."""
-    source = integer_criteria()
-    entries = json.loads(TRANSLATIONS.read_bytes())
-    if not isinstance(entries, list) or not all(isinstance(item, dict) for item in entries):
-        raise ValueError("Invalid score translations.")
-    translated = {}
-    for entry in entries:
-        dim, level, text = entry.get("dimension"), entry.get("level"), entry.get("text")
-        key = dim, level
-        if not isinstance(dim, str) or type(level) is not int or key not in source:
-            raise ValueError("Unknown dimension or level in score translations.")
-        if key in translated or not isinstance(text, str) or not text.strip():
-            raise ValueError(f"Duplicate or empty score translation for {dim} {level}.")
-        expected = sha(canonical([dim, level, source[key], text]))
-        if entry.get("pair_sha256") != expected:
-            raise ValueError(f"Score translation does not match the rubric for {dim} {level}.")
-        translated[key] = text
-    if missing := source.keys() - translated.keys():
-        dim, level = min(missing)
-        raise ValueError(f"Missing score translation for {dim} {level}.")
-    return {dim: [translated[dim, level] for level in range(5)] for dim in INTRO}
+class Rubric(NamedTuple):
+    claim: str
+    scale: str
+    half_points: str
+    questions: dict[str, str]
+    levels: dict[str, list[str]]
+
+
+def _rubric_text():
+    """Use the wheel's own RECORD when installed. A checkout has no package hash."""
+    raw = RUBRIC_PATH.read_bytes()
+    try:
+        files = metadata.files("prebuttal") or ()
+    except metadata.PackageNotFoundError:
+        files = ()
+    for entry in files:
+        if (
+            entry.name != RUBRIC_PATH.name
+            or entry.locate().resolve() != RUBRIC_PATH.resolve()
+        ):
+            continue
+        if entry.hash:
+            actual = hashlib.new(entry.hash.mode, raw).digest()
+            if urlsafe_b64encode(actual).rstrip(b"=").decode() != entry.hash.value:
+                raise ValueError(
+                    "Installed English rubric changed. Reinstall Prebuttal and retry."
+                )
+        break
+    return raw.decode("utf-8").replace("\r\n", "\n")
+
+
+def read_rubric():
+    """Read the opening paragraphs and named score tables from the English standard."""
+    sections = {}
+    for section in re.split(r"^## ", _rubric_text(), flags=re.MULTILINE)[1:]:
+        title, _, body = section.partition("\n")
+        title = title.strip()
+        if title in sections or ("| Score |" in body and title not in INTRO.values()):
+            raise ValueError(f"Unexpected or duplicate rubric section: {title}")
+        sections[title] = body.strip().split("\n\n")
+
+    def opening(title):
+        paragraph = sections.get(title, [""])[0]
+        if not paragraph or "|" in paragraph:
+            raise ValueError(f"Missing rubric description: {title}")
+        return " ".join(paragraph.splitlines())
+
+    questions = {}
+    levels = {}
+    for dim, title in INTRO.items():
+        questions[dim] = opening(title)
+        tables = [block for block in sections[title] if block.startswith("|")]
+        if len(tables) != 1:
+            raise ValueError(f"Expected one rubric table for {title}.")
+        table = tables[0].splitlines()
+        if table[:2] != ["| Score | Criterion |", "| --- | --- |"]:
+            raise ValueError(f"Invalid rubric table for {title}.")
+        rows = {}
+        for row in table[2:]:
+            match = re.fullmatch(r"\| ([0-4]) \| ([^|]+) \|", row)
+            if not match or not match[2].strip() or match[1] in rows:
+                raise ValueError(f"Invalid or duplicate rubric level for {title}.")
+            rows[match[1]] = match[2].strip()
+        if len(rows) != 5:
+            raise ValueError(f"Expected rubric levels 0 through 4 for {title}.")
+        levels[dim] = [rows[str(i)] for i in range(5)]
+
+    return Rubric(
+        opening("Central claim"),
+        opening("Score scale"),
+        opening("Half points"),
+        questions,
+        levels,
+    )

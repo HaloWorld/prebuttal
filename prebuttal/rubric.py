@@ -1,4 +1,4 @@
-"""The versioned V1 scoring instructions and acceptance rules."""
+"""Frozen V1 model instructions and acceptance rules. Reports read rubric.en.md separately."""
 
 import json
 import re
@@ -9,30 +9,13 @@ from jsonschema import Draft202012Validator
 from .sentences import protect_math, sentence_ends
 
 STANDARD = Path(__file__).with_name("standards") / "v1"
-RUBRIC = STANDARD / "rubric.md"
+RUBRIC = STANDARD / "rubric.md"  # Preserve the Chinese text in historical and current requests.
 _scoring = json.loads((STANDARD / "scoring.json").read_bytes())
 SAFE = _scoring["evidence_scope"]
 SCORER = _scoring["scorer"]
 SCORE_SCHEMA = _scoring["score_schema"]
 ITEM = SCORE_SCHEMA["properties"]["judgments"]["properties"]["advance"]
 _validator = Draft202012Validator(SCORE_SCHEMA)
-
-
-def integer_criteria():
-    """Read the V1 table in the frozen reader's dimension order, keeping Markdown emphasis."""
-    dimensions = SCORE_SCHEMA["properties"]["judgments"]["properties"]
-    criteria = {}
-    lines = RUBRIC.read_text(encoding="utf-8").splitlines()
-    rows = [line for line in lines if line.startswith("| **")]
-    if len(rows) != 5:
-        raise ValueError("Expected rubric levels 0 through 4.")
-    for level, line in enumerate(rows):
-        label, *cells = (part.strip() for part in line.strip("|").split("|"))
-        if label != f"**{level}**" or len(cells) != len(dimensions) or not all(cells):
-            raise ValueError(f"Invalid scoring rubric at level {level}.")
-        for dim, cell in zip(dimensions, cells, strict=True):
-            criteria[dim, level] = cell
-    return criteria
 
 
 def _half_step(note, indexed):
