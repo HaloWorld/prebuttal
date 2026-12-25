@@ -2,29 +2,51 @@
 
 Manuscript 6739e450 · Schema v1.0.0 · Full manuscript
 
-**Introduction score 8.5 / 16**
+## Claim selected for scoring
+
+> In Gaussian process local Bayesian optimization, directly choosing the direction with the highest posterior probability of descent improved performance on the synthetic and real functions tested. The comparison method first reduces gradient uncertainty and then steps along the expected gradient.
+
+[Check intro sources](#intro-support)
+
+<details id="claims" class="targets"><summary>Compare claims</summary>
+
+### Selected separately for the body check
+
+<a id="target-1"></a>
+
+① The posterior expected gradient need not align with the direction that maximizes the probability of descent; the two directions can be nearly orthogonal.
+
+> **A004** the expected gradient is not necessarily the direction maximizing the probability of descent
+
+<a id="target-2"></a>
+
+② The proposed optimizer has a closed-form direction of most likely descent and a closed-form acquisition function that optimizes an upper bound on the one-step maximum descent probability.
+
+> **A005** a corresponding closed-form acquisition function that optimizes \(an upper bound of\) the one-step maximum descent probability
+
+<a id="target-3"></a>
+
+③ The method outperforms the prior local Bayesian optimizer and is competitive with more complicated baselines.
+
+> **A005** our method outperforms the aforementioned prior realization of this framework
+
+</details>
+
+## What to check first
+
+1. [All three ablations use tasks where the complete method beats GIBO. What role does each component play when the method trails?](#risk-robustness-1) · Minor issue · Robustness and ablations
+2. [Does uniqueness of the most probable descent direction require a nonzero gradient mean?](#risk-rigor-1) · Minor issue · Rigor of the argument or design
+3. [The blue curve trails several baselines late in the 33D Hopper plot. Does the introduction restrict the comparison to specific tasks and budgets?](#risk-promise_match-1) · Minor issue · Evidence for the stated claims
+
+No high-risk findings. Review 3 minor issues.
+
+<details><summary>8.5 / 16 · Introduction score · Reference groups</summary>
 
 Higher than 60.6% of accepted papers (154/254, with 32 tied).
 
 This comparison shows where the introduction ranks among accepted papers. It cannot predict acceptance.
 
-## Central claim
 
-> In Gaussian process local Bayesian optimization, directly choosing the direction with the highest posterior probability of descent improved performance on the synthetic and real functions tested. The comparison method first reduces gradient uncertainty and then steps along the expected gradient.
-
-## What to check first
-
-No high-risk findings. Review 3 minor issues.
-
-Minor issue (3) · External detail (1) · No clear gap (1)
-
-1. [All three ablations use tasks where the complete method beats GIBO. What role does each component play when the method trails?](#risk-robustness-1) Minor issue · Robustness and ablations
-2. [Does uniqueness of the most probable descent direction require a nonzero gradient mean?](#risk-rigor-1) Minor issue · Rigor of the argument or design
-3. [The blue curve trails several baselines late in the 33D Hopper plot. Does the introduction restrict the comparison to specific tasks and budgets?](#risk-promise_match-1) Minor issue · Evidence for the stated claims
-
-Check each suggestion against the cited passage. A verbatim quote can still leave the interpretation open.
-
-<details><summary>Introduction scores and reference means</summary>
 
 | Reference group | Papers | Advance | Mechanism | Evidence | Impact | Total |
 |---|---|---|---|---|---|---|
@@ -50,6 +72,18 @@ Check each suggestion against the cited passage. A verbatim quote can still leav
 
 **Suggested revision** Use the same observations to show how the prior method picks a direction, which criterion replaces it, and under which posterior the direction changes.
 
+<details><summary>Source passages</summary>
+
+> **I0007** \[13\], where a Gaussian process \(GP\) is used to model the objective function, and observations are designed to alternate between minimizing the uncertainty in the gradient of the objective at a given location, then moving in the direction of the expected gradient.
+
+> **I0010** Further and perhaps surprisingly, the expected gradient is not necessarily the direction maximizing the probability of descent - in fact, these directions can be nearly orthogonal.
+
+> **I0014** To this end, we derive a closed-form solution for the direction of most likely descent at a given location in the input space under a GP belief about the objective function.
+
+> **I0017** We demonstrate empirically that, across many synthetic and real-world functions, our method outperforms the aforementioned prior realization of this framework and is competitive against other, significantly more complicated baselines.
+
+</details>
+
 <details><summary>Scoring criteria (0–4)</summary>
 
 | Level | Criteria |
@@ -64,20 +98,6 @@ Half points require evidence beyond the lower level and one specific gap to the 
 
 </details>
 
-<details><summary>Source passages</summary>
-
-> **I0007** \[13\], where a Gaussian process \(GP\) is used to model the objective function, and observations are designed to alternate between minimizing the uncertainty in the gradient of the objective at a given location, then moving in the direction of the expected gradient.
-
-> **I0010** Further and perhaps surprisingly, the expected gradient is not necessarily the direction maximizing the probability of descent - in fact, these directions can be nearly orthogonal.
-
-> **I0014** To this end, we derive a closed-form solution for the direction of most likely descent at a given location in the input space under a GP belief about the objective function.
-
-> **I0017** We demonstrate empirically that, across many synthetic and real-world functions, our method outperforms the aforementioned prior realization of this framework and is competitive against other, significantly more complicated baselines.
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
-
 <a id="intro-mechanism"></a>
 
 ### ② How the mechanism works 2.5 / 4
@@ -87,6 +107,18 @@ I = Introduction · B = Body · A = Archived introduction
 **Main concern** Equal gradient uncertainty can imply different probabilities of descent. The introduction lacks a control isolating whether targeting descent probability caused the performance gain.
 
 **Suggested revision** Describe direction selection and the choice of the next observation separately. Specify the quantity each changes.
+
+<details><summary>Source passages</summary>
+
+> **I0007** \[13\], where a Gaussian process \(GP\) is used to model the objective function, and observations are designed to alternate between minimizing the uncertainty in the gradient of the objective at a given location, then moving in the direction of the expected gradient.
+
+> **I0009** Specifically, it turns out that beliefs about the gradient with identical uncertainty may nonetheless have different probabilities of descent along the expected gradient.
+
+> **I0010** Further and perhaps surprisingly, the expected gradient is not necessarily the direction maximizing the probability of descent - in fact, these directions can be nearly orthogonal.
+
+> **I0012** With this insight, we propose a scheme for local Bayesian optimization that alternates between identifying the direction of most likely descent, then moving in that direction.
+
+</details>
 
 <details><summary>Scoring criteria (0–4)</summary>
 
@@ -103,20 +135,6 @@ Half points require evidence beyond the lower level and one specific gap to the 
 
 </details>
 
-<details><summary>Source passages</summary>
-
-> **I0007** \[13\], where a Gaussian process \(GP\) is used to model the objective function, and observations are designed to alternate between minimizing the uncertainty in the gradient of the objective at a given location, then moving in the direction of the expected gradient.
-
-> **I0009** Specifically, it turns out that beliefs about the gradient with identical uncertainty may nonetheless have different probabilities of descent along the expected gradient.
-
-> **I0010** Further and perhaps surprisingly, the expected gradient is not necessarily the direction maximizing the probability of descent - in fact, these directions can be nearly orthogonal.
-
-> **I0012** With this insight, we propose a scheme for local Bayesian optimization that alternates between identifying the direction of most likely descent, then moving in that direction.
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
-
 <a id="intro-support"></a>
 
 ### ③ Evidence for the claim 2 / 4
@@ -126,6 +144,18 @@ I = Introduction · B = Body · A = Archived introduction
 **Main concern** The introduction compares synthetic and real functions but leaves the range of functions, evaluation budget and noise unspecified. It also leaves open when an upper bound on one-step descent probability predicts actual local optimization performance.
 
 **Suggested revision** Tie each gain to a task and query budget. Identify at least one case in which the curve trails a baseline.
+
+<details><summary>Source passages</summary>
+
+> **I0007** \[13\], where a Gaussian process \(GP\) is used to model the objective function, and observations are designed to alternate between minimizing the uncertainty in the gradient of the objective at a given location, then moving in the direction of the expected gradient.
+
+> **I0014** To this end, we derive a closed-form solution for the direction of most likely descent at a given location in the input space under a GP belief about the objective function.
+
+> **I0015** We then design a corresponding closed-form acquisition function that optimizes \(an upper bound of\) the one-step maximum descent probability.
+
+> **I0017** We demonstrate empirically that, across many synthetic and real-world functions, our method outperforms the aforementioned prior realization of this framework and is competitive against other, significantly more complicated baselines.
+
+</details>
 
 <details><summary>Scoring criteria (0–4)</summary>
 
@@ -141,20 +171,6 @@ Half points require evidence beyond the lower level and one specific gap to the 
 
 </details>
 
-<details><summary>Source passages</summary>
-
-> **I0007** \[13\], where a Gaussian process \(GP\) is used to model the objective function, and observations are designed to alternate between minimizing the uncertainty in the gradient of the objective at a given location, then moving in the direction of the expected gradient.
-
-> **I0014** To this end, we derive a closed-form solution for the direction of most likely descent at a given location in the input space under a GP belief about the objective function.
-
-> **I0015** We then design a corresponding closed-form acquisition function that optimizes \(an upper bound of\) the one-step maximum descent probability.
-
-> **I0017** We demonstrate empirically that, across many synthetic and real-world functions, our method outperforms the aforementioned prior realization of this framework and is competitive against other, significantly more complicated baselines.
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
-
 <a id="intro-leverage"></a>
 
 ### ④ Significance and impact 2 / 4
@@ -164,6 +180,18 @@ I = Introduction · B = Body · A = Archived introduction
 **Main concern** The introduction names several costly black-box optimization tasks. Relative performance on the test functions leaves open which previously infeasible downstream tasks become feasible and under what conditions.
 
 **Suggested revision** Identify the expensive objectives constrained by the query budget and the evaluations saved on each task.
+
+<details><summary>Source passages</summary>
+
+> **I0001** The optimization of expensive-to-evaluate, high-dimensional black-box functions is ubiquitous in machine learning, science, engineering, and beyond; examples range from hyperparameter tuning \[16\] and policy search in reinforcement learning \[2, 6\], to configuring physics simulations \[10\].
+
+> **I0002** High-dimensional global optimization faces an inherent difficulty stemming from the curse of dimensionality, as a thorough exploration of the search space becomes exponentially more expensive.
+
+> **I0003** It is more feasible to seek to locally optimize these high-dimensional objective functions, as we can then sidestep this inherent burden.
+
+> **I0017** We demonstrate empirically that, across many synthetic and real-world functions, our method outperforms the aforementioned prior realization of this framework and is competitive against other, significantly more complicated baselines.
+
+</details>
 
 <details><summary>Scoring criteria (0–4)</summary>
 
@@ -179,51 +207,9 @@ Half points require evidence beyond the lower level and one specific gap to the 
 
 </details>
 
-<details><summary>Source passages</summary>
-
-> **I0001** The optimization of expensive-to-evaluate, high-dimensional black-box functions is ubiquitous in machine learning, science, engineering, and beyond; examples range from hyperparameter tuning \[16\] and policy search in reinforcement learning \[2, 6\], to configuring physics simulations \[10\].
-
-> **I0002** High-dimensional global optimization faces an inherent difficulty stemming from the curse of dimensionality, as a thorough exploration of the search space becomes exponentially more expensive.
-
-> **I0003** It is more feasible to seek to locally optimize these high-dimensional objective functions, as we can then sidestep this inherent burden.
-
-> **I0017** We demonstrate empirically that, across many synthetic and real-world functions, our method outperforms the aforementioned prior realization of this framework and is competitive against other, significantly more complicated baselines.
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
-
 <a id="body-heading"></a>
 
 ## Body review checklist
-
-<details><summary>Introduction claims checked against the body (3)</summary>
-
-<a id="target-1"></a>
-
-① The posterior expected gradient need not align with the direction that maximizes the probability of descent; the two directions can be nearly orthogonal.
-
-> **A004** the expected gradient is not necessarily the direction maximizing the probability of descent
-
-I = Introduction · B = Body · A = Archived introduction
-
-<a id="target-2"></a>
-
-② The proposed optimizer has a closed-form direction of most likely descent and a closed-form acquisition function that optimizes an upper bound on the one-step maximum descent probability.
-
-> **A005** a corresponding closed-form acquisition function that optimizes \(an upper bound of\) the one-step maximum descent probability
-
-I = Introduction · B = Body · A = Archived introduction
-
-<a id="target-3"></a>
-
-③ The method outperforms the prior local Bayesian optimizer and is competitive with more complicated baselines.
-
-> **A005** our method outperforms the aforementioned prior realization of this framework
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
 
 <a id="risk-robustness-1"></a>
 
@@ -235,8 +221,6 @@ Minor issue (clarify the text or correct a typo) · Robustness and ablations
 
 > **B0117** on three tasks that MPD outperforms GIBO
 
-I = Introduction · B = Body · A = Archived introduction
-
 <a id="risk-rigor-1"></a>
 
 ### Does uniqueness of the most probable descent direction require a nonzero gradient mean?
@@ -247,8 +231,6 @@ Minor issue (clarify the text or correct a typo) · Rigor of the argument or des
 
 > **B0045** the unique \(up to scaling\) most likely descent direction
 
-I = Introduction · B = Body · A = Archived introduction
-
 <a id="risk-promise_match-1"></a>
 
 ### The blue curve trails several baselines late in the 33D Hopper plot. Does the introduction restrict the comparison to specific tasks and budgets?
@@ -258,8 +240,6 @@ Minor issue (clarify the text or correct a typo) · Evidence for the stated clai
 **What to check** Report early query gains and final returns separately. Use Hopper to illustrate the limits of the advantage.
 
 > **B0105 · Original figure 579926d31fa8** 33D Hopper
-
-I = Introduction · B = Body · A = Archived introduction
 
 <a id="risk-comparators_cost-2"></a>
 
@@ -272,8 +252,6 @@ The paper directs readers to supplementary code, data and instructions. The main
 **What to check** Name the supplementary files and parameter table. Report the tuning budget and per-query cost for each method.
 
 > **B0154** instructions needed to reproduce the main experimental results \(either in the supplemental material or as a URL\)?
-
-I = Introduction · B = Body · A = Archived introduction
 
 <details><summary>Checked with no clear gap (1)</summary>
 
@@ -289,8 +267,6 @@ The text explicitly reports shared starting points and ten repetitions.
 
 > **B0098** we run each algorithm ten times from the same set of starting points
 
-I = Introduction · B = Body · A = Archived introduction
-
 </details>
 
 </details>
@@ -298,6 +274,8 @@ I = Introduction · B = Body · A = Archived introduction
 <details><summary>Technical audit and receipts</summary>
 
 Manuscript 6739e450e2e711dd08d124c8
+
+I = Introduction · B = Body · A = Archived introduction
 
 | Scope | Anonymity | Completeness |
 |---|---|---|
@@ -314,7 +292,7 @@ Body — The review uses the original body block IDs.
 
 Body — Exact quotation matches and judgment accuracy are assessed separately.
 
-Verified 23 text citations and 1 figure citations by block and file hash. Failed checks — 0. Each use of a passage counts separately.
+Verified 23 text citations and 1 figure citations by block and file hash. Failed checks — 0. Each use counts separately. Verification checks where a passage appears. You decide whether it supports the reader’s conclusion.
 
 Each row shows the original receipt. The total includes only new usage and charges for this run.
 
@@ -349,7 +327,7 @@ Open “Scoring criteria \(0–4\)” under each recommendation to compare the e
 ### 2. How the review works
 
 1. **Screen and number the text** By default, local processing removes front-page names and affiliations, acknowledgments and references, and masks email addresses and project links. The reader receives only screened blocks \(I for introduction, B for body\). If the reader recognizes the specific paper, it abstains and the read is marked missing.
-2. **Score the introduction** gpt-6.2-sol uses medium reasoning and the frozen V1 rubric without seeing the body. For one central claim it records four reservations, then selects passages, explains each judgment and assigns a score. Claims of priority, SOTA labels and the number of benchmarks earn no credit on their own. From v1.2.0, at least three of four independent reads must be valid to report a mean. The read closest to the four dimension means supplies the quotations and advice. A warning marks scores that straddle 2 or span at least one point. Older reports retain their single-read scores.
+2. **Score the introduction** The default reader uses gpt-6.2-sol with medium reasoning and the frozen V1 rubric without seeing the body. For one central claim it records four reservations, then selects passages, explains each judgment and assigns a score. Claims of priority, SOTA labels and the number of benchmarks earn no credit on their own. From v1.2.0, at least three of four independent reads must be valid to report a mean. The read closest to the four dimension means supplies the default claim and advice. A warning marks scores that straddle 2 or span at least one point. Older reports retain their single-read scores.
 3. **Check the body independently** A separate step extracts 1–3 claims from the introduction, each linked to a passage. The body reader checks the claims without seeing the introduction score.
 4. **Verify the evidence** Each quotation must match a unique, verbatim span in a numbered block of the screened text. The report stores its character offsets. Only whole introduction excerpts with substantive text may include redaction markers. Claim and body quotations must avoid them. A joined line break can be restored only from a unique source match. Half points require a one-sentence explanation. Dimension ③ needs a citation for the claim scope and, for a score of 2 or above, a result citation. The program checks the format and excerpt IDs. Each withheld module includes a reason. If the introduction fails input checks, the body cannot be checked.
 

@@ -1,10 +1,26 @@
 """Four independent half-point readings of the frozen introduction rubric."""
 
+from collections.abc import Collection, Sequence
+from typing import TypedDict
+
 INTRO_RUNS = 4
 MIN_VALID_INTRO_RUNS = 3
 
 
-def summarize(scores, dimensions):
+class Summary(TypedDict):
+    planned_runs: int
+    min_valid_runs: int
+    valid_runs: int
+    run_totals: list[float | None]
+    medoid_run: int | None
+    medoid_total: float | None
+    total_min: float | None
+    total_max: float | None
+    below_two_count: int | None
+    boundary_dimensions: list[str] | None
+
+
+def summarize(scores: Sequence[Sequence[float] | None], dimensions: Collection[str]):
     """Preserve all four slot positions, including missing readings."""
     ticks = {
         run: [round(2 * value) for value in row]
@@ -12,16 +28,16 @@ def summarize(scores, dimensions):
     }
     n = len(ticks)
     totals = [sum(ticks[r]) / 2 if r in ticks else None for r in range(1, INTRO_RUNS + 1)]
-    summary = {
+    summary: Summary = {
         "planned_runs": INTRO_RUNS, "min_valid_runs": MIN_VALID_INTRO_RUNS, "valid_runs": n,
         "run_totals": totals, "medoid_run": None, "medoid_total": None,
         "total_min": None, "total_max": None, "below_two_count": None, "boundary_dimensions": None,
     }
     if n < MIN_VALID_INTRO_RUNS:
         return summary, None, None
-    sums = [sum(col) for col in zip(*ticks.values())]
+    sums = [sum(col) for col in zip(*ticks.values(), strict=True)]
     # Insertion order is slot order. min() selects the earliest tied medoid.
-    medoid = min(ticks, key=lambda r: sum(abs(t * n - s) for t, s in zip(ticks[r], sums)))
+    medoid = min(ticks, key=lambda r: sum(abs(t * n - s) for t, s in zip(ticks[r], sums, strict=True)))
     items = {}
     for j, dim in enumerate(dimensions):
         values = [row[j] for row in ticks.values()]

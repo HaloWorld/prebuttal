@@ -4,9 +4,9 @@ The released introduction score helps authors locate writing and evidence gaps. 
 
 ## Four independent introduction reads
 
-Frozen V1 scores the advance over the closest prior work, the mechanism that addresses a limitation, the fit between the claim and its evidence, and the importance and impact of the advance. Each ranges from 0 to 4 in half-point steps. A half point requires an explanation of what exceeds the lower grade and what is still missing for the higher grade. Claim support requires a passage defining scope and a corresponding result.
+Frozen V1 scores the advance over the closest prior work, the mechanism that addresses a limitation, the fit between the claim and its evidence, and the importance and impact of the advance. Each ranges from 0 to 4 in half-point steps. A half point requires an explanation of what exceeds the lower grade and what is still missing for the higher grade. A support score needs a citation for scope. Scores of 2 or above also need one for the result.
 
-In v1.2.0 at least three of four independent reads must be valid. The total is the mean of their equal-weight four-dimension sums, out of 16. The round closest to the four-dimensional mean supplies the claim, quotes and revision advice. A tie selects the earlier round. [Frozen V1 rubric](../prebuttal/standards/v1/rubric.md)
+In v1.2.0 at least three of four independent reads must be valid. The total is the mean of their equal-weight four-dimension sums, out of 16. The read closest to the four dimension means supplies the default claim, quotes and advice. A tie selects the earlier round. [Frozen V1 rubric](../prebuttal/standards/v1/rubric.md)
 
 ### Independent confirmation on 200 manuscripts
 
@@ -23,9 +23,15 @@ Two separate groups of four reads, A and B, scored each of 200 anonymous initial
 
 A dimension raises a boundary flag when it straddles 2 or its valid scores span at least 1 point. About half the papers in each group triggered at least one flag. The revision category records whether zero, one or at least two dimension means fall below 2. Read the representative passages before acting on a flag. The accept–reject interval lay above chance, while the Oral–Poster comparison and agreement with human means did not support finer ranking. Strong experiments, valid derivations and external novelty require evidence beyond the introduction. [Confirmation protocol and analysis](../evaluation/heldout_k4_confirmation/README.md)
 
-The technical audit counts selections checked in each round and identifies failed rounds. In the current author tool, a selected whole passage is identified by its block ID even if its text occurs elsewhere. The verifier accepts a half-point explanation of up to three sentences and 600 characters. It still checks claim scope and result citations. The historical V1 checks and the results above use the original protocol.
+### What citation verification establishes
 
-Whole introduction blocks may include `[URL]` or `[redacted]` when substantive text remains. A masked claim quotation must match a unique source span, include each marker in full and satisfy the [visible text minimum](../README.md#reports-and-exit-codes). The audit records the match. This check establishes the location only. Body quotations must avoid those markers.
+The audit counts selections checked per read, including failed reads. A passage ID distinguishes identical whole introduction passages. For support, scope and result numbers refer to positions within that read’s selected passages. A half-point explanation can contain one to three sentences and up to 600 characters. The historical V1 results above use the original verification protocol.
+
+Once text is screened, a quoted span must match the indicated block. A whole introduction block may include `[URL]` or `[redacted]` if substantive text remains. A claim quotation with a complete marker needs a unique match and at least six visible Han characters or three visible words totaling at least twelve letters. Body quotes must avoid these markers.
+
+For a body quotation, a wrapped line can be restored from a unique match. An ambiguous quotation can be extended with adjacent words in its own block. These local repairs preserve the original text and offsets. If verification still fails, the audit identifies the passage and reason. A missing assessment leaves the corresponding claim unresolved.
+
+A successful check establishes where the words occur. Read them in context to judge what they establish. For example, an author who reports two quiet rooms has supplied no evidence about noisy rooms, even if a reader cites the correct paragraph.
 
 ## Historical tier discrimination
 

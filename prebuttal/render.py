@@ -4,12 +4,13 @@ import html
 import json
 import re
 from collections import Counter
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import ROUND_HALF_UP, Decimal
+from itertools import pairwise
 from pathlib import Path
 from typing import NamedTuple
 
 from . import batch, references
-from .model import AXES, INTRO, LEVELS, validate
+from .model import AXES, INTRO, LEVELS, report_view
 from .references import read_profiles, rubric_cells, standing
 from .rubric import STANDARD
 from .storage import write_bytes
@@ -60,7 +61,7 @@ SHORT_LEVEL = {
 }
 esc = html.escape
 NUMBERS = "①②③④"
-SHORT_INTRO = dict(zip(INTRO, ("Advance", "Mechanism", "Evidence", "Impact")))
+SHORT_INTRO = dict(zip(INTRO, ("Advance", "Mechanism", "Evidence", "Impact"), strict=True))
 BLOCK_LABELS = {"I": "Introduction block", "B": "Body block", "A": "Archived introduction block"}
 BLOCK_KEY = "I = Introduction · B = Body · A = Archived introduction"
 
@@ -117,7 +118,7 @@ def intro_margins(intro, accepted):
         return {}
     return {
         dim: Decimal(str(intro["items"][dim]["score"])) - Decimal(str(mean))
-        for dim, mean in zip(INTRO, accepted["dims"])
+        for dim, mean in zip(INTRO, accepted["dims"], strict=True)
     }
 
 
@@ -131,10 +132,11 @@ def aggregation_note(intro):
         return ""
     if agg["medoid_run"] is None:
         return f"Independent reads verified {agg['valid_runs']}/4. At least 3 valid reads are required for a score."
-    return (f"Mean of independent reads ({agg['valid_runs']}/4 valid). "
-            f"Individual totals ranged from {score_text(agg['total_min'])} to {score_text(agg['total_max'])}. "
+    lo, hi = score_text(agg["total_min"]), score_text(agg["total_max"])
+    span = f"Every valid read scored {lo}." if lo == hi else f"Individual totals ranged from {lo} to {hi}."
+    return (f"Mean of repeated reads ({agg['valid_runs']}/4 valid). {span} "
             f"Read {agg['medoid_run']} was closest to the four dimension means (total {score_text(agg['medoid_total'])}). "
-            "This representative read supplies the central claim, main concerns and suggested revisions.")
+            "This read supplies the main claim and advice. Equal scores can still lead to different edits.")
 
 
 def boundary_note(item):
@@ -205,14 +207,10 @@ def top_three(intro, body):
     return (high + intro_rows + minor)[:3]
 
 
-def check_guidance(intro, priorities):
-    if intro["status"] != "ready" and not priorities:
+def check_guidance(intro):
+    if intro["status"] != "ready":
         return "Resolve the missing results before deciding what to revise."
-    if not priorities:
-        if any("read_evidence" in item for item in intro["items"].values()):
-            return "No revision met the priority criteria. Check where the reads differed before revising."
-        return "No specific revision flagged. Check the source passages before acting on the suggestions."
-    return "Check each suggestion against the cited passage. A verbatim quote can still leave the interpretation open."
+    return "Does this match what you meant to claim? Check the wording against the passages."
 
 
 def comparison_links(intro, *, md=False):
@@ -222,10 +220,10 @@ def comparison_links(intro, *, md=False):
     links = []
     for i, dim in enumerate(INTRO):
         item = intro["items"][dim]
-        if "read_evidence" in item:
+        if item.get("boundary_warning") and "read_evidence" in item:
             scores = [s for s in item["run_scores"] if s is not None]
             label = f"{NUMBERS[i]} {SHORT_INTRO[dim]} · {score_text(min(scores))}–{score_text(max(scores))} / 4"
-            links.append(f"[{label}](#intro-{dim})" if md else f'<a href="#reads-{dim}">{label}</a>')
+            links.append(f"[{label}](#reads-{dim})" if md else f'<a href="#reads-{dim}">{label}</a>')
     return links
 
 
@@ -242,9 +240,9 @@ def body_summary(body, counts):
     if body["status"] == "not_requested":
         return "Introduction only. The body was not checked."
     if body["status"] == "withheld":
-        return "The body review is incomplete."
+        return ""
     if counts["high"]:
-        return f"Check the high-risk findings first ({counts['high']})."
+        return f"Body review · {counts['high']} high risk · {counts['minor']} minor."
     minor = counts["minor"]
     if minor:
         noun = "issue" if minor == 1 else "issues"
@@ -289,7 +287,7 @@ def citation_text(citation, escape):
     def clean(text):
         return escape(re.sub(line_break, " ", text))
 
-    if context and 0 <= start < end <= len(context) and context[start:end] in quote:
+    if context and type(start) is int and type(end) is int and 0 <= start < end <= len(context) and context[start:end] in quote:
         # Assign a folded run of whitespace to one side of the highlight.
         for run in re.finditer(line_break, context):
             if run.start() < start < run.end():
@@ -300,7 +298,7 @@ def citation_text(citation, escape):
     return clean(quote)
 
 
-def citation_cards(citations, *, comparison=False):
+def citation_cards(citations):
     out = []
     for c in citations:
         hover, detail = "", ""
@@ -308,12 +306,12 @@ def citation_cards(citations, *, comparison=False):
             hover = f' title="Characters {c["start"]}–{c["end"]}"'
         else:
             detail = f'<span>Original figure · File hash {esc(c["source_sha256"][:12])}</span>'
-        quote = esc(c["quote"]) if comparison else citation_text(c, esc)
+        quote = citation_text(c, esc)
         out.append(
             f'<figure class="citation"><figcaption class="citation-head"{hover}>{block_badge(c["block"])}{detail}</figcaption>'
             f'<blockquote>{quote}</blockquote></figure>'
         )
-    return "".join(out) + ("" if comparison else f'<p class="block-key">{BLOCK_KEY}</p>')
+    return "".join(out)
 
 
 def quote_drawer(citations, *, expanded=False):
@@ -323,11 +321,40 @@ def quote_drawer(citations, *, expanded=False):
     )
 
 
+def source_id(dim, c):
+    return f'source-{dim}-{c["block"]}-{c["start"]}-{c["end"]}'
+
+
+def intro_sources(dim, item, *, md=False):
+    """Cite each span once per dimension and say which reads used it."""
+    entries = item.get("read_evidence")
+    if not entries:
+        if md:
+            return "<details><summary>Source passages</summary>\n\n" + md_citations(item["citations"]) + "\n\n</details>"
+        return quote_drawer(item["citations"])
+    sources = {}
+    for number, entry in enumerate(entries, 1):
+        if entry:
+            for c in entry["citations"]:
+                sources.setdefault(source_id(dim, c), (c, []))[1].append(str(number))
+    out = [f'<details class="drawer citations"><summary>Source passages ({len(sources)})</summary>']
+    if dim == "support":
+        out.append("Does the result cover the whole claim? Check the conditions and any exceptions.")
+    for anchor, (c, users) in sorted(sources.items(), key=lambda pair: pair[1][0]["block"]):
+        who = ("Read " if len(users) == 1 else "Reads ") + ", ".join(users)
+        if md:
+            out.extend([f'<a id="{anchor}"></a>', f'> **{c["block"]} · {who}** {md_safe(c["quote"])}'])
+        else:
+            out.append(f'<figure class="citation" id="{anchor}" tabindex="-1">'
+                       f'<figcaption class="citation-head">{block_badge(c["block"])} · {who}</figcaption>'
+                       f'<blockquote>{esc(c["quote"])}</blockquote></figure>')
+    out.append("</details>")
+    return ("\n\n" if md else "").join(out)
+
+
 def read_comparison(dim, item, representative, *, md=False):
-    """Keep original slot order, including tied scores and missing reads."""
-    attrs = "" if md else f' id="reads-{dim}" class="drawer read-comparison"'
-    out = [f"<details{attrs}><summary>Compare reads and evidence</summary>"]
-    passages = md_citations if md else citation_cards
+    """Keep the edit with the reasoning and sources from that read, even on ties."""
+    out = [f'<details id="reads-{dim}" class="drawer read-comparison"><summary>Compare reads and evidence</summary>']
     slots = zip(item["run_scores"], item["read_evidence"], strict=True)
     for number, (score, entry) in enumerate(slots, 1):
         title = f"Read {number} · " + ("Missing" if entry is None else f"{score_text(score)} / 4")
@@ -335,18 +362,27 @@ def read_comparison(dim, item, representative, *, md=False):
             title += " · Representative"
         out.append(f"#### {title}" if md else f"<h4>{title}</h4>")
         if entry is None:
-            message = "No valid score for this read. See the technical audit."
-            out.append(message if md else f'<p class="muted">{message}</p>')
+            out.append("No valid score for this read. See the technical audit.")
             continue
-        for field, label in (("claim", "Central claim"), ("reason", "Scoring reason"),
-                             ("half_step", "Half-point explanation"), ("reservation", "Main concern")):
-            if entry[field]:
-                out.append(
-                    f"**{label}** {md_safe(entry[field])}" if md
-                    else f'<p><span class="label">{label}</span>{esc(entry[field])}</p>'
-                )
-        out.append(passages(entry["citations"], comparison=True))
-    out.append(BLOCK_KEY if md else f'<p class="block-key">{BLOCK_KEY}</p>')
+        edit = entry.get("revision") or entry["reservation"]
+        out.append(md_safe(edit) if md else f'<p class="edit">{esc(edit)}</p>')
+        out.append('<details class="drawer"><summary>Reasoning and sources</summary>')
+        fields = [("Central claim", entry["claim"])]
+        if "revision" in entry:
+            fields.append(("Main concern", entry["reservation"]))
+        fields.extend([("Scoring reason", entry["reason"]), ("Half-point explanation", entry["half_step"])])
+        if roles := entry.get("support_roles"):
+            for key, label in (("scope", "Claim scope"), ("results", "Reported result")):
+                refs = [entry["citations"][i - 1]["block"] for i in roles[key]]
+                fields.append((label, ", ".join(refs) or "No result selected"))
+        for label, text in fields:
+            if text:
+                out.append(f"**{label}** {md_safe(text)}" if md else f'<p><b>{label}</b> {esc(text)}</p>')
+        links = []
+        for c in entry["citations"]:
+            target = source_id(dim, c)
+            links.append(f'[{c["block"]}](#{target})' if md else f'<a href="#{target}">{c["block"]}</a>')
+        out.extend([" · ".join(links), "</details>"])
     out.append("</details>")
     return ("\n\n" if md else "").join(out)
 
@@ -372,58 +408,37 @@ def score_drawer(cells, index, item):
     return "".join(out)
 
 
-def dot_plot(items, profiles, *, dimension=None):
-    mini = dimension is not None
-    dims = [dimension] if mini else list(INTRO)
-    if mini:
-        profiles = [p for p in profiles if p["id"] in ("accepted", "rejected")]
-    indices = [list(INTRO).index(d) for d in dims]
-    left, right = (6, 118) if mini else (100, 338)
-    width, height = (124, 26) if mini else (388, 162)
-    ys = [13] if mini else [36, 72, 108, 144]
-
+def dot_plot(items, profiles):
+    """One scale for all four dimensions. Ticks show the selected reference means."""
     def x(value):
-        return left + (right - left) * value / 4
+        return 98 + 59 * value
 
-    ident = f"dot-{dimension}" if mini else "dot"
-    desc = []
-    for dim, i in zip(dims, indices):
+    rows = list(zip(INTRO, (36, 72, 108, 144), strict=True))
+    description = []
+    for i, (dim, _) in enumerate(rows):
         refs = ", ".join(f"{p['label']} {p['dims'][i]:.2f}" for p in profiles)
-        desc.append(f"{SHORT_INTRO[dim]} — this paper {score_text(items[dim]['score'])}, {refs}.")
+        description.append(f"{SHORT_INTRO[dim]} — this paper {score_text(items[dim]['score'])}, {refs}.")
     out = [
-        f'<svg class="{"mini-plot" if mini else "dot-plot"}" viewBox="0 0 {width} {height}" role="img" aria-labelledby="{ident}-title {ident}-desc">',
-        f'<title id="{ident}-title">{SHORT_INTRO[dimension] if mini else "Introduction"} scores and reference means</title>',
-        f'<desc id="{ident}-desc">{esc(" ".join(desc))}</desc>',
+        '<svg class="dot-plot" viewBox="0 0 390 162" role="img" aria-labelledby="dot-title dot-desc">',
+        f'<title id="dot-title">Introduction scores and reference means</title><desc id="dot-desc">{esc(" ".join(description))}</desc>',
     ]
-    if not mini:
-        for step in range(9):
-            at = x(step / 2)
-            out.append(f'<path class="plot-grid" d="M{at:g} 21V153"/>')
-            if step % 2 == 0:
-                out.append(f'<text class="tick-label" x="{at:g}" y="14" text-anchor="middle">{step // 2}</text>')
-    for dim, y in zip(dims, ys):
-        out.append(f'<path class="plot-track" d="M{left} {y}H{right}"/>')
-        if not mini:
-            out.append(f'<text class="axis-label" x="0" y="{y+5}">{SHORT_INTRO[dim]}</text>')
+    for step in range(5):
+        at = x(step)
+        out.append(f'<path class="plot-grid" d="M{at} 21V153"/><text x="{at}" y="14" text-anchor="middle">{step}</text>')
+    for dim, y in rows:
+        out.append(f'<path class="plot-track" d="M98 {y}H334"/><text x="0" y="{y+5}">{SHORT_INTRO[dim]}</text>')
     for i, p in enumerate(profiles):
-        # Opposite sides of the baseline keep close reference means distinguishable.
-        attrs = "" if mini else f' id="line-{p["id"]}" class="ref-layer"'
-        hidden = " hidden" if not mini and not p["default_on"] else ""
-        out.append(f'<g{attrs}{hidden}><title>{esc(p["label"])}</title>')
-        for index, y in zip(indices, ys):
-            at = x(p["dims"][index])
-            start, end = (y - 10, y) if i % 2 == 0 else (y, y + 10)
-            out.append(
-                f'<path d="M{at:.2f} {start}V{end}" stroke="{p["color"]}" stroke-width="3" '
-                f'stroke-dasharray="{p["dash"] or "none"}"/>'
-            )
+        hidden = "" if p["default_on"] else " hidden"
+        out.append(f'<g id="line-{p["id"]}" class="ref-layer"{hidden}><title>{esc(p["label"])}</title>')
+        for (_, y), mean in zip(rows, p["dims"], strict=True):
+            out.append(f'<path d="M{x(mean):.2f} {y}v{10 if i % 2 else -10}" stroke="{p["color"]}" '
+                       f'stroke-width="3" stroke-dasharray="{p["dash"] or "none"}"/>')
         out.append("</g>")
-    for dim, y in zip(dims, ys):
+    for dim, y in rows:
         score = items[dim]["score"]
         at = x(score)
-        out.append(f'<circle class="plot-point" cx="{at:g}" cy="{y}" r="{3.6 if mini else 4.5}"/>')
-        if not mini:
-            out.append(f'<text class="point-label" x="{at+8:g}" y="{y+5}">{score_text(score)}</text>')
+        out.append(f'<circle class="plot-point" cx="{at:g}" cy="{y}" r="4.5"/>')
+        out.append(f'<text class="point-label" x="{at+8:g}" y="{y+5}">{score_text(score)}</text>')
     return "".join(out) + "</svg>"
 
 
@@ -469,58 +484,102 @@ def open_standards(label, style, *, target=None):
     return f'<button type="button" class="{style}" data-standards{jump} aria-haspopup="dialog" aria-controls="standards">{label}</button>'
 
 
-def overview(report, profiles, accepted, records, priorities):
+def claim_summary(intro, body, *, md):
+    """Compare what one read scored with the claims a separate reader selected."""
+    out, others = [], []
+    if intro["status"] == "ready":
+        number = intro.get("aggregation", {}).get("medoid_run")
+        title = "Claim selected for scoring" + (f" · Read {number}" if number else "")
+        claim = intro["claim"]
+        out.extend([f"## {title}", "> " + md_safe(claim)] if md else
+                   [f'<h2>{title}</h2><blockquote class="claim">{esc(claim)}</blockquote>'])
+        # Older reports may have kept other claims on just one flagged dimension.
+        entries = next((v["read_evidence"] for v in intro["items"].values() if "read_evidence" in v), [])
+        others = [(i, e["claim"]) for i, e in enumerate(entries, 1) if e and e["claim"] != claim]
+    else:
+        reason = formatted_reason(intro["reason"], md=md)
+        out.append(f"## Introduction score unavailable\n\n{reason}" if md else
+                   f'<h2>Introduction score unavailable</h2><p class="no-data">{reason}</p>')
+
+    targets = body["targets"] if body["status"] == "ready" else []
+    if not targets and intro["status"] != "ready":
+        return out
+    if not md:
+        out.append('<div class="claim-tools">')
+    if intro["status"] == "ready":
+        out.append("[Check intro sources](#intro-support)" if md else '<a href="#intro-support">Check intro sources</a>')
+    if targets or others:
+        label = "Compare claims" if intro["status"] == "ready" else "Claims checked in the body"
+        out.append(f'<details id="claims" class="targets"><summary>{label}</summary>')
+        if targets:
+            out.append("### Selected separately for the body check" if md else "<h3>Selected separately for the body check</h3>")
+            for i, t in enumerate(targets, 1):
+                title = f'{NUMBERS[i-1]} {t["claim"]}'
+                if md:
+                    out.extend([f'<a id="target-{i}"></a>', md_safe(title), md_citations([t["citation"]])])
+                else:
+                    out.append(f'<details id="target-{i}" class="drawer"><summary>{esc(title)}</summary>'
+                               f'{citation_cards([t["citation"]])}</details>')
+        if others:
+            out.append("### Other scoring reads" if md else "<h3>Other scoring reads</h3>")
+            for i, text in others:
+                out.append(f"**Read {i}** {md_safe(text)}" if md else f"<p><b>Read {i}</b> {esc(text)}</p>")
+        out.append("</details>")
+    if not md:
+        out.append("</div>")
+    return out
+
+
+def overview(report, profiles, accepted, records, *, md):
     intro, body = report["intro"], report["body"]
     counts = Counter(f["level"] for _, _, f in records)
-    out = ['<section class="hero" id="overview" aria-label="Manuscript overview"><div class="hero-grid"><div class="hero-score">']
+    priorities = top_three(intro, body)
+    out = [] if md else ['<section id="overview" aria-label="Manuscript overview">']
+    out.extend(claim_summary(intro, body, md=md))
+    out.append("## What to check first" if md else '<section id="priorities"><h2>What to check first</h2>')
+    if priorities:
+        if md:
+            out.append("\n".join(
+                f"{i}. [{md_safe(row.title)}](#{row.anchor}) · {row.basis}"
+                for i, row in enumerate(priorities, 1)
+            ))
+        else:
+            out.append('<ol class="priorities">')
+            for anchor, title, basis in priorities:
+                out.append(f'<li><a href="#{anchor}">{esc(title)}</a><span>{esc(basis)}</span></li>')
+            out.append("</ol>")
+    else:
+        guidance = check_guidance(intro)
+        out.append(guidance if md else f"<p>{guidance}</p>")
+    if links := comparison_links(intro, md=md):
+        out.append("### Where scores varied\n\n" + "\n".join(f"- {link}" for link in links) if md else
+                   '<div class="variation"><h3>Where scores varied</h3>' + "".join(links) + "</div>")
+    status = body_summary(body, counts)
+    if label := body_link(body, counts, priorities):
+        link = f"[{label}](#body-heading)" if md else f'<a href="#body-heading">{label}</a>'
+        status = f"{status} {link}".strip()
+    out.append(status if md else f'<p class="muted">{status}</p></section>')
     if intro["status"] == "ready":
         label, count, context = score_summary(intro, accepted)
-        out.extend([
-            f'<div class="score-head"><span class="score">{score_text(intro["total"])} <small>/ 16</small></span><span class="muted">{label}</span></div>',
-            f'<p class="standing">{count}</p><p class="standing-note">{context}</p>',
-            dot_plot(intro["items"], profiles),
-        ])
-    else:
-        out.append(f'<h2>Introduction score unavailable</h2><p class="no-data">{formatted_reason(intro["reason"])}</p>')
-    if note := aggregation_note(intro):
-        out.append(f'<p class="aggregation-note">{esc(note)}</p>')
-    out.append('</div><div class="hero-summary">')
-    if intro["status"] == "ready":
-        out.append(f'<h2>Central claim</h2><blockquote class="claim">{esc(intro["claim"])}</blockquote>')
-    out.append(f'<section id="priorities"><h2>What to check first</h2><p class="conclusion">{body_summary(body, counts)}</p>')
-    if counts:
-        out.append('<div class="counts" aria-label="Body findings by severity">' + "".join(
-            f'<span class="count {k}">{SHORT_LEVEL[k]} ({counts[k]})</span>'
-            for k in URGENCY if counts[k]
-        ) + "</div>")
-    if priorities:
-        out.append('<ol class="priorities">')
-        for anchor, title, basis in priorities:
-            out.append(f'<li><a href="#{anchor}" title="{esc(title)}">{esc(title)}</a><span>{esc(basis)}</span></li>')
-        out.append("</ol>")
-    if label := body_link(body, counts, priorities):
-        out.append(f'<a href="#body-heading">{label}</a>')
-    out.append(f'<p class="standing-note">{check_guidance(intro, priorities)}</p>')
-    out.append("</section>")
-    if links := comparison_links(intro):
-        out.append('<section class="boundary-warning"><h2>Where reads differed</h2>'
-                   + "<br>".join(links) + "</section>")
-    out.append("</div></div>")
-    if intro["status"] == "ready":
-        out.append(switches(profiles))
-    return "".join(out) + "</section>"
+        score = score_text(intro["total"])
+        if md:
+            out.extend([f"<details><summary>{score} / 16 · {label} · Reference groups</summary>", count, context,
+                        aggregation_note(intro), table(("Reference group", "Papers", *SHORT_INTRO.values(), "Total"), [
+                            ("This paper", "1", *(score_text(intro['items'][d]['score']) for d in INTRO), score),
+                            *((p["label"], str(p["n"]), *(f"{x:.2f}" for x in p["dims"]), f"{p['total_mean']:.2f}") for p in profiles),
+                        ], md=True), "</details>"])
+        else:
+            out.extend([
+                f'<details id="scores"><summary><strong class="score">{score} / 16</strong> {label} · Reference groups</summary>',
+                f'<p class="standing">{count} {context}</p><p>{esc(aggregation_note(intro))}</p>',
+                dot_plot(intro["items"], profiles), switches(profiles), "</details>",
+            ])
+    if not md:
+        out.append("</section>")
+    return ("\n\n" if md else "").join(out)
 
 
-def score_units(score):
-    cells = []
-    for n in range(4):
-        state = "full" if score >= n + 1 else "half" if score > n else "empty"
-        fill = f' style="--fill:{100 * (score - n):.2f}%"' if state == "half" else ""
-        cells.append(f'<i class="{state}"{fill}></i>')
-    return '<span class="score-units" aria-hidden="true">' + "".join(cells) + "</span>"
-
-
-def intro_section(intro, profiles, accepted):
+def intro_section(intro, accepted):
     out = ['<section aria-labelledby="intro-heading"><div class="section-head"><h2 id="intro-heading">Revising the introduction</h2></div>']
     if intro["status"] != "ready":
         return "".join(out) + '<p class="no-data">No verified introduction scores are available.</p></section>'
@@ -534,19 +593,18 @@ def intro_section(intro, profiles, accepted):
         tag = '<span class="weak-label">Below level 2</span>' if weak else ""
         out.extend([
             f'<article class="panel{" flagged" if weak else ""}" id="intro-{dim}" tabindex="-1"><div class="item-head"><h3>{NUMBERS[i]} {name}</h3>{tag}</div>',
-            f'<div class="score-row"><div><span class="grade">{score_text(score)} <small>/ 4</small></span>{score_units(score)}</div>',
-            dot_plot(intro["items"], profiles, dimension=dim),
-            f'</div><p class="delta">{delta_text(margins[dim], aggregate="aggregation" in intro)}</p>',
+            f'<p class="delta"><b>{score_text(score)} / 4</b> · {delta_text(margins[dim], aggregate="aggregation" in intro)}</p>',
             f'<p><span class="label">Main concern</span>{esc(item["reservation"])}</p>',
             f'<p class="action"><span class="label">Suggested revision</span>{esc(item["revision"])}</p>',
         ])
+        out.append(intro_sources(dim, item))
         if note := boundary_note(item):
             out.append(f'<p class="boundary-warning">{esc(note)}</p>')
         if "read_evidence" in item:
             out.append(read_comparison(dim, item, intro["aggregation"]["medoid_run"]))
         if dim == "mechanism" and intro["mechanism_tip"]:
             out.append(f'<p class="tip">{esc(intro["mechanism_tip"])}</p>')
-        out.extend([score_drawer(cells, i, item), quote_drawer(item["citations"]), "</article>"])
+        out.extend([score_drawer(cells, i, item), "</article>"])
     return "".join(out) + "</div></section>"
 
 
@@ -566,7 +624,7 @@ def finding_card(axis, anchor, finding, targets):
     action = f'<p class="risk-action"><b>What to check</b> {esc(finding["action"])}</p>'
     if level == "clear":
         return (
-            f'<li id="{anchor}" data-level="clear"><details class="drawer clear-entry"><summary>{esc(title)}</summary>'
+            f'<li><details id="{anchor}" data-level="clear" class="drawer clear-entry"><summary>{esc(title)}</summary>'
             f'{meta}{detail}{action}{citation_cards(finding["citations"])}</details></li>'
         )
     return (
@@ -585,10 +643,7 @@ def body_section(body, records):
     if body["status"] != "ready":
         return "".join(out) + f'<p class="no-data">{formatted_reason(body["reason"])}</p></section>'
     targets = body["targets"]
-    out.append(f'<details class="targets"><summary>Introduction claims checked against the body ({len(targets)})</summary><ol>')
-    for i, t in enumerate(targets, 1):
-        out.append(f'<li id="target-{i}" tabindex="-1">{esc(t["claim"])}{citation_cards([t["citation"]])}</li>')
-    out.append('</ol></details><div class="risk-list">')
+    out.append('<div class="risk-list">')
     clear = []
     for axis, anchor, finding in records:
         card = finding_card(axis, anchor, finding, targets)
@@ -680,6 +735,7 @@ def audit(report, *, md=False):
         out.append(md_safe(text) if md else f'<p class="receipt">{esc(text)}</p>')
 
     paragraph("Manuscript " + report["source_id"])
+    paragraph(BLOCK_KEY)
     checks = [
         (name, CHECK_LABEL[quality[key]["anonymity"]], CHECK_LABEL[quality[key]["completeness"]])
         for key, name in (("introduction", "Introduction"), ("body", "Body"))
@@ -693,11 +749,14 @@ def audit(report, *, md=False):
     cs = quality["citations"]
     paragraph(
         f"Verified {cs['text_verified']} text citations and {cs['figure_verified']} figure citations by block and file hash. "
-        f"Failed checks — {cs['failed']}. Each use of a passage counts separately."
+        f"Failed checks — {cs['failed']}. Each use counts separately. Verification checks where a passage appears. "
+        "You decide whether it supports the reader’s conclusion."
     )
     for issue in cs["issues"]:
         paragraph(issue)
     agg = report["intro"].get("aggregation", {})
+    if report["intro"]["status"] == "withheld" and (note := aggregation_note(report["intro"])):
+        paragraph(note)
     if "citation_checks" in agg:
         paragraph("Introduction counts include all four reads, even those without a score. "
                   "Body counts include claim citations and final body quotations. "
@@ -819,7 +878,7 @@ def reference_trends(profiles):
     years = {ccf_years(p) for p in cohorts}
     period = f"{next(iter(years))} " if len(years) == 1 and None not in years else ""
     means = [round(p["total_mean"], 2) for p in cohorts]
-    descending = all(left > right for left, right in zip(means, means[1:]))
+    descending = all(left > right for left, right in pairwise(means))
     trend = "the means decreased across tiers" if descending else "the means varied by tier"
     values = " → ".join(f"{p['label']} {p['total_mean']:.2f}" for p in cohorts)
     return result + f"For {period}published papers, {trend} ({values}). "
@@ -998,13 +1057,13 @@ def standards(profiles, accepted, *, md=False, legacy=False):
              "and masks email addresses and project links. The reader receives only screened blocks "
              "(I for introduction, B for body). If the reader recognizes the specific paper, it abstains and the read is marked missing."),
             ("Score the introduction",
-             f"{batch.MODEL} uses medium reasoning and the frozen V1 rubric without seeing the body. "
+             f"The default reader uses {batch.MODEL} with medium reasoning and the frozen V1 rubric without seeing the body. "
              "For one central claim it records four reservations, then selects passages, explains each judgment and assigns a score. "
              "Claims of priority, SOTA labels and the number of benchmarks earn no credit on their own. "
              "From v1.2.0, at least three of four independent reads must be valid to report a mean. "
-             "The read closest to the four dimension means supplies the quotations and advice. A warning marks scores that straddle 2 "
+             "The read closest to the four dimension means supplies the default claim and advice. A warning marks scores that straddle 2 "
              "or span at least one point. Older reports retain their single-read scores."
-             + ("" if legacy else " From schema v1.3.0, open the comparison under a warning to see each valid read’s reasoning and passages.")),
+             + ("" if legacy else " The comparison shows the saved readings, including their edits when available.")),
             ("Check the body independently",
              "A separate step extracts 1–3 claims from the introduction, each linked to a passage. "
              "The body reader checks the claims without seeing the introduction score."),
@@ -1054,16 +1113,14 @@ def standards(profiles, accepted, *, md=False, legacy=False):
     return ("\n\n" if md else "").join(out)
 
 
-def md_citations(citations, *, comparison=False):
+def md_citations(citations):
     out = []
     for c in citations:
         label = c["block"]
         if c["kind"] == "figure":
             label += " · Original figure " + c["source_sha256"][:12]
-        quote = md_safe(c["quote"]) if comparison else citation_text(c, md_safe)
+        quote = citation_text(c, md_safe)
         out.append(f'> **{label}** {quote}')
-    if not comparison:
-        out.append(BLOCK_KEY)
     return "\n\n".join(out)
 
 
@@ -1080,6 +1137,7 @@ def md_intro(intro, accepted):
             f'<a id="intro-{dim}"></a>', f"### {NUMBERS[i]} {name} {score_text(score)} / 4",
             ("**Below level 2** · " if below_level_two(item) else "") + delta_text(margins[dim], aggregate="aggregation" in intro),
             "**Main concern** " + md_safe(item["reservation"]), "**Suggested revision** " + md_safe(item["revision"]),
+            intro_sources(dim, item, md=True),
         ])
         if note := boundary_note(item):
             out.append("**" + note + "**")
@@ -1095,7 +1153,6 @@ def md_intro(intro, accepted):
                 (f"{point:g}" + (marker if point == grade else ""), text)
                 for point, text in grade_rows(cells, i, grade)
             ], md=True), (medoid_note(item) + " " if "medoid_score" in item else "") + RUBRIC_NOTE, "</details>",
-            "<details><summary>Source passages</summary>", md_citations(item["citations"]), "</details>",
         ])
     return out
 
@@ -1107,10 +1164,6 @@ def md_body(body, records):
     if body["status"] != "ready":
         return [*out, formatted_reason(body["reason"], md=True)]
     targets = body["targets"]
-    out.append(f"<details><summary>Introduction claims checked against the body ({len(targets)})</summary>")
-    for i, target in enumerate(targets, 1):
-        out.extend([f'<a id="target-{i}"></a>', f'{NUMBERS[i-1]} {md_safe(target["claim"])}', md_citations([target["citation"]])])
-    out.append("</details>")
     clear = []
     for axis, anchor, f in records:
         title, text = finding_text(axis, f)
@@ -1131,44 +1184,21 @@ def md_body(body, records):
     return out
 
 
-def markdown(r):
-    validate(r)
-    intro, body = r["intro"], r["body"]
+def layout(report):
+    """Resolve scores, reference groups and ordered checks once for both formats."""
+    r = report_view(report)
     profiles = read_profiles()
     accepted = next(p for p in profiles if p["id"] == "accepted")
-    records = risk_list(body)
-    counts = Counter(f["level"] for _, _, f in records)
-    out = ["# Manuscript review", metadata(r)]
-    if note := aggregation_note(intro):
-        out.append(note)
-    if intro["status"] == "ready":
-        label, count, context = score_summary(intro, accepted)
-        out.extend([
-            f'**{label} {score_text(intro["total"])} / 16**', count, context,
-            "## Central claim", "> " + md_safe(intro["claim"]),
-        ])
-    out.extend(["## What to check first", body_summary(body, counts)])
-    if counts:
-        out.append(" · ".join(f"{SHORT_LEVEL[k]} ({counts[k]})" for k in URGENCY if counts[k]))
-    priorities = top_three(intro, body)
-    if priorities:
-        out.append("\n".join(
-            f"{i}. [{md_safe(row.title)}](#{row.anchor}) {row.basis}"
-            for i, row in enumerate(priorities, 1)
-        ))
-    if label := body_link(body, counts, priorities):
-        out.append(f"[{label}](#body-heading)")
-    out.append(check_guidance(intro, priorities))
-    if links := comparison_links(intro, md=True):
-        out.extend(["## Where reads differed", "\n".join(f"- {link}" for link in links)])
-    if intro["status"] == "ready":
-        out.extend([
-            "<details><summary>Introduction scores and reference means</summary>",
-            table(("Reference group", "Papers", *SHORT_INTRO.values(), "Total"), [
-                ("This paper", "1", *(score_text(intro['items'][d]['score']) for d in INTRO), score_text(intro['total'])),
-                *((p["label"], str(p["n"]), *(f"{x:.2f}" for x in p["dims"]), f"{p['total_mean']:.2f}") for p in profiles),
-            ], md=True), "</details>",
-        ])
+    return r, profiles, accepted, risk_list(r["body"])
+
+
+def markdown(report):
+    return _markdown(*layout(report))
+
+
+def _markdown(r, profiles, accepted, records):
+    intro, body = r["intro"], r["body"]
+    out = ["# Manuscript review", metadata(r), overview(r, profiles, accepted, records, md=True)]
     out.extend(md_intro(intro, accepted))
     out.extend(md_body(body, records))
     out.extend(["<details><summary>Technical audit and receipts</summary>", audit(r, md=True), "</details>",
@@ -1176,12 +1206,12 @@ def markdown(r):
     return "\n\n".join(out) + "\n"
 
 
-def html_report(r):
-    validate(r)
-    profiles = read_profiles()
-    accepted = next(p for p in profiles if p["id"] == "accepted")
-    records = risk_list(r["body"])
-    nav = [("overview", "Overview"), ("priorities", "Priorities"), ("intro-heading", "Introduction")]
+def html_report(report):
+    return _html(*layout(report))
+
+
+def _html(r, profiles, accepted, records):
+    nav = [("overview", "Review"), ("intro-heading", "Intro")]
     if r["body"]["status"] != "not_requested":
         nav.append(("body-heading", "Body"))
     nav.append(("audit", "Audit"))
@@ -1190,13 +1220,13 @@ def html_report(r):
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">",
         f'<title>Manuscript review · {esc(r["source_id"][:8])}</title><style>',
         (ASSETS / "report.css").read_text(encoding="utf-8"), "</style></head><body><main>",
-        f'<header class="mast"><div><h1>Manuscript review</h1><p class="caption">{esc(metadata(r))}</p></div>',
+        f'<header class="mast"><div><h1>Prebuttal</h1><p class="caption">{esc(metadata(r))}</p></div>',
         open_standards("Rubric and evidence", "info"), "</header>",
         '<nav class="section-nav" aria-label="Report sections"><div class="nav-links">',
         "".join(f'<a href="#{anchor}">{label}</a>' for anchor, label in nav),
         '</div><button type="button" data-expand aria-expanded="false">Expand evidence</button></nav>',
-        overview(r, profiles, accepted, records, top_three(r["intro"], r["body"])),
-        intro_section(r["intro"], profiles, accepted), body_section(r["body"], records),
+        overview(r, profiles, accepted, records, md=False),
+        intro_section(r["intro"], accepted), body_section(r["body"], records),
         '<details class="audit" id="audit"><summary>Technical audit and receipts</summary>', audit(r), "</details></main>",
         standards(profiles, accepted, legacy="aggregation" not in r["intro"]), '<script type="text/javascript">',
         (ASSETS / "report.js").read_text(encoding="utf-8"), "</script></body></html>\n",
@@ -1205,13 +1235,11 @@ def html_report(r):
 
 def save(report, out):
     out = Path(out)
+    view = layout(report)
     files = {
-        "report.json": json.dumps(
-            validate(report), ensure_ascii=False, allow_nan=False, indent=2
-        )
-        + "\n",
-        "report.md": markdown(report),
-        "report.html": html_report(report),
+        "report.json": json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
+        "report.md": _markdown(*view),
+        "report.html": _html(*view),
     }
     for name, raw in files.items():
         write_bytes(out / name, raw.encode("utf-8"))

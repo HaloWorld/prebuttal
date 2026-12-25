@@ -11,13 +11,13 @@ from threading import Event
 from unittest.mock import patch
 
 import pytest
+from author_cases import INTRO_TEXT, PAPER, answers, fake_transport
 from jsonschema import Draft202012Validator, ValidationError
 
-from author_cases import INTRO_TEXT, PAPER, answers, fake_transport
 from examples.prebuttal.reproduce import SAMPLES, sample
-from prebuttal import SCHEMA_PATH, review, validate
+from prebuttal import SCHEMA_PATH, introduction, review, validate
 from prebuttal.__main__ import main
-from prebuttal.model import AXES, INTRO, LEVELS, Evidence, EvidenceError
+from prebuttal.model import INTRO, LEVELS, Evidence, EvidenceError
 from prebuttal.reader import IntroRead, author_request
 from prebuttal.render import html_report, markdown
 from prebuttal.rubric import STANDARD
@@ -39,7 +39,7 @@ def varied_intro_batch(rows, cache):
         reply = records[key]["answer"] = deepcopy(records[key]["answer"])
         reply["main_claim_zh"] = f"Claim from read {r}."
         reply["paper_type"] = "theory" if r == 2 else "method"
-        for dim, score in zip(INTRO, scores[r - 1]):
+        for dim, score in zip(INTRO, scores[r - 1], strict=True):
             reply["judgments"][dim].update(
                 level=score, half_step_zh="The control is present but transfer conditions are missing." if score % 1 else "",
                 excerpt_ids=[2 if r == 2 else 1],
@@ -65,21 +65,22 @@ def test_batch_wire_identity_cache_paths_and_representative_evidence(tmp_path):
     receipts = report["quality"]["billing"]["receipts"]
     assert [r["replicate"] for r in receipts] == [1, 2, 3, 4]
     assert {r["request_sha256"] for r in receipts} == {key} and len({r["response_id"] for r in receipts}) == 4
-    intro = report["intro"]
+    intro = introduction(report)
     assert intro["aggregation"]["valid_runs"] == 4 and intro["aggregation"]["medoid_run"] == 2
     assert intro["total"] == 8.375 and intro["claim"] == "Claim from read 2." and intro["paper_type"] == "theory"
-    assert [k for k, v in intro["items"].items() if "read_evidence" in v] == ["advance", "mechanism"]
+    assert intro["aggregation"]["boundary_dimensions"] == ["advance", "mechanism"]
+    assert all(len(intro["items"][d]["read_evidence"]) == 4 for d in INTRO)
     assert intro["items"]["mechanism"]["read_evidence"][0]["half_step"]
     assert not intro["items"]["advance"]["read_evidence"][0]["half_step"]
     for item in intro["items"].values():
         assert item["revision"] == "Revision 2" and item["reservation"] == "Concern 2"
         assert item["medoid_score"] == 2 and item["citations"][0]["quote"] == source.intro["I0002"]
     for output in [html_report(report), markdown(report)]:
-        assert output.count("Compare reads and evidence") == 2
+        assert output.count("Compare reads and evidence") == 4
         assert all(s in output for s in ("4/4 valid", "Individual totals ranged from 8 to 9", "Read 2 was closest to the four dimension means",
                                          "8.38", "Scores varied across reads", "3 / 2 / 2 / 2", "The mean was 2.25"))
     assert report["quality"]["citations"]["text_verified"] == 16
-    assert review(PAPER, cache=tmp_path, offline=True)["intro"] == intro
+    assert review(PAPER, cache=tmp_path, offline=True)["intro"] == report["intro"]
     legacy = json.loads(paths[0].read_bytes())
     del legacy["route"]
     paths[0].write_text(json.dumps(legacy))
@@ -114,7 +115,7 @@ def test_one_failed_read_still_scores_and_is_audited(tmp_path, problem, why):
     stages = []
     with patch("prebuttal.reader.batch.run", side_effect=submit):
         report = review(PAPER, cache=tmp_path, transport="batch", progress=stages.append)
-    intro = report["intro"]
+    intro = introduction(report)
     agg = intro["aggregation"]
     assert intro["status"] == "ready" and intro["total"] == 8.3333
     assert intro["items"]["advance"]["score"] == 2.3333
@@ -140,8 +141,9 @@ def test_two_survivors_withhold_scores_and_explain_both_failures(tmp_path):
 
     with patch("prebuttal.reader.batch.run", side_effect=submit):
         intro = review(PAPER, cache=tmp_path, transport="batch")["intro"]
-    assert intro["status"] == "withheld" and intro["total"] is None and intro["items"] is None
-    assert "read_evidence" not in json.dumps(intro)
+    assert intro["status"] == "withheld" and intro["total"] is None and "items" not in intro
+    assert "reads" not in intro and "passages" not in intro
+    assert introduction({"intro": intro})["items"] is None
     assert "recognized" in intro["reason"] and "API" in intro["reason"]
     agg = intro["aggregation"]
     assert (agg["planned_runs"], agg["min_valid_runs"], agg["valid_runs"]) == (4, 3, 2)
@@ -168,9 +170,12 @@ def test_interrupted_batch_keeps_original_members_even_on_sync_resume(tmp_path):
             raise KeyboardInterrupt
         dump(path, value)
 
-    with patch.object(reader.batch, "run", side_effect=run), patch.object(reader, "dump", side_effect=interrupted):
-        with pytest.raises(KeyboardInterrupt):
-            review(PAPER, cache=tmp_path, transport="batch")
+    with (
+        patch.object(reader.batch, "run", side_effect=run),
+        patch.object(reader, "dump", side_effect=interrupted),
+        pytest.raises(KeyboardInterrupt),
+    ):
+        review(PAPER, cache=tmp_path, transport="batch")
     with patch.object(reader.batch, "run", side_effect=run), patch.object(reader, "sync_request", side_effect=AssertionError):
         result = review(PAPER, cache=tmp_path)
     assert len(batches) == 2 and batches[0] == batches[1]
@@ -306,11 +311,10 @@ def test_terminal_progress_keeps_colored_history_when_interrupted(monkeypatch):
     monkeypatch.setenv("TERM", "xterm-256color")
     monkeypatch.delenv("NO_COLOR", raising=False)
     stream = Terminal()
-    with pytest.raises(KeyboardInterrupt):
-        with cli_progress(stream) as progress:
-            progress.start("Reading manuscript")
-            progress.start("Checking the body")
-            raise KeyboardInterrupt
+    with pytest.raises(KeyboardInterrupt), cli_progress(stream) as progress:
+        progress.start("Reading manuscript")
+        progress.start("Checking the body")
+        raise KeyboardInterrupt
     history = [row.split("\r")[-1] for row in stream.getvalue().split("\n") if row]
     assert len(history) == 2 and "\033[32m✓ Done\033[0m  Reading manuscript" in history[0]
     assert "\033[33m! Interrupted\033[0m  Checking the body" in history[1]
@@ -428,7 +432,7 @@ def test_split_sentence_uses_verbatim_source_and_replays_old_selections(tmp_path
         fresh = review(paper, mode="full", transport="batch", cache=tmp_path / "fresh")
     assert fresh["intro"]["total"] == 8 and fresh["body"]["status"] == "ready"
     assert [p["introduction"] for _, p in requests] == [source.intro] * 6
-    quote = fresh["intro"]["items"]["advance"]["citations"][0]
+    quote = introduction(fresh)["items"]["advance"]["citations"][0]
     assert (quote["quote"], quote["start"], quote["end"], quote["source_sha256"]) == (
         sentence, 0, len(sentence), sha(sentence)
     )
@@ -441,6 +445,19 @@ def test_split_sentence_uses_verbatim_source_and_replays_old_selections(tmp_path
     legacy = tmp_path / "legacy"
     reader = Reader(legacy, "batch")
     old_payload = {"introduction": source.original_excerpts}
+    # An older reader may have cited just the first part of a joined sentence.
+    head_only = answers()
+    head_only["v1"]["judgments"]["advance"]["excerpt_ids"] = [3]
+    heads = tmp_path / "heads"
+    with patch("prebuttal.reader.batch.run", side_effect=fake_transport(head_only, [])):
+        Reader(heads, "batch").read_intro(old_payload)
+    old = review(paper, cache=heads, offline=True)
+    assert old["intro"]["status"] == "ready"
+    prefix = introduction(old)["items"]["advance"]["citations"][0]
+    assert prefix["quote"] == first and prefix["context"] == sentence
+    assert prefix["source_sha256"] == sha(sentence)
+    assert prefix["quote_end_in_context"] == len(first)
+    assert "context" not in next(p for p in old["intro"]["passages"] if p["block"] == "I0003")
     with patch(
         "prebuttal.reader.batch.run", side_effect=fake_transport(replies, [])
     ):
@@ -458,8 +475,8 @@ def test_split_sentence_uses_verbatim_source_and_replays_old_selections(tmp_path
     cached = review(paper, mode="full", cache=legacy, offline=True)
     assert filled["intro"] == cached["intro"]
     assert cached["intro"]["total"] == fresh["intro"]["total"]
-    assert cached["intro"]["items"]["advance"]["citations"] == [quote]
-    assert [c["quote"] for c in cached["intro"]["items"]["support"]["citations"]] == [
+    assert introduction(cached)["items"]["advance"]["citations"] == [quote]
+    assert [c["quote"] for c in introduction(cached)["items"]["support"]["citations"]] == [
         "Both bounds use D.", sentence
     ]
     assert cached["body"]["status"] == "ready"
@@ -549,6 +566,9 @@ def test_body_errors_do_not_change_intro_and_intro_abstention_does_not_drive_ris
             PAPER, mode="full", transport="batch", cache=tmp_path / "recognition"
         )
     assert got["intro"]["total"] is None and got["body"]["status"] == "ready"
+    for text in (html_report(got), markdown(got)):
+        assert "Claims checked in the body" in text and "Claim selected for scoring" not in text
+        assert got["body"]["targets"][0]["claim"] in text and "Check intro sources" not in text
 
 
 def duplicate_citation_case(*, within_block=False):
@@ -876,7 +896,7 @@ def test_schema_rejects_body_scores_and_illegal_grades(tmp_path):
     ]:
         out = deepcopy(r)
         if key == "grade":
-            out["intro"]["items"]["support"]["score"] = bad
+            out["intro"]["reads"][0]["items"]["support"]["score"] = bad
         if key == "total":
             out["intro"]["total"] = bad
         if key == "severity":
@@ -951,14 +971,14 @@ def test_context_limits_and_visible_part_of_long_quote():
 
 
 def test_current_and_archived_report_versions(tmp_path, capsys):
-    from importlib.metadata import version
+    from importlib.metadata import version as package_version
 
     with pytest.raises(SystemExit) as result:
         main(["--version"])
     assert result.value.code == 0
-    assert capsys.readouterr().out.strip() == f"prebuttal {version('prebuttal')}"
+    assert capsys.readouterr().out.strip() == f"prebuttal {package_version('prebuttal')}"
     new = review({"introduction": ""}, offline=True, cache=tmp_path)
-    assert new["schema_version"] == "1.3.0"
+    assert new["schema_version"] == "2.0.0"
     assert date.fromisoformat(new["generated_at"]) == date.today()
     assert new["generated_at"] in html_report(new) and new["generated_at"] in markdown(new)
     for version in ("1.0.0", "1.0.1", "1.1.0"):

@@ -22,6 +22,22 @@ For a fresh input, read the overview before consulting the code. Follow the firs
 
 Use a different input from the one that motivated the fix. Include a difficult layout or a partial failure. Compare a repeat run with the first one. Check the current report, the old report, costs and recovery instructions. A changed score alone cannot establish that a revision helped. Results from an earlier reader prompt cannot establish quality under a new prompt.
 
+## Check a PDF before sending it
+
+Run this on a local file from the same Python environment as the CLI. It uses the author input parser without a reader or a network connection. The output contains private passages. Check one formula, the first result and the last proof against the PDF. Look for text between the references and the first appendix heading. After the references, the parser needs an appendix label or a matching PDF bookmark for a lettered heading. Unlabelled text can be lost. Use TeX or corrected Markdown if any of these checks fail.
+
+```python
+from pathlib import Path
+from prebuttal.inputs import load_input
+from prebuttal.source import prepare
+
+paper = load_input(Path("paper.pdf"), "full", Path.cwd(), offline=True)
+source = prepare(paper, "full")
+for blocks in (source.intro, source.body):
+    for block, text in blocks.items():
+        print(block, text)
+```
+
 ## Reproduce the package checks
 
 Run from the repository root with Python 3.12, uv and a POSIX terminal. Dependencies and Chromium require downloads on first use. All manuscript and model inputs are synthetic. The browser runs with networking disabled.
@@ -53,9 +69,13 @@ The installed command reads a local TeX project and a generated PDF with a wrapp
 
 The `nested/` case covers issue #20. The introduction contains `Fig. 1`, a URL and a Results subsection that repeats an earlier sentence. The reader selects the second occurrence, gives a two-sentence half-point explanation and cites a claim spanning the masked link. Verify that the installed CLI recovers all six cached responses, cites I0004 and retains only the masked link. The audit should explain what the visible text can support.
 
-In `transfer/`, the four cached reads give a mean of 9.125 (displayed as 9.13). The overview should show 211 historical single reads below this mean without assigning a percentile. Open **Compare reads and evidence** under ③. Reads 2 and 4 both give 2.5. Read 2 focuses on noise, while read 4 questions the number of rooms. Check the representative read’s advice against I0002 and I0003. Limiting the claim to two quiet rooms matches the reported test. The text leaves listener preferences in noisy rooms unknown.
+In `pdf/`, open **Compare claims**. The introduction reader selected one claim to score. The body check made its own selection. Expand the claim about recording environments to read its source. If the introduction score is withheld, the body check can still show the claims it assessed.
 
-At 1280, 375 and 320 CSS pixels, follow an issue to its source, open the rubric, toggle a reference group, expand and collapse the evidence, and inspect the cost and the recovery link. At 320 pixels the old fixed scroll margin could leave the top of a finding behind a three-line navigation bar. Check the visible position after navigation.
+In `transfer/`, use **Check intro sources** to see the passages selected for evidence, including I0003. That sentence rules out a test in noisy rooms. Open **Compare reads and evidence** under ③. Reads 2 and 4 both give 2.5. Read 2 focuses on noise. Read 4 questions the number of rooms. Open the reasoning and follow a passage ID back to the source. Limiting the claim to two quiet rooms matches the reported test. Preferences in noisy rooms remain unknown.
+
+Open the score for the historical comparison. The mean is 9.125, displayed as 9.13. The report should count 211 historical single reads below it without assigning a percentile. For a second case with four identical scores, run `tests/test_report_comparisons.py`. The conflicting edits and the source contradicting one of them must survive even without a score warning.
+
+At widths of 1600, 1280, 768, 375 and 320 CSS pixels, follow an issue to its source, open the rubric, toggle a reference group, expand and collapse the evidence and inspect cost and recovery. At 320 pixels, check that the navigation fits on one line and the target appears below it.
 
 ## Before releasing
 

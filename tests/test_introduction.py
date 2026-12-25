@@ -3,8 +3,8 @@
 from unittest.mock import patch
 
 import pytest
-
 from author_cases import INTRO_TEXT, PAPER, answers, fake_transport, pdf_bytes
+
 from prebuttal import review
 from prebuttal.inputs import load_input
 from prebuttal.model import Evidence

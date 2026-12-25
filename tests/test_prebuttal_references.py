@@ -15,7 +15,15 @@ from prebuttal.batch import BATCH
 from prebuttal.model import AXES, INTRO
 from prebuttal.reader import author_request
 from prebuttal.render import (
-    citation_text, delta_text, finding_text, html_report, markdown, split_title, standards, target_numbers, top_three,
+    citation_text,
+    delta_text,
+    finding_text,
+    html_report,
+    markdown,
+    split_title,
+    standards,
+    target_numbers,
+    top_three,
 )
 
 
@@ -141,7 +149,7 @@ def test_methodology_sections_and_reader_steps_match_across_formats():
     items = re.findall(r"<li>(.*?)</li>", steps_h)
     steps = re.findall(r"^(\d+)\. \*\*(.+?)\*\* (.+)$", m, re.M)
     assert len(items) == len(steps) == len(required)
-    for i, (item, (number, label, text), facts) in enumerate(zip(items, steps, required), 1):
+    for i, (item, (number, label, text), facts) in enumerate(zip(items, steps, required, strict=True), 1):
         assert number == str(i) and "".join(Elements(item).text) == label + " " + text
         assert all(fact in label + text for fact in facts)
     for output in (h, m):
@@ -275,7 +283,8 @@ def test_report_details_summary_and_priority(key, high):
     assert all(any(a.get("id") == target for _, a in tags) for target in urgent)
     assert urgent[0] == ("risk-promise_match-1" if high else "risk-robustness-1")
     assert not any(a.get("data-level") == "clear" for tag, a in tags if tag == "article")
-    assert h.count('class="mini-plot"') == 4
+    assert h.count('class="dot-plot"') == 1 and 'class="mini-plot"' not in h
+    assert h.index('class="claim"') < h.index('id="priorities"') < h.index('id="scores"')
     assert h.count('class="weak-label"') == (2 if key == "cebdba6c" else 0)
     assert sum(
         a.get("class") == "drawer citations" and "open" in a for _, a in tags
@@ -411,14 +420,17 @@ def test_title_boundary(question, expected):
 
 
 def test_checks_follow_body_risk_and_consistent_low_scores():
-    intro = {"status": "ready", "items": {d: {"score": n} for d, n in zip(INTRO, (3, 2.5, 3, 2))}}
+    items: dict[str, dict[str, float | str | list[float | None]]] = {
+        d: {"score": n} for d, n in zip(INTRO, (3, 2.5, 3, 2), strict=True)
+    }
+    intro = {"status": "ready", "items": items}
     body = {"status": "ready", "items": {axis: [] for axis in AXES}}
     for axis, level, question, _ in THEORY_CASES:
         body["items"][axis].append({"level": level, "question": question, "action": ""})
     rows = top_three(intro, body)
     assert all(row.anchor.startswith("risk-") for row in rows)
     assert rows[0] == ("risk-rigor-1", THEORY_CASES[2][3], "Minor issue · Rigor of the argument or design")
-    impact = intro["items"]["leverage"]
+    impact = items["leverage"]
     impact.update(score=1.5, run_scores=[1, 1.5, 2, None], reservation="Which task benefits?")
     assert top_three(intro, body) == rows
     impact.update(score=1, run_scores=[1, 1, 1, None])
@@ -446,7 +458,7 @@ def test_reference_mean_is_descriptive_and_no_filler_checks():
         for finding in findings:
             finding["level"] = "clear"
     for output in (html_report(report), markdown(report)):
-        assert "No specific revision flagged" in output
+        assert "Does this match what you meant to claim?" in output
         assert "below the accepted mean" in output
         assert "Weakest area" not in output
     assert not top_three(report["intro"], report["body"])

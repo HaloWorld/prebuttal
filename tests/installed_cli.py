@@ -11,11 +11,17 @@ from importlib.metadata import version
 from pathlib import Path
 from unittest.mock import patch
 
+from author_cases import (
+    PAPER,
+    TRANSFER,
+    answers,
+    fake_transport,
+    pdf_bytes,
+    transfer_batch,
+)
 from filelock import FileLock
 
 import prebuttal
-from author_cases import PAPER, TRANSFER, answers, fake_transport, pdf_bytes, transfer_batch
-
 
 CLI = Path(sys.executable).with_name("prebuttal")
 
@@ -60,7 +66,7 @@ def check_nested_introduction():
     assert "0 new · 6 cached · Estimated new cost $0.00" in proc.stderr
     report = json.loads(Path("nested/report.json").read_bytes())
     assert report["intro"]["aggregation"]["valid_runs"] == 4
-    [citation] = report["intro"]["items"]["advance"]["citations"]
+    [citation] = prebuttal.introduction(report)["items"]["advance"]["citations"]
     assert (citation["block"], citation["quote"]) == ("I0004", repeated)
     assert report["body"]["targets"][0]["citation"]["quote"] == "listening test at [URL]"
     assert "example.org" not in json.dumps(report)
@@ -77,7 +83,7 @@ def check_read_comparison():
     assert prebuttal.validate(report)["intro"] == seeded["intro"]
     assert report["intro"]["total"] == 9.125
     assert report["intro"]["aggregation"]["medoid_run"] == 3
-    item = report["intro"]["items"]["support"]
+    item = prebuttal.introduction(report)["items"]["support"]
     assert item["run_scores"] == [3.5, 2.5, 3, 2.5]
     assert item["read_evidence"][1]["citations"][1]["quote"] == "We did not test noisy rooms."
     for path in ("transfer/report.md", "transfer/report.html"):

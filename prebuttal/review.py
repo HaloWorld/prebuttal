@@ -1,8 +1,7 @@
 """Public, single-manuscript API. Only the numbered introduction produces a score."""
 
-from concurrent.futures import ThreadPoolExecutor
 from collections import Counter
-from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
 from . import rubric
@@ -18,6 +17,9 @@ from .model import (
     TYPES,
     Evidence,
     EvidenceError,
+    Passage,
+    Reading,
+    ReadItem,
     quote_preview,
     validate,
 )
@@ -31,11 +33,9 @@ def no_intro(why, typ):
     return {
         "status": "withheld",
         "reason": why,
-        "claim": "",
         "total": None,
         "paper_type": typ,
         "mechanism_tip": "",
-        "items": None,
         "aggregation": summarize([None] * INTRO_RUNS, INTRO)[0],
     }
 
@@ -115,6 +115,8 @@ def intro_result(source, blocks, answer, evidence):
         cites, positions = selected_citations(
             source, blocks, raw["excerpt_ids"], evidence
         )
+        if dim == "support" and any(type(i) is not int for group in answer["support_roles"].values() for i in group):
+            raise Unavailable("Invalid excerpt position for the scope or results.")
         if dim == "support" and len(cites) != len(positions):
             roles = {}
             for role, indices in answer["support_roles"].items():
@@ -142,6 +144,7 @@ def intro_result(source, blocks, answer, evidence):
         "status": "ready",
         "reason": "",
         "claim": answer["main_claim_zh"],
+        "support_roles": original["support_roles"],
         "paper_type": typ,
         "total": sum(v["score"] for v in items.values()),
         "mechanism_tip": TIP if typ != "method" else "",
@@ -213,16 +216,31 @@ def body_result(source, answer, targets, evidence):
     return {"status": "ready", "reason": "", "targets": targets, "items": items}
 
 
-def read_evidence(run, dim, judgment):
-    """Pair the accepted explanation with the verified spans from this same read."""
-    item = run["items"][dim]
-    return {
-        "claim": run["claim"],
-        "reason": judgment["reason_zh"],
-        "half_step": judgment["half_step_zh"].strip(),
-        "reservation": item["reservation"],
-        "citations": item["citations"],
-    }
+def reading(run, answer, blocks: dict[str, str], passages: list[Passage]) -> Reading | None:
+    """Keep one claim per read and store each distinct verified span once."""
+    if run is None:
+        return None
+    items: dict[str, ReadItem] = {}
+    for dim, item in run["items"].items():
+        selected = []
+        for cite in item["citations"]:
+            block = cite["block"]
+            passage = Passage(
+                block=block, text=blocks[block], start=cite["start"], end=cite["end"],
+                source_sha256=cite["source_sha256"],
+            )
+            if passage not in passages:
+                passages.append(passage)
+            selected.append(passages.index(passage) + 1)
+        items[dim] = {
+            "score": item["score"],
+            "passages": selected,
+            "reservation": item["reservation"],
+            "revision": item["revision"],
+            "reason": answer["judgments"][dim]["reason_zh"],
+            "half_step": answer["judgments"][dim]["half_step_zh"].strip(),
+        }
+    return {"claim": run["claim"], "items": items, "support_roles": run["support_roles"]}
 
 
 def assess_intro(source, reader, evidence, progress):
@@ -249,7 +267,6 @@ def assess_intro(source, reader, evidence, progress):
         runs.append(None if issue else result)
     scores = [[r["items"][d]["score"] for d in INTRO] if r else None for r in runs]
     aggregation, total, items = summarize(scores, INTRO)
-    aggregation.update(run_issues=issues, citation_checks=checks)
     valid = aggregation["valid_runs"]
     if items is None:
         counts = Counter(issue for issue in issues if issue)
@@ -259,17 +276,15 @@ def assess_intro(source, reader, evidence, progress):
             source.paper_type,
         )
     else:
-        intro = deepcopy(runs[aggregation["medoid_run"] - 1])
-        intro["total"] = total
-        for dim, stats in items.items():
-            item = intro["items"][dim]
-            item.update(stats)
-            if stats["boundary_warning"]:
-                item["read_evidence"] = [
-                    read_evidence(run, dim, read.answer["judgments"][dim]) if run else None
-                    for run, read in zip(runs, reads, strict=True)
-                ]
-    intro["aggregation"] = aggregation
+        main = runs[aggregation["medoid_run"] - 1]
+        passages: list[Passage] = []
+        intro = {
+            "status": "ready", "reason": "", "total": total,
+            "paper_type": main["paper_type"], "mechanism_tip": main["mechanism_tip"],
+            "reads": [reading(run, read.answer, source.intro, passages) for run, read in zip(runs, reads, strict=True)],
+            "passages": passages,
+        }
+    intro["aggregation"] = {**aggregation, "run_issues": issues, "citation_checks": checks}
     progress.finish("done" if items is not None else "withheld")
     progress.note(f"Valid introduction reads {valid}/{INTRO_RUNS}")
     return intro

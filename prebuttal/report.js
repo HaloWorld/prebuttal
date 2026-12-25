@@ -27,7 +27,8 @@
   const expand = document.querySelector("[data-expand]");
   function updateExpand() {
     const allOpen = drawers.length > 0 && drawers.every(d => d.open);
-    expand.textContent = allOpen ? "Collapse evidence" : "Expand evidence";
+    expand.textContent = allOpen ? "− Evidence" : "+ Evidence";
+    expand.setAttribute("aria-label", allOpen ? "Collapse evidence" : "Expand evidence");
     expand.setAttribute("aria-expanded", String(allOpen));
     expand.disabled = !drawers.length;
   }
@@ -42,6 +43,8 @@
   // Open enclosing disclosures before the browser scrolls to a linked promise.
   function reveal(hash) {
     let el = document.getElementById(hash.slice(1));
+    const sources = el?.querySelector(":scope > details.citations");
+    if (sources) sources.open = true;
     while (el) {
       if (el.tagName === "DETAILS") el.open = true;
       el = el.parentElement;
