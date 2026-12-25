@@ -31,7 +31,7 @@ The command prints the path to `prebuttal-report/report.html`. Progress, warning
 
 | Directory | Start here |
 | --- | --- |
-| [prebuttal](prebuttal/) | Run the author tool and [test the installed package](prebuttal/tests/README.md). |
+| [prebuttal](prebuttal/) | Read the [scoring rubric](prebuttal/standards/v1/rubric.md), review its [English translations](evaluation/README.md#scoring-rubric-and-report-translations) and [test the installed package](prebuttal/tests/README.md). |
 | [docs](docs/README.md) | Review a manuscript, interpret the report and open the examples. |
 | [datasets](datasets/README.md) | Sync original sources locally and select screened manuscripts and human ratings. |
 | [evaluation](evaluation/README.md) | Verify the [frozen standard](prebuttal/standards/v1/manifest.json), reference groups and historical benchmarks. |

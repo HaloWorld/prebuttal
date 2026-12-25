@@ -1,0 +1,122 @@
+[
+  {
+    "dimension": "advance",
+    "level": 0,
+    "text": "The introduction merely asserts novelty or contradicts its own claim of a new capability.",
+    "pair_sha256": "df2b5ec90b332bdb3eea96eca97dfa70d6ac5fb96e87bdfe0ae520247672d065"
+  },
+  {
+    "dimension": "advance",
+    "level": 1,
+    "text": "The change is clear, but the closest relevant method or a comparison under matched conditions is missing.",
+    "pair_sha256": "274c01ab527babba191fca51fb1eb29f3061522982ac8057d22f9444e6e2624e"
+  },
+  {
+    "dimension": "advance",
+    "level": 2,
+    "text": "The introduction explains a specific change from related work under comparable conditions. Routine refinements, component swaps and local gains in performance or efficiency reach at most this level.",
+    "pair_sha256": "e79214076f506d8acb8618c18dd2b4d712f2897ef03f17ed9581ef6e023046f7"
+  },
+  {
+    "dimension": "advance",
+    "level": 3,
+    "text": "The passages identify prior work, a hard requirement or fundamental cost it faced (or a task it could not perform), and a comparable result that removes the requirement or cost or achieves that task. A new internal step or better speed or accuracy alone is insufficient.",
+    "pair_sha256": "97ef1a0e646ddaf4c78704088c98210687e25aeea8ef862b0ef1a0dacd73e8e9"
+  },
+  {
+    "dimension": "advance",
+    "level": 4,
+    "text": "The passages identify a common limit of a class of approaches, the conditions and matched results. Crossing that limit enables a previously infeasible class of capabilities, overturns a general conclusion or changes feasibility by an order of magnitude.",
+    "pair_sha256": "1da547e227a0c7044159207df88f1640f0aa555a68740316f8b0b655a55ceed4"
+  },
+  {
+    "dimension": "mechanism",
+    "level": 0,
+    "text": "It names a component, goal or slogan, or the stated effect runs counter to the claim.",
+    "pair_sha256": "688d815c5c6ccfe7bad60b3b013cc4209c59219f94176a6f73d61d4d7d819032"
+  },
+  {
+    "dimension": "mechanism",
+    "level": 1,
+    "text": "The change and expected effect are clear, but the key link between them is missing.",
+    "pair_sha256": "eff1f0ad50c913cfeb4fa6b673b6bcf1bcc0d8a4a8a1598b0478184aa355036e"
+  },
+  {
+    "dimension": "mechanism",
+    "level": 2,
+    "text": "The explanation connects the old limitation, the change and its expected effect. A coherent account of a conventional mechanism suffices.",
+    "pair_sha256": "7981ad17ae11c783ffe8ac9342e804906224e253a2006a5bf54d798025dd9b69"
+  },
+  {
+    "dimension": "mechanism",
+    "level": 3,
+    "text": "The passages explain how the limitation arises, what changed and the effect. They also explain how this avoids a specific central trade-off or give a control that distinguishes the mechanism from a concrete alternative.",
+    "pair_sha256": "4c96d926b013241e4d0aaaf759f8074336e6c111849b6638d48c7e01814440d0"
+  },
+  {
+    "dimension": "mechanism",
+    "level": 4,
+    "text": "The level 3 account also explains a departure from conventional expectations. A discriminating result, necessity argument or counterexample shows why this particular step determines the outcome.",
+    "pair_sha256": "e534ff708b0e011f5a27c4bad82137fe080f22a2432b54f8f02e000d7729d2b1"
+  },
+  {
+    "dimension": "support",
+    "level": 0,
+    "text": "There is no testable finding, or the result directly contradicts the central claim.",
+    "pair_sha256": "d264ca5ab53053fd2967c2dbc5a6ff273dcb82121b469596dfe609d02d186ad2"
+  },
+  {
+    "dimension": "support",
+    "level": 1,
+    "text": "An observation, number or theorem is named. Missing details about the subject, comparison or conditions prevent a judgment about the claim.",
+    "pair_sha256": "b35a4dbb947ba427e5748fb9402a57c5330709773c94e90fff85f679fbc99bc1"
+  },
+  {
+    "dimension": "support",
+    "level": 2,
+    "text": "A result or proposition supports a routine conclusion in a bounded setting. The main comparison is clear, though controls or generalization remain limited.",
+    "pair_sha256": "3d51d32d4dde5abe56c7e5d76fbf9bdef8431d70f16e95e6e261fa622ff9ea6e"
+  },
+  {
+    "dimension": "support",
+    "level": 3,
+    "text": "The scope, matching comparison or proposition, and result are explicit. The passages also give a discriminating control for a major confounder, a clear limit on applicability or a counterexample that tests the central conclusion.",
+    "pair_sha256": "2a51088eabf1b336c284fbec41608282d62bde85bcf65d52ef8af69f8d6d93c7"
+  },
+  {
+    "dimension": "support",
+    "level": 4,
+    "text": "The explicit scope and limits match evidence that rules out the strongest alternative. This can be a discriminating control plus independent confirmation in a substantially different setting, or a result under explicit assumptions with a tight bound, necessary condition or counterexample.",
+    "pair_sha256": "4923ac4af70a13390dbc98ffa3b888aa38f7b0f7147f70fb8ada148f8fba9ce9"
+  },
+  {
+    "dimension": "leverage",
+    "level": 0,
+    "text": "It claims importance, priority or a record score without identifying who faces which constraint.",
+    "pair_sha256": "d68d7d6f8f3a61d1e61e378af93150df9f7f6dfc9fe84b52e482b426081dba21"
+  },
+  {
+    "dimension": "leverage",
+    "level": 1,
+    "text": "A concrete difficulty is clear. The affected users, the consequences or how the improvement reaches users remain uncertain.",
+    "pair_sha256": "919b13ad0ea3b3bc01ae3b1c2d72a55d770b4dbea359678cc3515c83c2f4154e"
+  },
+  {
+    "dimension": "leverage",
+    "level": 2,
+    "text": "The introduction connects a specific problem, the people affected and a direct benefit within this task, implementation or a narrow range of conditions.",
+    "pair_sha256": "a62501bdf4cc0390fd6b520c10e6e0058d5494f78bcb90c60043ef0a5a4cb215"
+  },
+  {
+    "dimension": "leverage",
+    "level": 3,
+    "text": "The passages identify distinct problems or users facing the same recurring bottleneck and give a verifiable downstream result or a precise general condition guaranteeing a capability. Lists of uses, expected benefits or better scores on the same task are insufficient.",
+    "pair_sha256": "4bfabde6b3a11d7946efed2acd4c601884ba5408d0a295d102a458ad2d88f459"
+  },
+  {
+    "dimension": "leverage",
+    "level": 4,
+    "text": "In addition to level 3, the passages specify meaningful downstream work the old constraint prevented and why or when it becomes feasible. They also show success in a substantially different setting or a bounded guarantee that transfers across a class of problems. Field size or the magnitude of a gain alone is insufficient.",
+    "pair_sha256": "82b36dfb1c4e5542c3a6a98ee100a9a24ba366e5cb010bcd243298ce9dbbb8c8"
+  }
+]

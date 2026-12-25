@@ -5,11 +5,11 @@ import math
 import re
 from pathlib import Path
 
-from .model import INTRO
-from .rubric import STANDARD
+from .model import INTRO, canonical, sha
+from .rubric import STANDARD, integer_criteria
 
 PROFILE_PATH = STANDARD / "reference_profiles.json"
-DISPLAY_RUBRIC = Path(__file__).with_name("rubric.en.md")
+TRANSLATIONS = Path(__file__).with_name("score_levels.en.json")
 PROFILE_LABELS = {
     "顶会录用均值": "Accepted",
     "顶会拒稿均值": "Rejected",
@@ -73,14 +73,25 @@ def standing(total, accepted):
     return lower, ties, sum(hist)
 
 
-def rubric_cells():
-    rows = []
-    for line in DISPLAY_RUBRIC.read_text(encoding="utf-8").splitlines():
-        if re.match(r"^\| \*\*[0-4]\*\* \|", line):
-            cells = [c.strip().replace("**", "") for c in line.strip("|").split("|")]
-            if cells[0] != str(len(rows)) or len(cells) != 5:
-                raise ValueError("Changed public rubric table")
-            rows.append(cells[1:])
-    if len(rows) != 5:
-        raise ValueError("Missing public rubric levels")
-    return rows
+def score_levels():
+    """Resolve each English display string against the exact criterion it translates."""
+    source = integer_criteria()
+    entries = json.loads(TRANSLATIONS.read_bytes())
+    if not isinstance(entries, list) or not all(isinstance(item, dict) for item in entries):
+        raise ValueError("Invalid score translations.")
+    translated = {}
+    for entry in entries:
+        dim, level, text = entry.get("dimension"), entry.get("level"), entry.get("text")
+        key = dim, level
+        if not isinstance(dim, str) or type(level) is not int or key not in source:
+            raise ValueError("Unknown dimension or level in score translations.")
+        if key in translated or not isinstance(text, str) or not text.strip():
+            raise ValueError(f"Duplicate or empty score translation for {dim} {level}.")
+        expected = sha(canonical([dim, level, source[key], text]))
+        if entry.get("pair_sha256") != expected:
+            raise ValueError(f"Score translation does not match the rubric for {dim} {level}.")
+        translated[key] = text
+    if missing := source.keys() - translated.keys():
+        dim, level = min(missing)
+        raise ValueError(f"Missing score translation for {dim} {level}.")
+    return {dim: [translated[dim, level] for level in range(5)] for dim in INTRO}

@@ -11,7 +11,7 @@ from typing import NamedTuple
 
 from . import batch, references
 from .model import AXES, INTRO, LEVELS, report_view
-from .references import read_profiles, rubric_cells, standing
+from .references import read_profiles, score_levels, standing
 from .rubric import STANDARD
 from .storage import write_bytes
 
@@ -390,17 +390,17 @@ def read_comparison(dim, item, representative, *, md=False):
 RUBRIC_NOTE = "Half points require evidence beyond the lower level and one specific gap to the next level."
 
 
-def grade_rows(cells, index, score):
-    for point, row in enumerate(cells):
-        yield point, row[index]
+def grade_rows(levels, score):
+    for point, text in enumerate(levels):
+        yield point, text
         if score == point + 0.5:
             yield score, f"The passages meet level {point} and go further, with one specific requirement left for level {point + 1}."
 
 
-def score_drawer(cells, index, item):
+def score_drawer(levels, item):
     score = item.get("medoid_score", item["score"])
     out = ['<details class="drawer grading"><summary>Scoring criteria (0–4)</summary><ul class="rubric">']
-    for point, text in grade_rows(cells, index, score):
+    for point, text in grade_rows(levels, score):
         hit = ' class="current" aria-current="true"' if score == point else ""
         out.append(f"<li{hit}><b>{point:g}</b><span>{esc(text)}</span></li>")
     note = medoid_note(item) + " " if "medoid_score" in item else ""
@@ -583,7 +583,7 @@ def intro_section(intro, accepted):
     out = ['<section aria-labelledby="intro-heading"><div class="section-head"><h2 id="intro-heading">Revising the introduction</h2></div>']
     if intro["status"] != "ready":
         return "".join(out) + '<p class="no-data">No verified introduction scores are available.</p></section>'
-    cells = rubric_cells()
+    levels = score_levels()
     margins = intro_margins(intro, accepted)
     out.append('<div class="intro-grid">')
     for i, (dim, name) in enumerate(INTRO.items()):
@@ -604,7 +604,7 @@ def intro_section(intro, accepted):
             out.append(read_comparison(dim, item, intro["aggregation"]["medoid_run"]))
         if dim == "mechanism" and intro["mechanism_tip"]:
             out.append(f'<p class="tip">{esc(intro["mechanism_tip"])}</p>')
-        out.extend([score_drawer(cells, i, item), "</article>"])
+        out.extend([score_drawer(levels[dim], item), "</article>"])
     return "".join(out) + "</div></section>"
 
 
@@ -1129,7 +1129,7 @@ def md_intro(intro, accepted):
     if intro["status"] != "ready":
         return [*out, "Introduction score unavailable. " + formatted_reason(intro["reason"], md=True)]
     margins = intro_margins(intro, accepted)
-    cells = rubric_cells()
+    levels = score_levels()
     for i, (dim, name) in enumerate(INTRO.items()):
         item = intro["items"][dim]
         score = item["score"]
@@ -1151,7 +1151,7 @@ def md_intro(intro, accepted):
             "<details><summary>Scoring criteria (0–4)</summary>",
             table(("Level", "Criteria"), [
                 (f"{point:g}" + (marker if point == grade else ""), text)
-                for point, text in grade_rows(cells, i, grade)
+                for point, text in grade_rows(levels[dim], grade)
             ], md=True), (medoid_note(item) + " " if "medoid_score" in item else "") + RUBRIC_NOTE, "</details>",
         ])
     return out

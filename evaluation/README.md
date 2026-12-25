@@ -9,6 +9,28 @@ Use this directory to check a fixed protocol against its recorded evidence. The 
 
 Start candidate prompts, metrics and experiments in [research](../research/README.md). Bring a check here when it has fixed inputs, a defined measure and a replay command independent of the study. Retain the original V1 paths and bytes. A new author-facing standard needs its own versioned assets, fingerprints and product version.
 
+## Scoring rubric and report translations
+
+The reader uses [the Chinese V1 rubric](../prebuttal/standards/v1/rubric.md) for scoring. The [signed benchmark copy](benchmark_v1/reports/reviewer_criteria/historical_pilot3/rubric.md) is a historical snapshot. CI compares the two files byte for byte. The installed package needs only its own copy.
+
+The [English catalog](../prebuttal/score_levels.en.json) supplies the integer-level descriptions in HTML and Markdown reports. The reader never receives these translations. Each entry identifies a dimension and a level. Its fingerprint covers both texts, including emphasis in the original Markdown cell. To inspect a translation from the repository root, run the following with the project dependencies installed.
+
+```python
+import json
+from prebuttal.model import canonical, sha
+from prebuttal.references import TRANSLATIONS
+from prebuttal.rubric import integer_criteria
+
+dim, level = "support", 3
+source = integer_criteria()[dim, level]
+entry = next(e for e in json.loads(TRANSLATIONS.read_bytes())
+             if (e["dimension"], e["level"]) == (dim, level))
+print(source, entry["text"], sep="\n")
+print(sha(canonical([dim, level, source, entry["text"]])))
+```
+
+Check that the English preserves the conditions and exceptions before updating that entry's `pair_sha256`. The check detects changed pairings. It cannot judge translation quality. A scoring change requires a new versioned standard and the [experiment proposal process](../.github/ISSUE_TEMPLATE/experiment-proposal.yml).
+
 ## Benchmark V1
 
 Start at the repository root. The benchmark uses a separate Python 3.12 environment, OpenSSL and system-trusted CA certificates. After setup the verifier runs offline.

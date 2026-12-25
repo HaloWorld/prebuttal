@@ -59,6 +59,8 @@ A first full review uses up to six requests. Four introduction reads run alongsi
 
 Use `PREBUTTAL_CACHE` to choose the storage directory. A complete cached review costs $0.00 in new model charges. If a charge is unconfirmed, check provider usage before retrying. Check the audit for missing reads, source failures and costs.
 
+The CLI checks the English score descriptions against the scoring rubric before requesting a review. If it reports a missing or mismatched translation, reinstall Prebuttal from one build and retry. This check leaves existing reports untouched and makes no model requests.
+
 | Exit | Meaning |
 | --- | --- |
 | 0 | All requested checks completed |

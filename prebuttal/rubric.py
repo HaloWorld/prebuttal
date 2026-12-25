@@ -18,6 +18,23 @@ ITEM = SCORE_SCHEMA["properties"]["judgments"]["properties"]["advance"]
 _validator = Draft202012Validator(SCORE_SCHEMA)
 
 
+def integer_criteria():
+    """Read the V1 table in the frozen reader's dimension order, keeping Markdown emphasis."""
+    dimensions = SCORE_SCHEMA["properties"]["judgments"]["properties"]
+    criteria = {}
+    lines = RUBRIC.read_text(encoding="utf-8").splitlines()
+    rows = [line for line in lines if line.startswith("| **")]
+    if len(rows) != 5:
+        raise ValueError("Expected rubric levels 0 through 4.")
+    for level, line in enumerate(rows):
+        label, *cells = (part.strip() for part in line.strip("|").split("|"))
+        if label != f"**{level}**" or len(cells) != len(dimensions) or not all(cells):
+            raise ValueError(f"Invalid scoring rubric at level {level}.")
+        for dim, cell in zip(dimensions, cells, strict=True):
+            criteria[dim, level] = cell
+    return criteria
+
+
 def _half_step(note, indexed):
     if not indexed:
         # Preserve the exact historical test for the unnumbered V1 answer.
