@@ -13,7 +13,7 @@ python -m pip install .
 prebuttal --version
 ```
 
-This source build is `1.3.0.dev0`. The package and report format have separate versions. The archived examples below work without a key.
+This source build is `1.3.0.dev1`. The package and report format have separate versions. The archived examples below work without a key.
 
 **A live review sends screened manuscript text to the OpenAI API and can incur charges.** Use a manuscript you may share. Set `OPENAI_API_KEY` in the environment or a local `.env` file. The reader needs access to `gpt-6.2-sol`.
 
@@ -51,17 +51,17 @@ for blocks in (source.intro, source.body):
 2. **What would you change?** Follow a priority to its source. High-risk body findings come first, then dimensions below 2 on every valid read, then minor body issues. The list stops at three and can be empty.
 3. **Why did readers differ?** Open **Compare reads and evidence** on any dimension. Equal scores can hide opposite advice. Check the reasoning and click a passage ID. A verified quote can still be misinterpreted.
 
-Open **Scoring criteria (0–4)** under a recommendation to compare the cited passages with the [English scoring rubric](../prebuttal/rubric.en.md). The rubric explains when a half point is warranted and gives examples at the boundaries between scores. The model still receives the [frozen Chinese V1 instructions](../evaluation/README.md#scoring-standard-and-frozen-protocol) and writes its feedback in English.
+Open **Scoring criteria (0–4)** under a recommendation to compare the cited passages with the [English scoring rubric](../prebuttal/rubric.en.md). The rubric explains when a half point is warranted and gives examples at the boundaries between scores. The introduction reader uses these same criteria in English. Feedback is in English and quoted passages retain their original wording.
 
-The introduction score averages at least three valid reads out of four. Each read scores advance, mechanism, evidence and impact from 0 to 4. The body check leaves the total out of 16 unchanged. Open the score for reference groups. The historical papers had one read each. Their scores cannot establish your acceptance probability. The [confirmation study](../evaluation/evidence.md#independent-confirmation-on-200-manuscripts) used earlier reader instructions. The English feedback has no independent validation.
+The introduction score averages at least three valid reads out of four. Each read scores advance, mechanism, evidence and impact from 0 to 4. The body check leaves the total out of 16 unchanged. Open the score for reference groups. The historical papers had one read each. Their scores cannot establish your acceptance probability. The [confirmation study](../evaluation/evidence.md#independent-confirmation-on-200-manuscripts) used earlier reader instructions. **Score equivalence between the English prompt and earlier protocols has not been tested.** A score change across protocols could reflect the change in instructions. Use the same protocol when comparing revisions.
 
 ## Cost and recovery
 
-A first full review uses up to six requests. Four introduction reads run alongside claim selection, then a separate reader checks the body. An introduction-only run uses up to four. A rerun can reuse cached responses and request one additional citation check when a body quotation fails. Changes to extracted passages or reader instructions, including the change to English, can trigger new charges.
+A first full review uses up to six requests. Four introduction reads run alongside claim selection, then a separate reader checks the body. An introduction-only run uses up to four. A rerun can reuse cached responses and request one additional citation check when a body quotation fails. The first normal run after the switch to English can trigger four new introduction requests even if all earlier reads are cached. The body check can reuse matching responses from the previous author version.
 
 Use `PREBUTTAL_CACHE` to choose the storage directory. A complete cached review costs $0.00 in new model charges. If a charge is unconfirmed, check provider usage before retrying. Check the audit for missing reads, source failures and costs.
 
-The CLI checks the English rubric before requesting a review. If it reports a missing or damaged rubric, reinstall Prebuttal and retry. This check leaves existing reports untouched and makes no model requests.
+The CLI checks the English rubric and scoring instructions before a new review. If either file is missing or damaged, reinstall Prebuttal and retry. This check leaves existing reports untouched and makes no model requests.
 
 | Exit | Meaning |
 | --- | --- |
@@ -70,9 +70,21 @@ The CLI checks the English rubric before requesting a review. If it reports a mi
 | 2 | Input, download or output failed |
 | 130 | Interrupted |
 
+## Replay a cached review
+
+Use the same input, cache directory and review mode as the original run. Add `--intro-only` for an introduction-only review. Each command below uses local files and cached responses only. A missing response stays missing. An unavailable section gives exit code 1, and an uncached URL needs a local file.
+
+| Command | Introduction scoring instructions | Feedback |
+| --- | --- | --- |
+| `prebuttal paper.pdf --replay en-v1` | Current English rubric | English |
+| `prebuttal paper.pdf --replay v1-author` | Previous product with Chinese V1 rubric | English |
+| `prebuttal paper.pdf --replay v1` | Frozen Chinese V1 | Chinese |
+
+The previous product and frozen V1 have different request keys. No mode substitutes a response from another prompt. If you have only a saved report, open its HTML directly or load its JSON as shown below. Replaying a review requires the original receipts.
+
 ## Python and saved reports
 
-Python defaults to the introduction. Set `mode="full"` to include the body. Use `offline=True` to prevent downloads and new model calls. The optional `transport="batch"` uses Batch. The optional `anonymity="strict"` checks the original input for identity clues.
+Python defaults to the introduction. Set `mode="full"` to include the body. Use `offline=True` for the current protocol without downloads or new model calls. For an earlier protocol, `review("paper.pdf", mode="full", replay="v1-author")` or `replay="v1"` also forces offline operation. The optional `transport="batch"` uses Batch. The optional `anonymity="strict"` checks the original input for identity clues.
 
 ```python
 from prebuttal import introduction, review, save
@@ -91,7 +103,9 @@ else:
 
 `save` writes HTML, Markdown and JSON directly to the chosen directory. Use a fresh directory to keep earlier files. To reopen a report, load `report.json` with `json.load` and call `prebuttal.validate(report)`.
 
-**Migrating scripts to [schema 2.0.0](../prebuttal/report.schema.json).** Use `introduction(report)` for the representative claim, dimension means and citations across versions. The raw `intro.total` is still the score, or `null` when withheld. A ready report stores four ordered `intro.reads` with invalid slots set to `null`. Each dimension points to one-based positions in `intro.passages`. A quotation is `text[start:end]` in its screened block. Scope and result positions refer to that read’s selected support passages.
+**Migrating scripts to [schema 2.1.0](../prebuttal/report.schema.json).** New reports identify the scoring instructions in `intro_protocol` (`en-v1`, `v1-author` or `v1`). Older reports have no such field. Leave it unknown when reading those files.
+
+Use `introduction(report)` for the representative claim, dimension means and citations across versions. The raw `intro.total` is still the score, or `null` when withheld. A ready report stores four ordered `intro.reads` with invalid slots set to `null`. Each dimension points to one-based positions in `intro.passages`. A quotation is `text[start:end]` in its screened block. Scope and result positions refer to that read’s selected support passages.
 
 Older files retain their original content. Schema 1.3 saved individual explanations only for flagged dimensions and kept one suggested edit per dimension. Recover additional readings only from matching cached responses.
 

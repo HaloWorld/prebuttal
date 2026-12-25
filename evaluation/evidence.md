@@ -1,6 +1,6 @@
 # Evidence for the scores
 
-The introduction score helps authors locate writing and evidence gaps. The studies below used earlier readers and prompts. They do not validate the current English guidance. Its strongest result is improved repeatability on a single paper. The experimental full-text score has a different scale, reader protocol and development population. The tables below identify the population behind each comparison. [Evaluation methodology](methodology.md)
+The introduction score helps authors locate writing and evidence gaps. The studies below used earlier readers and prompts. The English introduction scorer (`en-v1`) has no paired validation against the previous product (`v1-author`) or frozen V1. Historical repeatability results apply only to the tested instructions. [Pending agreement study](https://github.com/HaloWorld/prebuttal/issues/33) The experimental full-text score has a different scale, reader protocol and development population. The tables below identify the population behind each comparison. [Evaluation methodology](methodology.md)
 
 ## Four independent introduction reads
 

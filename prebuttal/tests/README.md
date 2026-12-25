@@ -53,6 +53,8 @@ echo "Reports saved under $work/author"
 
 The installed command reads a local TeX project and a generated PDF with a wrapped quotation. Two cache locks keep both terminal rows active long enough to inspect several timer updates. The check also exercises a missing key, a conflicting output path and a failed review over a previous success. The report under `pdf/` is complete. The report under `tex/` is deliberately incomplete, with the previous result in `tex/history/`.
 
+The PDF report should identify `en-v1` and explain the limit on historical comparisons next to the score. Replay with `--replay en-v1` and check for six cached responses. Switch to `--replay v1-author` in the same synthetic cache. Only the two body responses match. The introduction should be withheld with no new charge. The [protocol tests](test_english_protocol.py) also exercise complete and missing caches for both historical modes.
+
 The `nested/` case covers issue #20. The introduction contains `Fig. 1`, a URL and a Results subsection that repeats an earlier sentence. The reader selects the second occurrence, gives a two-sentence half-point explanation and cites a claim spanning the masked link. Verify that the installed CLI recovers all six cached responses, cites I0004 and retains only the masked link. The audit should explain what the visible text can support.
 
 In `pdf/`, open **Compare claims**. The introduction reader selected one claim to score. The body check made its own selection. Expand the claim about recording environments to read its source. If the introduction score is withheld, the body check can still show the claims it assessed.

@@ -13,7 +13,9 @@ from .aggregation import MIN_VALID_INTRO_RUNS, summarize
 from .sentences import protect_math, sentence_ends
 
 SCHEMA_PATH = Path(__file__).with_name("report.schema.json")
-SCHEMA_VERSION = "2.0.0"
+SCHEMA_VERSION = "2.1.0"
+INTRO_PROTOCOL = "en-v1"
+REPLAY_PROTOCOLS = (INTRO_PROTOCOL, "v1-author", "v1")
 _SCHEMA = Draft202012Validator(
     json.loads(SCHEMA_PATH.read_bytes()),
     format_checker=Draft202012Validator.FORMAT_CHECKER,

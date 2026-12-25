@@ -14,7 +14,17 @@ from jsonschema import Draft202012Validator
 from . import batch, rubric
 from .aggregation import INTRO_RUNS
 from .batch import _json
-from .model import AXES, INTRO, LEVELS, TYPES, canonical, sha
+from .model import (
+    AXES,
+    INTRO,
+    INTRO_PROTOCOL,
+    LEVELS,
+    REPLAY_PROTOCOLS,
+    TYPES,
+    canonical,
+    sha,
+)
+from .references import read_rubric, standard_text
 from .storage import digest, dump
 
 
@@ -66,8 +76,26 @@ CITATION_PROMPT = (
 )
 
 
+ENGLISH_READER = rubric.STANDARD.parent / INTRO_PROTOCOL / "reader.md"
+
+
+def english_instructions():
+    """Only score-bearing sections enter the model prompt, in the schema's order."""
+    template = standard_text(ENGLISH_READER, "English scoring instructions").strip()
+    if template.count("{{rubric}}") != 1:
+        raise ValueError("Invalid English scoring instructions. Reinstall Prebuttal and retry.")
+    return template.replace("{{rubric}}", read_rubric().instructions)
+
+
 def request_for(stage, payload, *, english=False):
-    """Preserve the historical request by default for frozen evaluation protocols."""
+    """Reconstruct frozen V1. The old english flag changes feedback language only."""
+    return author_request(stage, payload, protocol="v1-author" if english else "v1")
+
+
+def author_request(stage, payload, *, protocol=INTRO_PROTOCOL):
+    """Build exactly the same request for submission, cache lookup and offline replay."""
+    if protocol not in REPLAY_PROTOCOLS:
+        raise ValueError("Unknown introduction scoring protocol.")
     if stage == "v1":
         schema = deepcopy(rubric.SCORE_SCHEMA)
         indexed_item = obj(
@@ -80,7 +108,7 @@ def request_for(stage, payload, *, english=False):
             paper_type={"type": "string", "enum": list(TYPES)},
         )
         schema["required"] += ["revisions", "paper_type"]
-        prompt = (
+        prompt = english_instructions() if protocol == INTRO_PROTOCOL else (
             POLICY
             + rubric.SCORER
             + "\n"
@@ -106,9 +134,8 @@ def request_for(stage, payload, *, english=False):
         limit = 700 + 20 * len(payload["references"])
     else:
         raise ValueError("Unknown review stage.")
-    if english and stage != "risk_citations":
-        # Keep the V1 rubric and its ordered schema intact. Language belongs in
-        # the request itself so Chinese receipts cannot populate English reads.
+    if protocol != "v1" and stage != "risk_citations":
+        # Preserve the previous author instructions for the other stages and V1 replay.
         prompt = prompt.replace("用中文", "用英文") + (
             "\nWrite all original prose in English, including claims, reservations, "
             "reasons, questions, actions and suggested revisions. The legacy _zh "
@@ -139,11 +166,6 @@ def request_for(stage, payload, *, english=False):
         "url": "/v1/responses",
         "body": body,
     }
-
-
-def author_request(stage, payload):
-    """Build the request used for both author-facing reads and cache lookups."""
-    return request_for(stage, payload, english=True)
 
 
 class Unavailable(RuntimeError):
@@ -248,17 +270,21 @@ def sync_slot(req, path):
 
 
 class Reader:
-    def __init__(self, cache, transport="sync", offline=False, *, before_submit=None):
+    def __init__(self, cache, transport="sync", offline=False, *, before_submit=None, replay=None):
         self.cache = Path(cache)
         if transport not in ("sync", "batch"):
             raise ValueError("transport must be sync or batch.")
         self.transport = transport
-        self.offline = offline
+        if replay is not None and replay not in REPLAY_PROTOCOLS:
+            raise ValueError("Unknown offline replay protocol.")
+        self.replay = replay
+        self.protocol = replay or INTRO_PROTOCOL
+        self.offline = offline or replay is not None
         self.before_submit = before_submit
         self.receipts = []
 
     def has_cached(self, stage, payload):
-        key = author_request(stage, payload)["custom_id"]
+        key = author_request(stage, payload, protocol=self.protocol)["custom_id"]
         return (self.cache / "answers" / key / "receipt.json").is_file()
 
     def submit(self, stage, req):
@@ -289,7 +315,7 @@ class Reader:
             raise Unavailable(str(exc)) from None
 
     def read(self, stage, payload):
-        req = author_request(stage, payload)
+        req = author_request(stage, payload, protocol=self.protocol)
         key = req["custom_id"]
         folder = self.cache / "answers" / key
         path = folder / "receipt.json"
@@ -326,7 +352,7 @@ class Reader:
         return checked_answer(req, record)
 
     def read_intro(self, payload):
-        base = author_request("v1", payload)
+        base = author_request("v1", payload, protocol=self.protocol)
         key = base["custom_id"]
         folder = self.cache / "answers" / key
         replicas = folder / "replicates"

@@ -139,7 +139,7 @@ def test_methodology_sections_and_reader_steps_match_across_formats():
     config = author_request("v1", {"introduction": {}})["body"]
     required = [
         ("front-page names and affiliations", "acknowledgments and references", "email addresses and project links", "I for introduction, B for body", "recognizes the specific paper", "abstains", "missing"),
-        (config["model"], config["reasoning"]["effort"], "frozen V1 rubric", "without seeing the body", "central claim", "reservations", "selects passages, explains each judgment and assigns a score", "SOTA"),
+        (config["model"], config["reasoning"]["effort"], "English scoring instructions", "without seeing the body", "central claim", "reservations", "selects passages, explains each judgment and assigns a score", "SOTA"),
         ("1–3 claims", "each linked to a passage", "without seeing the introduction score"),
         ("unique, verbatim span", "character offsets", "repeated whole introduction passages", "redaction markers",
          "Body quotations cannot", "accepts 1–3 sentences", "600 characters", "claim scope", "2 or above, a result citation",

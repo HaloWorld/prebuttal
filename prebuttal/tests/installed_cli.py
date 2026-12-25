@@ -143,6 +143,7 @@ def main():
         assert "0 new · 6 cached · Estimated new cost $0.00" in result.stderr
         assert "may incur charges" not in result.stderr
         report = json.loads(Path(out, "report.json").read_bytes())
+        assert report["intro_protocol"] == "en-v1"
         assert report["intro"]["aggregation"]["valid_runs"] == 4
         assert report["body"] == seeded["body"]
         assert "What to check first" in Path(out, "report.md").read_text()
@@ -152,6 +153,14 @@ def main():
         else:
             quote = report["body"]["items"]["robustness"][0]["citations"][0]["quote"]
             assert "on a\nsingle" in quote, repr(quote)
+    replay = run(pdf, "--replay", "en-v1", "-o", "replayed")
+    assert replay.stdout.strip() == "replayed/report.html"
+    assert "0 new · 6 cached · Estimated new cost $0.00" in replay.stderr
+    miss = run(pdf, "--replay", "v1-author", "-o", "prior", code=1)
+    assert "0 new · 2 cached" in miss.stderr and "may incur charges" not in miss.stderr
+    prior = json.loads(Path("prior/report.json").read_bytes())
+    assert prior["intro_protocol"] == "v1-author" and prior["intro"]["status"] == "withheld"
+    assert prior["body"]["status"] == "ready"
     before = Path("tex/report.html").read_bytes()
     blocked = run('{"introduction":"Short."}', "-o", "tex", code=1)
     assert "too short" in blocked.stderr and "Previous report saved" in blocked.stderr

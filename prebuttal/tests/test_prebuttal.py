@@ -978,7 +978,7 @@ def test_current_and_archived_report_versions(tmp_path, capsys):
     assert result.value.code == 0
     assert capsys.readouterr().out.strip() == f"prebuttal {package_version('prebuttal')}"
     new = review({"introduction": ""}, offline=True, cache=tmp_path)
-    assert new["schema_version"] == "2.0.0"
+    assert new["schema_version"] == "2.1.0" and new["intro_protocol"] == "en-v1"
     assert date.fromisoformat(new["generated_at"]) == date.today()
     assert new["generated_at"] in html_report(new) and new["generated_at"] in markdown(new)
     for version in ("1.0.0", "1.0.1", "1.1.0"):
