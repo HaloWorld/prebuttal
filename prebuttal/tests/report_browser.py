@@ -8,6 +8,8 @@ from playwright.sync_api import expect, sync_playwright
 
 def check_report(page):
     page.goto(Path("pdf/report.html").resolve().as_uri())
+    expect(page.locator("header.mast .caption")).to_contain_text("Introduction protocol en-v1")
+    expect(page.locator("#overview")).to_contain_text("English scoring prompt has not been validated")
     expect(page.get_by_role("heading", name="What to check first")).to_be_visible()
     nav_links = page.locator("nav a").all()
     assert len({link.bounding_box()["y"] for link in nav_links}) == 1
@@ -28,6 +30,7 @@ def check_report(page):
     expect(page.locator("#note-accepted")).to_be_visible()
     page.get_by_role("button", name="Rubric and evidence").click()
     expect(page.get_by_role("dialog")).to_be_visible()
+    expect(page.get_by_role("dialog")).to_contain_text("English scoring instructions")
     page.keyboard.press("Escape")
     expect(page.get_by_role("dialog")).to_be_hidden()
 

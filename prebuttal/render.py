@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from . import batch, references
-from .model import AXES, INTRO, LEVELS, report_view
+from .model import AXES, INTRO, INTRO_PROTOCOL, LEVELS, report_view
 from .references import read_profiles, read_rubric, standing
 from .rubric import STANDARD
 from .storage import write_bytes
@@ -72,6 +72,8 @@ def metadata(report):
         "Schema v" + report["schema_version"],
         "Introduction only" if report["mode"] == "intro" else "Full manuscript",
     ]
+    if "intro_protocol" in report:
+        parts.append("Introduction protocol " + report["intro_protocol"])
     if report.get("generated_at"):
         parts.append("Generated " + report["generated_at"])
     return " · ".join(parts)
@@ -558,6 +560,9 @@ def overview(report, profiles, accepted, records, *, md):
     out.append(status if md else f'<p class="muted">{status}</p></section>')
     if intro["status"] == "ready":
         label, count, context = score_summary(intro, accepted)
+        if report.get("intro_protocol") == INTRO_PROTOCOL:
+            note = "The English scoring prompt has not been validated against the historical V1 scores."
+            out.append(note if md else f'<p class="muted">{note}</p>')
         score = score_text(intro["total"])
         if md:
             out.extend([f"<details><summary>{score} / 16 · {label} · Reference groups</summary>", count, context,
@@ -912,7 +917,7 @@ def reference_table(profiles, *, md):
     return model_note, table(headers, rows, md=md)
 
 
-def standards(profiles, accepted, *, rubric=None, md=False, legacy=False):
+def standards(profiles, accepted, *, rubric=None, md=False, legacy=False, protocol=INTRO_PROTOCOL):
     if rubric is None:
         rubric = read_rubric()
     evidence = json.loads((STANDARD / "validation.json").read_bytes())
@@ -1026,6 +1031,16 @@ def standards(profiles, accepted, *, rubric=None, md=False, legacy=False):
             "The reader is asked to explain a half point in one sentence. The current verifier accepts 1–3 sentences "
             "up to 600 characters in total. "
         )
+    reader = "The default reader" if protocol in (None, INTRO_PROTOCOL) else "This replay"
+    scoring = "English scoring instructions" if protocol == INTRO_PROTOCOL else "the frozen V1 rubric"
+    if protocol == INTRO_PROTOCOL:
+        limits = ("These studies used earlier instructions. They do not validate the English scoring "
+                  "prompt or establish equivalent scores.")
+    elif protocol == "v1":
+        limits = "These historical results describe the original review instructions with Chinese feedback."
+    else:
+        limits = ("These historical results describe the original review instructions. "
+                  "The English response instructions have not been independently validated.")
     title = "Rubric and evidence"
     out = [
         f'<details><summary>{title}</summary>' if md else (
@@ -1051,7 +1066,7 @@ def standards(profiles, accepted, *, rubric=None, md=False, legacy=False):
              "and masks email addresses and project links. The reader receives only screened blocks "
              "(I for introduction, B for body). If the reader recognizes the specific paper, it abstains and the read is marked missing."),
             ("Score the introduction",
-             f"The default reader uses {batch.MODEL} with medium reasoning and the frozen V1 rubric without seeing the body. "
+             f"{reader} uses {batch.MODEL} with medium reasoning and {scoring} without seeing the body. "
              "For one central claim it records four reservations, then selects passages, explains each judgment and assigns a score. "
              "Claims of priority, SOTA labels and the number of benchmarks earn no credit on their own. "
              "From v1.2.0, at least three of four independent reads must be valid to report a mean. "
@@ -1069,7 +1084,7 @@ def standards(profiles, accepted, *, rubric=None, md=False, legacy=False):
         ], ordered=True, style="method-steps"),
 
         heading("3. What the studies found"),
-        paragraph("These historical results describe the original review instructions. The English response instructions have not been independently validated."),
+        paragraph(limits),
         heading("Ranking accepted and rejected submissions", 4, anchor="why-body-unscored"),
         paragraph(ranking + "Ranking the accepted paper higher earns one point, a tie earns half and chance averages 50%.", rank_lead),
         paragraph(body_rates + "Body findings can include correctable typos. They guide revision and do not reduce the introduction score."),
@@ -1195,7 +1210,8 @@ def _markdown(r, profiles, accepted, records, rubric):
     out.extend(md_intro(intro, accepted, rubric))
     out.extend(md_body(body, records))
     out.extend(["<details><summary>Technical audit and receipts</summary>", audit(r, md=True), "</details>",
-                standards(profiles, accepted, rubric=rubric, md=True, legacy="aggregation" not in intro)])
+                standards(profiles, accepted, rubric=rubric, md=True, legacy="aggregation" not in intro,
+                          protocol=r.get("intro_protocol"))])
     return "\n\n".join(out) + "\n"
 
 
@@ -1221,7 +1237,8 @@ def _html(r, profiles, accepted, records, rubric):
         overview(r, profiles, accepted, records, md=False),
         intro_section(r["intro"], accepted, rubric), body_section(r["body"], records),
         '<details class="audit" id="audit"><summary>Technical audit and receipts</summary>', audit(r), "</details></main>",
-        standards(profiles, accepted, rubric=rubric, legacy="aggregation" not in r["intro"]), '<script type="text/javascript">',
+        standards(profiles, accepted, rubric=rubric, legacy="aggregation" not in r["intro"],
+                  protocol=r.get("intro_protocol")), '<script type="text/javascript">',
         (ASSETS / "report.js").read_text(encoding="utf-8"), "</script></body></html>\n",
     ])
 

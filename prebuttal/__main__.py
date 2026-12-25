@@ -9,6 +9,7 @@ from pathlib import Path
 from jsonschema import ValidationError
 
 from . import review, save
+from .model import REPLAY_PROTOCOLS
 from .output import publish, stage_reports
 from .progress import cli_progress
 from .references import read_rubric
@@ -53,6 +54,10 @@ def main(argv=None):
     )
     p.add_argument("--intro-only", action="store_true", help="skip the body check")
     p.add_argument(
+        "--replay", choices=REPLAY_PROTOCOLS,
+        help="use local files and cached responses only (en-v1, previous v1-author, or frozen v1)",
+    )
+    p.add_argument(
         "-q", "--quiet", action="store_true", help="hide progress but still show errors and reasons for missing results"
     )
     p.add_argument(
@@ -78,6 +83,7 @@ def main(argv=None):
                 result = review(
                     args.manuscript,
                     mode="intro" if args.intro_only else "full",
+                    replay=args.replay,
                     progress=progress,
                 )
                 progress.start("Writing reports")

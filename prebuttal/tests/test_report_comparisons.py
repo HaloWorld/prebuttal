@@ -148,6 +148,7 @@ def test_invalid_middle_read_leaves_a_gap_and_no_feedback(tmp_path, failure):
 def test_old_aggregate_still_validates_and_never_invents_a_comparison(transfer_report):
     report = transfer_report
     report["schema_version"] = "1.2.0"
+    del report["intro_protocol"]
     with pytest.raises(ValidationError):
         validate(report)
     report["intro"] = introduction(report)
@@ -302,6 +303,7 @@ def test_saved_passage_cannot_supply_an_unrelated_preview(transfer_report):
 def test_v13_only_keeps_evidence_where_it_was_saved(transfer_report):
     report = transfer_report
     report["schema_version"] = "1.3.0"
+    del report["intro_protocol"]
     report["intro"] = introduction(report)
     for item in report["intro"]["items"].values():
         if not item["boundary_warning"]:

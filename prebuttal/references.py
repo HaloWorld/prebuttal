@@ -83,35 +83,34 @@ class Rubric(NamedTuple):
     half_points: str
     questions: dict[str, str]
     levels: dict[str, list[str]]
+    instructions: str
 
 
-def _rubric_text():
+def standard_text(path: Path, label: str):
     """Use the wheel's own RECORD when installed. A checkout has no package hash."""
-    raw = RUBRIC_PATH.read_bytes()
+    raw = path.read_bytes()
     try:
         files = metadata.files("prebuttal") or ()
     except metadata.PackageNotFoundError:
         files = ()
     for entry in files:
-        if (
-            entry.name != RUBRIC_PATH.name
-            or entry.locate().resolve() != RUBRIC_PATH.resolve()
-        ):
+        if entry.name != path.name or entry.locate().resolve() != path.resolve():
             continue
         if entry.hash:
             actual = hashlib.new(entry.hash.mode, raw).digest()
             if urlsafe_b64encode(actual).rstrip(b"=").decode() != entry.hash.value:
                 raise ValueError(
-                    "Installed English rubric changed. Reinstall Prebuttal and retry."
+                    f"Installed {label} changed. Reinstall Prebuttal and retry."
                 )
         break
     return raw.decode("utf-8").replace("\r\n", "\n")
 
 
 def read_rubric():
-    """Read the opening paragraphs and named score tables from the English standard."""
+    """Build the scoring text and report descriptions from the same named sections."""
     sections = {}
-    for section in re.split(r"^## ", _rubric_text(), flags=re.MULTILINE)[1:]:
+    text = standard_text(RUBRIC_PATH, "English rubric")
+    for section in re.split(r"^## ", text, flags=re.MULTILINE)[1:]:
         title, _, body = section.partition("\n")
         title = title.strip()
         if title in sections or ("| Score |" in body and title not in INTRO.values()):
@@ -144,10 +143,17 @@ def read_rubric():
             raise ValueError(f"Expected rubric levels 0 through 4 for {title}.")
         levels[dim] = [rows[str(i)] for i in range(5)]
 
+    # The preamble and the guide to reading a report are for authors only.
+    scoring = ("Central claim", "Score scale", "Evidence and judgment", "Half points", *INTRO.values())
+    instructions = []
+    for title in scoring:
+        opening(title)
+        instructions.append("\n\n".join([f"## {title}", *sections[title]]))
     return Rubric(
         opening("Central claim"),
         opening("Score scale"),
         opening("Half points"),
         questions,
         levels,
+        "\n\n".join(instructions),
     )

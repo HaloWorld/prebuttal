@@ -1,4 +1,4 @@
-"""The English standard feeds both reports. The model keeps the frozen V1 protocol."""
+"""One English standard feeds the current scoring request and both report formats."""
 
 import hashlib
 from base64 import urlsafe_b64encode
@@ -23,6 +23,7 @@ def standard(tmp_path, monkeypatch):
         "# Rubric",
         "## Central claim\n\nClaim rule.",
         "## Score scale\n\nScale rule.",
+        "## Evidence and judgment\n\nEvidence rule.",
         "## Half points\n\nHalf point rule.",
     ]
     for dim, title in reversed(INTRO.items()):
@@ -59,18 +60,19 @@ def test_report_uses_english_sections_and_scores_by_name(
             assert "Half point rule." in guide
 
 
-def test_model_uses_only_the_frozen_protocol(standard):
+def test_english_edits_change_only_current_scoring_requests(standard, monkeypatch, tmp_path):
     payload = {"test": "frozen-contract"}
+    frozen = request_for("v1", payload)
+    prior = request_for("v1", payload, english=True)
     original = author_request("v1", payload)
-    assert (
-        original["custom_id"]
-        == "4229118d866baa034fc51d9aa137579766af72bff0f1d06a70b0884e0fcc7195"
-    )
-    protocol = rubric.RUBRIC.read_text(encoding="utf-8")
-    for request in (original, request_for("v1", payload)):
-        prompt = request["body"]["input"][0]["content"]
-        assert protocol in prompt and "Claim rule." not in prompt
-    standard.unlink()
+    assert "Claim rule." in original["body"]["input"][0]["content"]
+    text = standard.read_text(encoding="utf-8")
+    standard.write_text(text.replace("Claim rule.", "New rule."), encoding="utf-8")
+    assert original["custom_id"] != author_request("v1", payload)["custom_id"]
+    assert request_for("v1", payload) == frozen
+    assert request_for("v1", payload, english=True) == prior
+    monkeypatch.setattr(rubric, "RUBRIC", tmp_path / "missing-v1.md")
+    standard.write_text(text + "\n\n## Reading the reported score\n\nFor authors only.")
     assert author_request("v1", payload) == original
 
 

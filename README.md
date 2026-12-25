@@ -13,7 +13,9 @@ python -m pip install .
 prebuttal --version
 ```
 
-This source build is `1.3.0.dev0`. The package and report format have separate versions. The [archived examples](docs/README.md#examples) work without a key.
+This source build is `1.3.0.dev1`. The package and report format have separate versions. The [archived examples](docs/README.md#examples) work without a key.
+
+The introduction reader now scores in English. Equivalence with earlier scores is untested. After an upgrade, a normal run may request four new introduction reads. Use [offline replay](docs/README.md#replay-a-cached-review) to reopen earlier results without charges.
 
 **A live review sends screened manuscript text to the OpenAI API and can incur charges.** Use a manuscript you may share. Set `OPENAI_API_KEY` in the environment or a local `.env` file. The reader needs access to `gpt-6.2-sol`.
 

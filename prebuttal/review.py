@@ -11,6 +11,7 @@ from .inputs import load_input
 from .model import (
     AXES,
     INTRO,
+    INTRO_PROTOCOL,
     LEVELS,
     SCHEMA_VERSION,
     TIP,
@@ -24,7 +25,7 @@ from .model import (
     validate,
 )
 from .progress import Progress
-from .reader import Reader, Unavailable, billing
+from .reader import Reader, Unavailable, billing, english_instructions
 from .source import blocked, input_issue, prepare
 from .storage import cache_dir
 
@@ -311,7 +312,10 @@ def read_body(source, reader, evidence, progress):
 
 def run_source(source, mode, reader, progress):
     evidence, body_evidence = Evidence(), Evidence()
-    body_reader = Reader(reader.cache, reader.transport, reader.offline, before_submit=reader.before_submit)
+    body_reader = Reader(
+        reader.cache, reader.transport, reader.offline,
+        before_submit=reader.before_submit, replay=reader.replay,
+    )
     body_progress = progress.branch()
     body_notes = list(source.body_check["notes"])
     intro_ok = not blocked(source.intro_check)
@@ -389,6 +393,7 @@ def run_source(source, mode, reader, progress):
         progress.note(f"Citations verified using local context {len(evidence.context_notes)}")
     result = {
         "schema_version": SCHEMA_VERSION,
+        "intro_protocol": reader.protocol,
         "generated_at": date.today().isoformat(),
         "mode": mode,
         "source_id": source.ident,
@@ -412,12 +417,14 @@ def review(
     transport="sync",
     cache=None,
     offline=False,
+    replay=None,
     progress=None,
 ):
     """Review a local path (including a LaTeX main file), public URL/ID, text or dict.
 
     mode="full" also reviews body risks. anonymity="strict" screens the original
     input. offline=True uses previously saved documents and reader receipts only.
+    replay="v1" or "v1-author" selects a historical protocol and implies offline mode.
     Repeating a cached full review can make one request for failed body citations.
     An optional progress(message) callback receives the stages that actually run.
     """
@@ -425,9 +432,12 @@ def review(
         raise ValueError("Choose a valid review mode and anonymity setting.")
     directory = cache_dir(cache)
     notify = progress if isinstance(progress, Progress) else Progress(progress)
-    reader = Reader(directory, transport, offline, before_submit=notify.before_submit)
+    reader = Reader(directory, transport, offline, before_submit=notify.before_submit, replay=replay)
+    if reader.protocol == INTRO_PROTOCOL:
+        # Fail before a document download or a concurrent claim request can start.
+        english_instructions()
     notify.start("Reading manuscript")
-    paper = load_input(manuscript, mode, directory, offline)
+    paper = load_input(manuscript, mode, directory, reader.offline)
     notify.start("Checking and numbering passages")
     source = prepare(paper, mode, anonymity)
     return run_source(source, mode, reader, notify)
