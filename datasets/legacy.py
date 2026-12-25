@@ -1,4 +1,4 @@
-"""Read existing snapshots in place, using their original checks and redactions."""
+"""Read the collection's pinned public snapshots with their original redactions."""
 
 import gzip
 import json
@@ -11,6 +11,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RANKS = ("A", "B", "C", "outside")
 MANIFEST = "9b8d7e4a3a8bce88c1b3001bef02d7c8dc506d2f4ddb42c9631fb029bced2539"
+# Every edition is required, even a roster with no readable introductions.
+# Pin the manifests here. Each one pins the row counts and bytes of its four tables.
+EDITION_MANIFESTS = {
+    "iclr-2026": "5126c26c728c09f3bd1fc4ca4e4e7fdfa31eb9b42efa985ec82dd2599ec81032",
+    "iclr-2027": "93ec56d6ac7228915880725ac39f0ab54428b4db180d1858547378f2b97b3552",
+    "neurips-2021": "6c4cb9b08519b0c3d4133e00590a240aaf75a4f320cf75f2192479f10588ecb0",
+    "neurips-2026": "492ac5933368ab45dd76f718eb80139d43c323eda305973f5289e402656368e4",
+}
 # Inclusive physical line numbers in the hash-locked TXT, identified before scoring.
 # These are bylines, grant/contact footnotes, running venue headers or split URLs.
 OMIT = {
@@ -36,13 +44,18 @@ def digest(raw):
 
 
 def lock_read(path, expected):
-    raw = path.read_bytes()
+    name = f"{path.parent.name}/{path.name}"
+    try:
+        raw = path.read_bytes()
+    except FileNotFoundError as exc:
+        raise ValueError(f"Missing registered source: {name}") from exc
     if digest(raw) != expected:
-        raise ValueError("Registered source changed: " + path.name)
+        raise ValueError(f"Registered source changed: {name}")
     return raw
 
 
 def records(raw):
+    """Read the compressed historical receipts used by reference calibration."""
     return [json.loads(line) for line in gzip.decompress(raw).splitlines() if line]
 
 
@@ -138,38 +151,55 @@ def ccf():
 
 
 def _table(manifest, directory, name, key="id"):
-    filename = name + ".jsonl.gz"
-    rows = records(lock_read(directory / filename, manifest["sha256"][filename]))
-    indexed = {row[key]: row for row in rows}
-    if len(indexed) != len(rows):
-        raise ValueError(f"Duplicate {key} in {directory.name}/{filename}")
+    parts = manifest["tables"][name]
+    if not parts:
+        raise ValueError(f"No files registered for {directory.name}/{name}")
+    indexed = {}
+    for part in parts:
+        filename = part["file"]
+        lines = lock_read(directory / filename, part["sha256"]).splitlines()
+        if len(lines) != part["rows"]:
+            raise ValueError(f"Wrong row count in {directory.name}/{filename}")
+        for line in lines:
+            row = json.loads(line)
+            if row[key] in indexed:
+                raise ValueError(f"Duplicate {key} in {directory.name}/{filename}")
+            indexed[row[key]] = row
     return indexed
 
 
-def benchmark():
-    editions = ROOT / "evaluation/benchmark_v1/data/peer_editions"
+def peer_editions():
+    editions = ROOT / "datasets/peer_editions"
     versions = {
         "deadline_markdown": "submitted",
         "pre_review_pdf_transcription": "pre_review",
         "archived_anonymous_pdf": "unknown",
     }
-    for path in sorted(editions.glob("*/manifest.json")):
-        manifest = json.loads(path.read_bytes())
+    for edition, expected in EDITION_MANIFESTS.items():
+        path = editions / edition / "manifest.json"
+        manifest = json.loads(lock_read(path, expected))
+        conference = manifest["edition"].replace(" ", "-")
+        if conference.lower() != edition:
+            raise ValueError(f"Wrong edition in {edition}/manifest.json")
         roster = _table(manifest, path.parent, "roster")
         inputs = _table(manifest, path.parent, "inputs", "blind_id")
         scores = _table(manifest, path.parent, "early_scores")
         decisions = _table(manifest, path.parent, "outcomes")
+        if scores.keys() - roster.keys() or decisions.keys() - roster.keys():
+            raise ValueError(f"Score or decision outside the roster in {edition}")
         for key, row in roster.items():
             if row["status"] != "ready":
                 continue
-            item = inputs.pop(row["blind_id"])
+            item = inputs.pop(row["blind_id"], None)
+            if item is None:
+                raise ValueError(f"Missing or reused introduction in {edition}")
             intro = item["introduction"]
             if not (
                 sha256(intro.encode()).hexdigest()
                 == item["content_sha256"]
                 == row["content_sha256"]
             ):
-                raise ValueError(f"Introduction mismatch in {path.parent.name}")
+                raise ValueError(f"Introduction mismatch in {edition}")
             outcome = decisions.get(key, {})
             decision = None
             if outcome.get("status") == "included":
@@ -178,13 +208,13 @@ def benchmark():
             before = score.get("timing") == "before_rebuttal"
             ratings = score["ratings"] if score.get("status") == "observed" else []
             yield {
-                "conference": manifest["edition"].replace(" ", "-"),
+                "conference": conference,
                 "manuscript_version": versions[row["source_form"]],
                 "introduction": intro,
                 "decision": decision,
                 "reviews": [(None, rating, before) for rating in ratings],
                 "source": {
-                    "manifest": str(path.relative_to(ROOT)),
+                    "manifest": path.relative_to(ROOT).as_posix(),
                     "key": key,
                     "forum": key,  # The roster's forum field is a URL. Its id is the submission ID.
                     "blind_id": row["blind_id"],
@@ -193,4 +223,4 @@ def benchmark():
                 },
             }
         if inputs:
-            raise ValueError(f"Unmatched introductions in {path.parent.name}")
+            raise ValueError(f"Unmatched introductions in {edition}")

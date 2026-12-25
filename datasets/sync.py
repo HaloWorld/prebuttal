@@ -269,16 +269,21 @@ def _build(db, archive, snapshot=None, *, verify=True):
         CREATE TABLE revisions (kind TEXT, original TEXT, revised TEXT, original_sha256 TEXT,
             revised_sha256 TEXT, PRIMARY KEY(original, revised));
     """)
-    originals = failed = 0
+    # Reject incomplete checkout data before requesting any optional PDFs.
+    pdfs = []
     for row in legacy.ccf():
         _insert(db, row)
+        pdfs.append(row["source"])
+    for row in legacy.peer_editions():
+        _insert(db, row)
+
+    originals = failed = 0
+    for pdf in pdfs:
         try:
-            originals += archive.read(row["source"], optional=True) is not None
+            originals += archive.read(pdf, optional=True) is not None
         except (OSError, ValueError) as exc:
             failed += 1
-            print(f"CCF {row['source']['key']}: {exc}", file=sys.stderr)
-    for row in legacy.benchmark():
-        _insert(db, row)
+            print(f"CCF {pdf['key']}: {exc}", file=sys.stderr)
     for row in additions(archive):
         _insert(db, row)
     if snapshot:

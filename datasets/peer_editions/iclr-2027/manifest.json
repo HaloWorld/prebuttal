@@ -1,0 +1,214 @@
+{
+  "edition": "ICLR 2027",
+  "frame": "All unique IDs in the published October 2026 paper-only ICLR 2027 extraction",
+  "catalog_submissions": 42429,
+  "frame_rows": 42344,
+  "reserve": 2048,
+  "prediction_prefix": 128,
+  "selection": "ascending SHA-256(review-intro-v1|ICLR 2027|<OpenReview ID>); take positions before input QC",
+  "catalog_date": "2026-10-04",
+  "paper_snapshot_commit_time": "2026-10-16T00:28:18Z",
+  "planned_review_release": "2026-11-05",
+  "catalog_url": "https://huggingface.co/datasets/woog/open-text-detector-papers/blob/b9bfffba0c81927866a747d48c6c259fb42edd76/README.md",
+  "submission_schedule": "https://iclr.cc/Conferences/2027/AuthorGuidelines",
+  "sources": {
+    "iclr27.parquet": {
+      "url": "https://huggingface.co/datasets/woog/open-text-detector-papers/resolve/b9bfffba0c81927866a747d48c6c259fb42edd76/clean/iclr-2027.parquet",
+      "size": 1492695999,
+      "sha256": "badbcdf5340c3a48786cc44ab0fad9087b1fbfcca0ad27ffff99dbd305f94371"
+    },
+    "iclr27-direct.parquet": {
+      "url": "https://huggingface.co/datasets/woog/open-text-detector-papers/resolve/b9bfffba0c81927866a747d48c6c259fb42edd76/direct/iclr-2027.parquet",
+      "size": 1649758725,
+      "sha256": "107e3d9c701e000b191297380db8ffd2672dafa00835d6b36878cee29a667a05"
+    }
+  },
+  "raw_projection": [
+    "paper_id",
+    "openreview_id",
+    "pdf_sha256",
+    "text_sha256",
+    "text",
+    "year",
+    "conference",
+    "title"
+  ],
+  "clean_projection": [
+    "paper_id",
+    "openreview_id",
+    "pdf_sha256",
+    "text_sha256",
+    "text",
+    "year",
+    "conference",
+    "title",
+    "source_text_sha256",
+    "cleanup_version"
+  ],
+  "source_status": {
+    "ready": 1832,
+    "unverified matching numbered section 2": 125,
+    "unverified numbered introduction": 61,
+    "identity or decision marker": 7,
+    "unverified original anonymous submission header": 7,
+    "instruction-like text in manuscript": 9,
+    "clean introduction heading not uniquely located": 5,
+    "section length outside range": 2
+  },
+  "first_128_status": {
+    "ready": 117,
+    "unverified matching numbered section 2": 7,
+    "unverified numbered introduction": 4
+  },
+  "use": "Two matching text layers of the same anonymous submitted PDF; identification and boundaries checked on the raw layer. No decisions or reviews read.",
+  "tables": {
+    "roster": [
+      {
+        "file": "roster-001.jsonl",
+        "rows": 548,
+        "sha256": "7f6ccf2090c47605322320c49e2abdc3e178ef0cc856dbebf1bf0bed7ba4f9c0"
+      },
+      {
+        "file": "roster-002.jsonl",
+        "rows": 551,
+        "sha256": "6c5607cc3d0f88033c498f7b7eb2c6b9ce3af599cc5f0446755547af4fefe293"
+      },
+      {
+        "file": "roster-003.jsonl",
+        "rows": 550,
+        "sha256": "f63aee319007fe394ed2df6e770a80a18cc3280b02ed01fa2f33faed673aa350"
+      },
+      {
+        "file": "roster-004.jsonl",
+        "rows": 399,
+        "sha256": "bcc81a21e8139c968e8ea740566a0f9d4db669fb57b20ab8926558bfc8238a74"
+      }
+    ],
+    "inputs": [
+      {
+        "file": "inputs-001.jsonl",
+        "rows": 81,
+        "sha256": "cce775a7fbc97c81ae017822b3c2d689f090863bb853d6ba42a396bd92d80db8"
+      },
+      {
+        "file": "inputs-002.jsonl",
+        "rows": 85,
+        "sha256": "f4f12badeba923219a374850cb395450afa7dd2672a8115b6891cb79740d5e7c"
+      },
+      {
+        "file": "inputs-003.jsonl",
+        "rows": 86,
+        "sha256": "7d1519239bbbff296ce094918a4862b08cfb3c10d8fb8509a28fea58980a3294"
+      },
+      {
+        "file": "inputs-004.jsonl",
+        "rows": 87,
+        "sha256": "b3a4ee25ae7d7a4f505bfa80c72b94204ff272dfa3793d9d576c7de9cc30f158"
+      },
+      {
+        "file": "inputs-005.jsonl",
+        "rows": 86,
+        "sha256": "31eb746ea2b6b9e2cf487d86cc630e79b1ce548f1ea475d85b9ad85574f014dc"
+      },
+      {
+        "file": "inputs-006.jsonl",
+        "rows": 85,
+        "sha256": "d55221bc05afef7984e01f90205c4d77ba117fe5e758fff8cdf432f4f0de8abe"
+      },
+      {
+        "file": "inputs-007.jsonl",
+        "rows": 86,
+        "sha256": "390865c5b1616df429655e1de0a7b61208eee4ce10d94d8d73ec55cc9b6cc0a6"
+      },
+      {
+        "file": "inputs-008.jsonl",
+        "rows": 86,
+        "sha256": "7eebff75e1212a66acca6a7a6fa28b238b068804e1047c2a608dedab27d4fd51"
+      },
+      {
+        "file": "inputs-009.jsonl",
+        "rows": 81,
+        "sha256": "de313c9ac245956340b028a471ab484949e45f5423d7819a4b001c5e9fb18ca9"
+      },
+      {
+        "file": "inputs-010.jsonl",
+        "rows": 88,
+        "sha256": "a671385c0cb40f8af5ae4670c7e012f3dc0abf24ab0bfb5256866117e6e34750"
+      },
+      {
+        "file": "inputs-011.jsonl",
+        "rows": 87,
+        "sha256": "baf7e80f3cc9974155dd5b59a5ef93e7523884d4c0d16b93b4b81a0f7a66679f"
+      },
+      {
+        "file": "inputs-012.jsonl",
+        "rows": 83,
+        "sha256": "6e1faf910589b08202cea24564d9224c27348d9d162a6bf0804c94183a25097b"
+      },
+      {
+        "file": "inputs-013.jsonl",
+        "rows": 83,
+        "sha256": "27847a4f641c335b0fade3b4ca07d7cf45d6263e176f4121a940f0c506c20b7e"
+      },
+      {
+        "file": "inputs-014.jsonl",
+        "rows": 84,
+        "sha256": "3fde9688ca7000516f67ef4c2a5898f3cb15db2e95c3fbd6b7ecdeb847da46aa"
+      },
+      {
+        "file": "inputs-015.jsonl",
+        "rows": 84,
+        "sha256": "a0e4bc235e27c47815553edc34e0a6e9d7ab1fbb6804c5bfc0124f75cc022f2e"
+      },
+      {
+        "file": "inputs-016.jsonl",
+        "rows": 89,
+        "sha256": "9e8065aa71270c4d68e9422367595725bd6d50c39d847fc02e7173dee839fdd3"
+      },
+      {
+        "file": "inputs-017.jsonl",
+        "rows": 85,
+        "sha256": "e0c4f02d03aff875e856cfd315d877f3df1624eac887377ced07928cd3e60da2"
+      },
+      {
+        "file": "inputs-018.jsonl",
+        "rows": 82,
+        "sha256": "422ab45dbddd1a4047cb17ea79d4cb6afb8346a1b28f23bf4c9d5e43fbc5f32a"
+      },
+      {
+        "file": "inputs-019.jsonl",
+        "rows": 83,
+        "sha256": "c1256c9b1a6b6ea0f67bdd5a2b55c7184f7ebc96d2e307253feca1bc01a15543"
+      },
+      {
+        "file": "inputs-020.jsonl",
+        "rows": 87,
+        "sha256": "04ae42103dccb8f4503e61a97fce3c78a7ba6d60f81b34abe50f7d42c3159ab9"
+      },
+      {
+        "file": "inputs-021.jsonl",
+        "rows": 83,
+        "sha256": "a3469d16f51ec435c71fc1be7b3b9a0f659b6371a2b73a7af7a6403c13d1692e"
+      },
+      {
+        "file": "inputs-022.jsonl",
+        "rows": 51,
+        "sha256": "1112daff0f8521ad7c3d773a980ab5abd248e457f236dde3e2ab9fba97a38713"
+      }
+    ],
+    "outcomes": [
+      {
+        "file": "outcomes.jsonl",
+        "rows": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "early_scores": [
+      {
+        "file": "early_scores.jsonl",
+        "rows": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
+  }
+}

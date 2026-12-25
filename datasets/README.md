@@ -7,13 +7,31 @@ python -m pip install .
 python -m datasets sync
 ```
 
-The first sync requests the 120 original CCF PDFs (about 400 MiB) from their source sites and reads the existing snapshots in place. Use `python -m datasets sync --offline` to start with the snapshots alone. A public checkout alone indexes 2,324 introductions and 1,279 human ratings, without body sections. The [private archive](#private-archive) adds the historical studies when available. The separate 610 historical comments have no verified match to these manuscript versions and stay out of the index.
+The first sync verifies the [public snapshots](#public-snapshots) and requests the 120 original CCF PDFs (about 400 MiB) from their source sites. Use `python -m datasets sync --offline` to start with the snapshots alone. A public checkout indexes 2,324 introductions and 1,279 human ratings, without body sections. The [private archive](#private-archive) adds the historical studies when available. The separate 610 historical comments have no verified match to these manuscript versions and stay out of the index.
 
 Run sync again after `git pull`. Each run checks the original bytes, fetches missing or damaged public files when online and rebuilds the local index. Private inputs are never fetched. Set `PREBUTTAL_DATA` to change the default directory `~/.local/share/prebuttal`. Back up `raw/` together with `history.sha256` when present and restrict access to both. An upstream site can change or remove a file. The derived `papers.sqlite3` is replaceable.
 
 - Exit 0 means the selected sync completed. Offline mode skips absent historical PDFs.
 - Exit 1 means some historical PDFs failed. The index still uses the separately verified introductions. Rerun to retry.
 - Exit 2 means the index could not be built. The previous index and verified downloads remain available.
+
+## Public snapshots
+
+The collection includes the [CCF development set](#ccf-development-set) and four [conference snapshots](peer_editions/). With Prebuttal installed, the `datasets/` directory alone is sufficient for an offline rebuild. Neither the frozen benchmark nor Git history is required. After sync, `sources(key)["manifest"]` points to the collection's copy. The submission and manuscript IDs are unchanged.
+
+| Snapshot | Indexed introductions | Human ratings on those versions |
+| --- | ---: | ---: |
+| CCF development set | 120 | 0 |
+| ICLR 2026 | 266 | 1,030 |
+| ICLR 2027 | 1,832 | 0 |
+| NeurIPS 2021 | 106 | 249 |
+| NeurIPS 2026 | 0 | 0 |
+
+NeurIPS 2026 has a roster and decisions but no verified anonymous inputs. ICLR 2027 was captured before decisions. Empty tables in both snapshots are intentional and required. Missing decisions and scores stay unknown.
+
+Each table uses plain UTF-8 JSONL, one record per line. Larger tables are split at record boundaries for review. Open the manifest for [ICLR 2026](peer_editions/iclr-2026/manifest.json), [ICLR 2027](peer_editions/iclr-2027/manifest.json), [NeurIPS 2021](peer_editions/neurips-2021/manifest.json) or [NeurIPS 2026](peer_editions/neurips-2026/manifest.json) for the ordered files, row counts and SHA-256 hashes. Concatenating the parts in order reproduces the exact decompressed bytes of the original table.
+
+[`legacy.py`](legacy.py) pins each required manifest. Sync checks every file and the links between tables before downloading PDFs. If a required file is missing or changed, restore the indicated snapshot from the same checkout revision and rerun sync. Use [source references](#add-a-source) for additions. Keep the original snapshots intact.
 
 ## Read the data
 

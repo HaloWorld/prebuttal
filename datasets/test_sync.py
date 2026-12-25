@@ -1,18 +1,39 @@
 """Exercise sync with synthetic inputs only. Never contact an upstream host."""
 
-import gzip
 import json
+import sys
 from hashlib import sha256
 
 import pytest
 
 import datasets
 from datasets import legacy, sync
+from datasets.__main__ import main
 from prebuttal.tests.author_cases import PAPER, pdf_bytes
 
 
 def pin(url, raw):
     return {"url": url, "sha256": sha256(raw).hexdigest()}
+
+
+def test_checkout_includes_registered_editions():
+    # Only verify the packaged bytes. Never decode manuscript or review rows here.
+    root = legacy.ROOT / "datasets/peer_editions"
+    assert {p.name for p in root.iterdir() if p.is_dir()} == legacy.EDITION_MANIFESTS.keys()
+    for name, expected in legacy.EDITION_MANIFESTS.items():
+        folder = root / name
+        manifest = json.loads(legacy.lock_read(folder / "manifest.json", expected))
+        assert set(manifest["tables"]) == {"roster", "inputs", "early_scores", "outcomes"}
+        paths = set()
+        for parts in manifest["tables"].values():
+            assert parts
+            for part in parts:
+                path = folder / part["file"]
+                assert path.suffix == ".jsonl" and path not in paths
+                paths.add(path)
+                raw = legacy.lock_read(path, part["sha256"])
+                assert raw.count(b"\n") == part["rows"]
+        assert paths == set(folder.glob("*.jsonl"))
 
 
 @pytest.fixture
@@ -22,6 +43,7 @@ def checkout(tmp_path, monkeypatch):
     monkeypatch.setenv("PREBUTTAL_DATA", str(tmp_path / "data"))
     monkeypatch.setattr(legacy, "ROOT", root)
     monkeypatch.setattr(legacy, "ccf", list)
+    monkeypatch.setattr(legacy, "EDITION_MANIFESTS", {})
     monkeypatch.setattr(sync, "MANIFEST", root / "sources.jsonl")
     monkeypatch.setattr(sync, "fetch", lambda url: pytest.fail(f"Unexpected request for {url}"))
     return root
@@ -109,10 +131,7 @@ def test_reviews_require_matched_forum_and_early_evidence(checkout):
         sync.sync(offline=True)
 
 
-@pytest.fixture
-def benchmark_path(checkout):
-    path = checkout / "evaluation/benchmark_v1/data/peer_editions/test"
-    path.mkdir(parents=True)
+def edition_tables():
     intro = PAPER["introduction"]
     fingerprint = sha256(intro.encode()).hexdigest()
     roster = {
@@ -124,40 +143,175 @@ def benchmark_path(checkout):
         "content_sha256": fingerprint,
         "version_sha256": "1" * 64,
     }
-    tables = {
-        "roster": roster,
-        "inputs": {"blind_id": "blind", "introduction": intro, "content_sha256": fingerprint},
-        "early_scores": {
-            "id": "entry",
-            "status": "observed",
-            "ratings": [4],
-            "timing": "predecision_snapshot",
-        },
-        "outcomes": {"id": "entry", "status": "included", "label": "Accept (Poster)"},
+    return {
+        "roster": [roster],
+        "inputs": [{"blind_id": "blind", "introduction": intro, "content_sha256": fingerprint}],
+        "early_scores": [
+            {"id": "entry", "status": "observed", "ratings": [4], "timing": "predecision_snapshot"}
+        ],
+        "outcomes": [{"id": "entry", "status": "included", "label": "Accept (Poster)"}],
     }
-    hashes = {}
-    for name, row in tables.items():
-        file = path / f"{name}.jsonl.gz"
-        blob = gzip.compress(json.dumps(row).encode())
-        file.write_bytes(blob)
-        hashes[file.name] = sha256(blob).hexdigest()
-    (path / "manifest.json").write_text(json.dumps({"edition": "ICLR 2026", "sha256": hashes}))
+
+
+def write_edition(checkout, tables, edition="ICLR 2026", *, split=False):
+    slug = edition.lower().replace(" ", "-")
+    path = checkout / "datasets/peer_editions" / slug
+    path.mkdir(parents=True)
+    manifest = {"edition": edition, "tables": {}}
+    for name, rows in tables.items():
+        parts = manifest["tables"][name] = []
+        chunks = [[row] for row in rows] if split and rows else [rows]
+        for i, chunk in enumerate(chunks, 1):
+            file = path / (f"{name}-{i:03}.jsonl" if split else f"{name}.jsonl")
+            blob = b"".join(json.dumps(row).encode() + b"\n" for row in chunk)
+            file.write_bytes(blob)
+            parts.append(
+                {"file": file.name, "rows": len(chunk), "sha256": sha256(blob).hexdigest()}
+            )
+    raw = json.dumps(manifest).encode()
+    (path / "manifest.json").write_bytes(raw)
+    legacy.EDITION_MANIFESTS[slug] = sha256(raw).hexdigest()
     return path
 
 
-def test_legacy_join_preserves_unknowns_and_checks_bytes(benchmark_path):
+@pytest.fixture
+def edition_path(checkout):
+    return write_edition(checkout, edition_tables())
+
+
+def test_edition_join_preserves_unknowns_and_checks_bytes(edition_path):
     assert sync.sync(offline=True) == 0
     (result,) = datasets.query(conference="ICLR-2026", decision="Poster")
     assert result["manuscript_version"] == "unknown"
+    assert (
+        datasets.sources(result["id"])["manifest"]
+        == "datasets/peer_editions/iclr-2026/manifest.json"
+    )
     assert datasets.reviews(result["id"]) == [{"text": None, "rating": 4}]
     assert datasets.reviews(result["id"], before_rebuttal=True) == []
-    (benchmark_path / "inputs.jsonl.gz").write_bytes(b"changed")
-    with pytest.raises(ValueError, match="changed"):
+    (edition_path / "inputs.jsonl").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="changed: iclr-2026/inputs"):
         sync.sync(offline=True)
     assert datasets.manuscript(result["id"]) == {"introduction": PAPER["introduction"], "body": []}
 
 
-def test_benchmark_and_added_version_share_one_submission(benchmark_path):
+def test_all_parts_are_required_and_joined_by_id(checkout):
+    rows = edition_tables()
+    other = "Second anonymous introduction."
+    content = sha256(other.encode()).hexdigest()
+    rows["roster"].append(
+        dict(
+            rows["roster"][0],
+            id="second",
+            blind_id="two",
+            version_sha256="2" * 64,
+            content_sha256=content,
+        )
+    )
+    rows["inputs"].insert(0, {"blind_id": "two", "introduction": other, "content_sha256": content})
+    rows["early_scores"].append(dict(rows["early_scores"][0], id="second", ratings=[7]))
+    path = write_edition(checkout, rows, split=True)
+    assert sync.sync(offline=True) == 0
+    papers = datasets.query()
+    assert len(papers) == 2
+    (second,) = [p for p in papers if p["decision"] is None]
+    assert datasets.manuscript(second["id"])["introduction"] == other
+    assert datasets.reviews(second["id"]) == [{"text": None, "rating": 7}]
+    (path / "inputs-002.jsonl").unlink()
+    with pytest.raises(ValueError, match="Missing registered source: iclr-2026/inputs-002"):
+        sync.sync(offline=True)
+    assert datasets.query() == papers
+
+
+@pytest.mark.parametrize(
+    "missing", ["collection", "edition", "manifest.json", "early_scores.jsonl"]
+)
+def test_missing_snapshot_stops_cli_and_preserves_index(edition_path, missing, monkeypatch, capsys):
+    assert sync.sync(offline=True) == 0
+    capsys.readouterr()
+    index = datasets.data_dir() / "papers.sqlite3"
+    previous = index.read_bytes()
+    target = {"collection": edition_path.parent, "edition": edition_path}.get(
+        missing, edition_path / missing
+    )
+    target.rename(edition_path.parent.parent / "removed")
+    monkeypatch.setattr(sys, "argv", ["datasets", "sync", "--offline"])
+    assert main() == 2
+    output = capsys.readouterr()
+    assert not output.out and "Missing registered source: iclr-2026/" in output.err
+    assert index.read_bytes() == previous
+
+
+def test_manifest_cannot_authorize_its_own_replacement_tables(edition_path):
+    path = edition_path / "manifest.json"
+    manifest = json.loads(path.read_bytes())
+    file = edition_path / "early_scores.jsonl"
+    file.write_bytes(b"")
+    manifest["tables"]["early_scores"][0].update(sha256=sha256(b"").hexdigest(), rows=0)
+    path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="changed: iclr-2026/manifest.json"):
+        sync.sync(offline=True)
+    assert not (datasets.data_dir() / "papers.sqlite3").exists()
+
+
+@pytest.mark.parametrize("missing", ["manifest.json", "inputs.jsonl"])
+def test_empty_edition_is_required_even_when_another_edition_has_data(
+    checkout, edition_path, missing
+):
+    tables = {
+        "roster": [{"id": "missing", "status": "unavailable"}],
+        "inputs": [],
+        "early_scores": [],
+        "outcomes": [],
+    }
+    empty = write_edition(checkout, tables, "Example 2027")
+    assert sync.sync(offline=True) == 0
+    assert len(datasets.query()) == 1
+    (empty / missing).unlink()
+    with pytest.raises(ValueError, match="Missing registered source: example-2027/"):
+        sync.sync(offline=True)
+
+
+@pytest.mark.parametrize(
+    "table, error",
+    [
+        ("roster", "Duplicate id"),
+        ("inputs", "Missing or reused introduction"),
+        ("early_scores", "outside the roster"),
+        ("outcomes", "outside the roster"),
+    ],
+)
+def test_snapshot_requires_consistent_keys(checkout, table, error):
+    rows = edition_tables()
+    if table == "roster":
+        rows[table] *= 2
+    elif table == "inputs":
+        rows[table][0]["blind_id"] = "unmatched"
+    else:
+        rows[table][0]["id"] = "unmatched"
+    write_edition(checkout, rows, split=True)
+    with pytest.raises(ValueError, match=error):
+        sync.sync(offline=True)
+
+
+def test_wrong_registered_count_stops_before_optional_downloads(edition_path, monkeypatch):
+    path = edition_path / "manifest.json"
+    manifest = json.loads(path.read_bytes())
+    manifest["tables"]["inputs"][0]["rows"] = 2
+    path.write_text(json.dumps(manifest))
+    legacy.EDITION_MANIFESTS[edition_path.name] = sha256(path.read_bytes()).hexdigest()
+    paper = dict(
+        PAPER,
+        source=pin("https://example.org/paper.pdf", b"old bytes"),
+        conference="Example-2025",
+        manuscript_version="unknown",
+    )
+    monkeypatch.setattr(legacy, "ccf", lambda: [paper])
+    with pytest.raises(ValueError, match="Wrong row count in iclr-2026/inputs"):
+        sync.sync()
+
+
+def test_edition_and_added_version_share_one_submission(edition_path):
     payload = json.dumps(PAPER).encode()
     ref = pin("https://example.org/revised.json", payload)
     raw = datasets.data_dir() / "raw"
