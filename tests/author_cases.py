@@ -3,6 +3,7 @@
 import io
 import json
 from copy import deepcopy
+from typing import TypedDict
 
 from jsonschema import Draft202012Validator
 from pypdf import PdfWriter
@@ -10,8 +11,14 @@ from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from prebuttal.model import AXES, INTRO
 
+
+class Manuscript(TypedDict):
+    introduction: str
+    body: list[dict[str, str]]
+
+
 INTRO_TEXT = "We present a listening test for speech quality under unseen recording conditions. Matched judgments are compared with the strongest existing speech metric."
-PAPER = {
+PAPER: Manuscript = {
     "introduction": INTRO_TEXT,
     "body": [
         {
@@ -43,11 +50,11 @@ def answers():
         "recognized": False,
         "unusable": False,
         "exclusion_reason_zh": "",
-        "reservations_zh": {k: "The measurement scope remains unclear." for k in INTRO},
+        "reservations_zh": dict.fromkeys(INTRO, "The measurement scope remains unclear."),
         "judgments": {k: deepcopy(one) for k in INTRO},
         "support_roles": {"scope": [1], "results": [1]},
         "paper_type": "resource",
-        "revisions": {k: "State the recording conditions and the baseline metric." for k in INTRO},
+        "revisions": dict.fromkeys(INTRO, "State the recording conditions and the baseline metric."),
     }
     claims = {
         "status": "ready",
@@ -76,7 +83,7 @@ def answers():
                     "references": [{"block": b, "quote": q}],
                 }
             ]
-            for a, (v, b, q) in zip(AXES, seq)
+            for a, (v, b, q) in zip(AXES, seq, strict=True)
         },
     }
     return {"v1": v1, "claims": claims, "risks": body}

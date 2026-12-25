@@ -84,7 +84,7 @@ def cli_progress(stream, quiet=False):
                 active[key] = (start, now)
             # Keep live rows to one line. Completed entries retain their full text.
             width = max(1, _columns(stream) - 12)
-            for timer, (message, _) in zip(timers(now), active.values()):
+            for timer, (message, _) in zip(timers(now), active.values(), strict=True):
                 label = message if len(message) <= width else message[:width - 1] + "…"
                 rows.append(f"{timer}  {label}")
             stream.write(top + "\n".join(row + "\033[K" for row in rows) + ("" if active else "\n"))

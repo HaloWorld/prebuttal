@@ -2,29 +2,51 @@
 
 Manuscript 6a0e7009 · Schema v1.0.0 · Full manuscript
 
-**Introduction score 10.5 / 16**
+## Claim selected for scoring
+
+> Some pushforwards of a standard Gaussian through a single-hidden-layer ReLU network resist learning by polynomial-time statistical query \(SQ\) algorithms in the worst case. This holds even with logarithmically many ReLUs per output coordinate and polynomially bounded weights.
+
+[Check intro sources](#intro-support)
+
+<details id="claims" class="targets"><summary>Compare claims</summary>
+
+### Selected separately for the body check
+
+<a id="target-1"></a>
+
+① There is a family of small, one-hidden-layer ReLU Gaussian pushforwards that are a constant total variation distance from a standard Gaussian, yet no efficient statistical query \(SQ\) algorithm can distinguish all members from that Gaussian.
+
+> **A009** yet no efficient SQ algorithm can distinguish them from a Gaussian
+
+<a id="target-2"></a>
+
+② The distinguishing lower bound also rules out efficient improper learning in the SQ model: allowing the learner to output a distribution outside the network class does not avoid the lower bound.
+
+> **A010** this implies hardness even of improperly learning such pushforwards
+
+<a id="target-3"></a>
+
+③ A finite-time ODE perturbation yields a ReLU network with polynomially bounded weights while preserving the low-degree moments of its Gaussian pushforward.
+
+> **A016** the low-degree moments of the corresponding pushforwards remain unchanged over time
+
+</details>
+
+## What to check first
+
+1. [Does duplicating output coordinates preserve the claimed Gaussian indistinguishability?](#risk-promise_match-1) · High risk · Evidence for the stated claims
+2. [For which noise scales and moment orders does separation persist after smoothing?](#risk-robustness-1) · Minor issue · Robustness and ablations
+3. [The diagonal factors in the rewrite of equation \(2\) may appear in reverse order. The text only establishes where the issue might arise.](#risk-rigor-1) · Minor issue · Rigor of the argument or design
+
+Body review · 1 high risk · 2 minor.
+
+<details><summary>10.5 / 16 · Introduction score · Reference groups</summary>
 
 Higher than 95.7% of accepted papers (243/254, with 5 tied).
 
 This comparison shows where the introduction ranks among accepted papers. It cannot predict acceptance.
 
-## Central claim
 
-> Some pushforwards of a standard Gaussian through a single-hidden-layer ReLU network resist learning by polynomial-time statistical query \(SQ\) algorithms in the worst case. This holds even with logarithmically many ReLUs per output coordinate and polynomially bounded weights.
-
-## What to check first
-
-Check the high-risk findings first (1).
-
-High risk (1) · Minor issue (2) · External detail (2)
-
-1. [Does duplicating output coordinates preserve the claimed Gaussian indistinguishability?](#risk-promise_match-1) High risk · Evidence for the stated claims
-2. [For which noise scales and moment orders does separation persist after smoothing?](#risk-robustness-1) Minor issue · Robustness and ablations
-3. [The diagonal factors in the rewrite of equation \(2\) may appear in reverse order. The text only establishes where the issue might arise.](#risk-rigor-1) Minor issue · Rigor of the argument or design
-
-Check each suggestion against the cited passage. A verbatim quote can still leave the interpretation open.
-
-<details><summary>Introduction scores and reference means</summary>
 
 | Reference group | Papers | Advance | Mechanism | Evidence | Impact | Total |
 |---|---|---|---|---|---|---|
@@ -50,6 +72,18 @@ Check each suggestion against the cited passage. A verbatim quote can still leav
 
 **Suggested revision** Compare the two lower bounds side by side under matching input dimensions, network depths and weight constraints.
 
+<details><summary>Source passages</summary>
+
+> **I0081** When $x$ is Gaussian, the aforementioned work of \[CGKM22\] derives hardness for learning two-hidden-layer networks with polynomial size for all SQ algorithms, as well as under cryptographic assumptions \(see also \[DV21\]\).
+
+> **I0082** It is not hard to show \(see supplement\) that this lower bound immediately implies a lower bound for the unsupervised problem.
+
+> **I0026** We show there is no polynomial-time statistical query \(SQ\) algorithm which can learn the distribution of $f\\left\( g\\right\)$ , when $g \\sim \\mathcal{N}\\left\( {0,\\mathrm{{Id}}}\\right\)$ and each output coordinate of $f$ is a one-hidden-layer neural networks of logarithmic hidden size.
+
+> **I0034** - Any ${SQ}$ algorithm which can distinguish between ${D}\_{f}$ and $\\mathcal{N}\\left\( {0,\\mathrm{{Id}}}\\right\)$ with high probability for all $f \\in \\mathcal{F}$ requires ${d}^{\\omega \\left\( 1\\right\) }$ time and/or samples.
+
+</details>
+
 <details><summary>Scoring criteria (0–4)</summary>
 
 | Level | Criteria |
@@ -64,20 +98,6 @@ Half points require evidence beyond the lower level and one specific gap to the 
 
 </details>
 
-<details><summary>Source passages</summary>
-
-> **I0081** When $x$ is Gaussian, the aforementioned work of \[CGKM22\] derives hardness for learning two-hidden-layer networks with polynomial size for all SQ algorithms, as well as under cryptographic assumptions \(see also \[DV21\]\).
-
-> **I0082** It is not hard to show \(see supplement\) that this lower bound immediately implies a lower bound for the unsupervised problem.
-
-> **I0026** We show there is no polynomial-time statistical query \(SQ\) algorithm which can learn the distribution of $f\\left\( g\\right\)$ , when $g \\sim \\mathcal{N}\\left\( {0,\\mathrm{{Id}}}\\right\)$ and each output coordinate of $f$ is a one-hidden-layer neural networks of logarithmic hidden size.
-
-> **I0034** - Any ${SQ}$ algorithm which can distinguish between ${D}\_{f}$ and $\\mathcal{N}\\left\( {0,\\mathrm{{Id}}}\\right\)$ with high probability for all $f \\in \\mathcal{F}$ requires ${d}^{\\omega \\left\( 1\\right\) }$ time and/or samples.
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
-
 <a id="intro-mechanism"></a>
 
 ### ② How the mechanism works 2.5 / 4
@@ -87,6 +107,18 @@ I = Introduction · B = Body · A = Archived introduction
 **Main concern** The introduction describes reducing weights while preserving low-order moments. The cited passages leave a gap between one-dimensional moment matching and a high-dimensional hard instance that stays small.
 
 **Suggested revision** After the moment-preserving construction, explain how the high-dimensional embedding satisfies the network size limit.
+
+<details><summary>Source passages</summary>
+
+> **I0049** \[DKS17\] showed that if $D$ ’s moments match those of $\\mathcal{N}\\left\( {0,1}\\right\)$ up to some degree $m$ , then under mild conditions, any SQ algorithm for this task requires at least ${d}^{\\Omega \\left\( m\\right\) }$ queries \(Lemma 3.3\).
+
+> **I0061** It is not hard to ensure the existence of such $f$ with essentially infinite weights \(Corollary 4.2 and Lemma 4.4\).
+
+> **I0063** We design and analyze a certain ODE which defines a one-parameter family of perturbations to $f$ , such that the low-degree moments of the corresponding pushforwards remain unchanged over time.
+
+> **I0064** By evolving along this family over an inverse-polynomial time scale, we obtain a network with polynomially bounded weights whose pushforward matches the low-degree moments of $\\mathcal{N}\\left\( {0,1}\\right\)$ .
+
+</details>
 
 For ②, explain how the evaluation distinguishes competing explanations, which assumptions the theorem needs, or how the observations rule out confounders. Avoid inventing a mechanism to raise the score.
 
@@ -105,20 +137,6 @@ Half points require evidence beyond the lower level and one specific gap to the 
 
 </details>
 
-<details><summary>Source passages</summary>
-
-> **I0049** \[DKS17\] showed that if $D$ ’s moments match those of $\\mathcal{N}\\left\( {0,1}\\right\)$ up to some degree $m$ , then under mild conditions, any SQ algorithm for this task requires at least ${d}^{\\Omega \\left\( m\\right\) }$ queries \(Lemma 3.3\).
-
-> **I0061** It is not hard to ensure the existence of such $f$ with essentially infinite weights \(Corollary 4.2 and Lemma 4.4\).
-
-> **I0063** We design and analyze a certain ODE which defines a one-parameter family of perturbations to $f$ , such that the low-degree moments of the corresponding pushforwards remain unchanged over time.
-
-> **I0064** By evolving along this family over an inverse-polynomial time scale, we obtain a network with polynomially bounded weights whose pushforward matches the low-degree moments of $\\mathcal{N}\\left\( {0,1}\\right\)$ .
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
-
 <a id="intro-support"></a>
 
 ### ③ Evidence for the claim 3 / 4
@@ -128,6 +146,18 @@ I = Introduction · B = Body · A = Archived introduction
 **Main concern** The result establishes a worst-case hard family in the SQ model. General computational intractability and a matching upper bound remain open.
 
 **Suggested revision** Give the output dimensions and error conditions separately for the learning lower bound and Gaussian testing result. Cite the corresponding theorem numbers.
+
+<details><summary>Source passages</summary>
+
+> **I0026** We show there is no polynomial-time statistical query \(SQ\) algorithm which can learn the distribution of $f\\left\( g\\right\)$ , when $g \\sim \\mathcal{N}\\left\( {0,\\mathrm{{Id}}}\\right\)$ and each output coordinate of $f$ is a one-hidden-layer neural networks of logarithmic hidden size.
+
+> **I0032** - For all $f \\in \\mathcal{F},{\\mathrm{d}}\_{\\mathrm{{TV}}}\\left\( {\\mathcal{N}\\left\( {0,\\mathrm{{Id}}}\\right\) ,{D}\_{f}}\\right\) = \\Omega \\left\( 1\\right\) ,{}^{1}$
+
+> **I0033** - Every output coordinate of $f$ is a sum of $O\\left\( {\\log d/\\log \\log d}\\right\)$ ReLUs, with poly\(d\)-bounded weights.
+
+> **I0034** - Any ${SQ}$ algorithm which can distinguish between ${D}\_{f}$ and $\\mathcal{N}\\left\( {0,\\mathrm{{Id}}}\\right\)$ with high probability for all $f \\in \\mathcal{F}$ requires ${d}^{\\omega \\left\( 1\\right\) }$ time and/or samples.
+
+</details>
 
 <details><summary>Scoring criteria (0–4)</summary>
 
@@ -143,20 +173,6 @@ Half points require evidence beyond the lower level and one specific gap to the 
 
 </details>
 
-<details><summary>Source passages</summary>
-
-> **I0026** We show there is no polynomial-time statistical query \(SQ\) algorithm which can learn the distribution of $f\\left\( g\\right\)$ , when $g \\sim \\mathcal{N}\\left\( {0,\\mathrm{{Id}}}\\right\)$ and each output coordinate of $f$ is a one-hidden-layer neural networks of logarithmic hidden size.
-
-> **I0032** - For all $f \\in \\mathcal{F},{\\mathrm{d}}\_{\\mathrm{{TV}}}\\left\( {\\mathcal{N}\\left\( {0,\\mathrm{{Id}}}\\right\) ,{D}\_{f}}\\right\) = \\Omega \\left\( 1\\right\) ,{}^{1}$
-
-> **I0033** - Every output coordinate of $f$ is a sum of $O\\left\( {\\log d/\\log \\log d}\\right\)$ ReLUs, with poly\(d\)-bounded weights.
-
-> **I0034** - Any ${SQ}$ algorithm which can distinguish between ${D}\_{f}$ and $\\mathcal{N}\\left\( {0,\\mathrm{{Id}}}\\right\)$ with high probability for all $f \\in \\mathcal{F}$ requires ${d}^{\\omega \\left\( 1\\right\) }$ time and/or samples.
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
-
 <a id="intro-leverage"></a>
 
 ### ④ Significance and impact 2 / 4
@@ -166,6 +182,18 @@ I = Introduction · B = Body · A = Archived introduction
 **Main concern** The SQ obstruction persists even when the learner may output any approximating distribution. The introduction leaves its verifiable downstream implications across different tasks unclear.
 
 **Suggested revision** Specify which SQ learners the lower bound rules out, including their tolerance and query budget.
+
+<details><summary>Source passages</summary>
+
+> **I0009** The learner is given $n$ samples from $D$ , and their goal is to output the description of some distribution which is close to $D$ .
+
+> **I0026** We show there is no polynomial-time statistical query \(SQ\) algorithm which can learn the distribution of $f\\left\( g\\right\)$ , when $g \\sim \\mathcal{N}\\left\( {0,\\mathrm{{Id}}}\\right\)$ and each output coordinate of $f$ is a one-hidden-layer neural networks of logarithmic hidden size.
+
+> **I0036** Note this implies hardness even of improperly learning such pushforwards: not only is it hard to recover the parameters of the network or output a network close to the underlying distribution ${D}\_{f}$ , but it is hard to learn any distribution close
+
+> **I0037** to ${D}\_{f}$ .
+
+</details>
 
 <details><summary>Scoring criteria (0–4)</summary>
 
@@ -181,51 +209,9 @@ Half points require evidence beyond the lower level and one specific gap to the 
 
 </details>
 
-<details><summary>Source passages</summary>
-
-> **I0009** The learner is given $n$ samples from $D$ , and their goal is to output the description of some distribution which is close to $D$ .
-
-> **I0026** We show there is no polynomial-time statistical query \(SQ\) algorithm which can learn the distribution of $f\\left\( g\\right\)$ , when $g \\sim \\mathcal{N}\\left\( {0,\\mathrm{{Id}}}\\right\)$ and each output coordinate of $f$ is a one-hidden-layer neural networks of logarithmic hidden size.
-
-> **I0036** Note this implies hardness even of improperly learning such pushforwards: not only is it hard to recover the parameters of the network or output a network close to the underlying distribution ${D}\_{f}$ , but it is hard to learn any distribution close
-
-> **I0037** to ${D}\_{f}$ .
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
-
 <a id="body-heading"></a>
 
 ## Body review checklist
-
-<details><summary>Introduction claims checked against the body (3)</summary>
-
-<a id="target-1"></a>
-
-① There is a family of small, one-hidden-layer ReLU Gaussian pushforwards that are a constant total variation distance from a standard Gaussian, yet no efficient statistical query \(SQ\) algorithm can distinguish all members from that Gaussian.
-
-> **A009** yet no efficient SQ algorithm can distinguish them from a Gaussian
-
-I = Introduction · B = Body · A = Archived introduction
-
-<a id="target-2"></a>
-
-② The distinguishing lower bound also rules out efficient improper learning in the SQ model: allowing the learner to output a distribution outside the network class does not avoid the lower bound.
-
-> **A010** this implies hardness even of improperly learning such pushforwards
-
-I = Introduction · B = Body · A = Archived introduction
-
-<a id="target-3"></a>
-
-③ A finite-time ODE perturbation yields a ReLU network with polynomially bounded weights while preserving the low-degree moments of its Gaussian pushforward.
-
-> **A016** the low-degree moments of the corresponding pushforwards remain unchanged over time
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
 
 <a id="risk-promise_match-1"></a>
 
@@ -239,8 +225,6 @@ If increasing dimension this way changes the testing problem, the higher-dimensi
 
 > **B0056** by a padding argument \(i.e. by duplicating output coordinates\)
 
-I = Introduction · B = Body · A = Archived introduction
-
 <a id="risk-robustness-1"></a>
 
 ### For which noise scales and moment orders does separation persist after smoothing?
@@ -250,8 +234,6 @@ Minor issue (clarify the text or correct a typo) · Robustness and ablations
 **What to check** Include the dependence of the noise scale on the moment order in the bound. State the result for fixed noise scales separately.
 
 > **B0132** we convolve a suitable scaling of the pushforward by a thin Gaussian
-
-I = Introduction · B = Body · A = Archived introduction
 
 <a id="risk-rigor-1"></a>
 
@@ -265,8 +247,6 @@ The diagonal factors in the rewrite of equation \(2\) may appear in reverse orde
 
 > **B0107** Then \(2\) is equivalent to
 
-I = Introduction · B = Body · A = Archived introduction
-
 <a id="risk-rigor-2"></a>
 
 ### Rigor of the argument or design
@@ -278,8 +258,6 @@ The argument for invertibility and continuity refers to a supplementary proof. T
 **What to check** Give the supplementary lemma number and state the assumptions needed to invoke it in the main text.
 
 > **B0116** Fact 2.1, see supplement
-
-I = Introduction · B = Body · A = Archived introduction
 
 <a id="risk-comparators_cost-1"></a>
 
@@ -293,11 +271,11 @@ The comparison to earlier two-hidden-layer results refers to the supplement for 
 
 > **B0030** \(see supplement\) that this lower bound immediately implies a lower bound for the unsupervised problem
 
-I = Introduction · B = Body · A = Archived introduction
-
 <details><summary>Technical audit and receipts</summary>
 
 Manuscript 6a0e7009973d6159266fffd6
+
+I = Introduction · B = Body · A = Archived introduction
 
 | Scope | Anonymity | Completeness |
 |---|---|---|
@@ -314,7 +292,7 @@ Body — The review uses the original body block IDs.
 
 Body — Exact quotation matches and judgment accuracy are assessed separately.
 
-Verified 24 text citations and 0 figure citations by block and file hash. Failed checks — 0. Each use of a passage counts separately.
+Verified 24 text citations and 0 figure citations by block and file hash. Failed checks — 0. Each use counts separately. Verification checks where a passage appears. You decide whether it supports the reader’s conclusion.
 
 Each row shows the original receipt. The total includes only new usage and charges for this run.
 
@@ -349,7 +327,7 @@ Open “Scoring criteria \(0–4\)” under each recommendation to compare the e
 ### 2. How the review works
 
 1. **Screen and number the text** By default, local processing removes front-page names and affiliations, acknowledgments and references, and masks email addresses and project links. The reader receives only screened blocks \(I for introduction, B for body\). If the reader recognizes the specific paper, it abstains and the read is marked missing.
-2. **Score the introduction** gpt-6.2-sol uses medium reasoning and the frozen V1 rubric without seeing the body. For one central claim it records four reservations, then selects passages, explains each judgment and assigns a score. Claims of priority, SOTA labels and the number of benchmarks earn no credit on their own. From v1.2.0, at least three of four independent reads must be valid to report a mean. The read closest to the four dimension means supplies the quotations and advice. A warning marks scores that straddle 2 or span at least one point. Older reports retain their single-read scores.
+2. **Score the introduction** The default reader uses gpt-6.2-sol with medium reasoning and the frozen V1 rubric without seeing the body. For one central claim it records four reservations, then selects passages, explains each judgment and assigns a score. Claims of priority, SOTA labels and the number of benchmarks earn no credit on their own. From v1.2.0, at least three of four independent reads must be valid to report a mean. The read closest to the four dimension means supplies the default claim and advice. A warning marks scores that straddle 2 or span at least one point. Older reports retain their single-read scores.
 3. **Check the body independently** A separate step extracts 1–3 claims from the introduction, each linked to a passage. The body reader checks the claims without seeing the introduction score.
 4. **Verify the evidence** Each quotation must match a unique, verbatim span in a numbered block of the screened text. The report stores its character offsets. Only whole introduction excerpts with substantive text may include redaction markers. Claim and body quotations must avoid them. A joined line break can be restored only from a unique source match. Half points require a one-sentence explanation. Dimension ③ needs a citation for the claim scope and, for a score of 2 or above, a result citation. The program checks the format and excerpt IDs. Each withheld module includes a reason. If the introduction fails input checks, the body cannot be checked.
 

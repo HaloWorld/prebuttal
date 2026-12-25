@@ -394,14 +394,27 @@ def input_issue(checks):
 class Source:
     ident: str
     paper_type: str
-    intro: dict
-    original_excerpts: dict
-    joined_tails: dict
+    intro: dict[str, str]
+    original_excerpts: dict[str, str]
+    joined_tails: dict[str, str]
     intro_text: str
-    body: dict
+    body: dict[str, str]
     sections: dict
     intro_check: dict
     body_check: dict
+
+
+def malformed_table(text):
+    """Only compare a table's own rows, identified by a Markdown divider."""
+    for has_pipe, lines in groupby(text.splitlines(), key=lambda line: "|" in line):
+        if not has_pipe:
+            continue
+        rows = [re.split(r"(?<!\\)\|", line.strip().removeprefix("|").removesuffix("|")) for line in lines]
+        if len(rows) < 2 or not all(re.fullmatch(r"\s*:?-+:?\s*", c) for c in rows[1]):
+            continue
+        if any(len(row) != len(rows[1]) for row in rows):
+            return True
+    return False
 
 
 def prepare(paper, mode, anonymity="author"):
@@ -511,15 +524,8 @@ def prepare(paper, mode, anonymity="author"):
             body, sections, bibliography_at
         ):
             lim.append("The body needs identifiable results and a conclusion or discussion, or clearly delimited theoretical statements and proofs.")
-        for s in body.values():
-            rows_table = [
-                line.strip().strip("|").split("|")
-                for line in s.splitlines()
-                if line.lstrip().startswith("|")
-            ]
-            if rows_table and len({len(cells) for cells in rows_table}) > 1:
-                lim.append("Inconsistent table column counts. Supply the original table.")
-                break
+        if any(malformed_table(text) for text in body.values()):
+            lim.append("Inconsistent table column counts. Supply the original table.")
         bc = check(front_for_check + "\n" + joined, identities, urls, lim)
         if anonymity == "author":
             bc["notes"].append(AUTHOR_NOTE)

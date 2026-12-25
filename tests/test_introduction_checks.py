@@ -4,9 +4,9 @@ import json
 from unittest.mock import patch
 
 import pytest
-
 from author_cases import INTRO_TEXT, PAPER, answers, fake_transport
-from prebuttal import review, rubric
+
+from prebuttal import introduction, review, rubric
 from prebuttal.model import Evidence, EvidenceError, sha
 from prebuttal.reader import Unavailable
 from prebuttal.review import intro_result, selected_citations, targets_result
@@ -64,7 +64,7 @@ def test_identical_complete_passages_are_distinguished_by_id_only_for_scoring(tm
     with patch("prebuttal.reader.batch.run", side_effect=fake_transport(replies, [])):
         result = review(paper, mode="full", transport="batch", cache=tmp_path)
     assert result["intro"]["aggregation"]["valid_runs"] == 4
-    citations = result["intro"]["items"]["support"]["citations"]
+    citations = introduction(result)["items"]["support"]["citations"]
     assert [c["block"] for c in citations] == ["I0003", "I0001"]
     for c in citations:
         assert (c["quote"], c["source_sha256"], c["start"], c["end"]) == (

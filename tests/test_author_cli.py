@@ -5,8 +5,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import pytest
-
 from author_cases import PAPER, answers, fake_transport
+
 from prebuttal.__main__ import main
 from prebuttal.output import FILES
 

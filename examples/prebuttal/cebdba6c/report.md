@@ -2,31 +2,51 @@
 
 Manuscript cebdba6c · Schema v1.0.0 · Full manuscript
 
-**Introduction score 6.5 / 16**
+## Claim selected for scoring
+
+> Near convergence, training deep ReLU networks by mini-batch SGD with weight decay biases the weight matrices toward low rank. Smaller batches tend to produce lower ranks.
+
+[Check intro sources](#intro-support)
+
+<details id="claims" class="targets"><summary>Compare claims</summary>
+
+### Selected separately for the body check
+
+<a id="target-1"></a>
+
+① Near convergence, mini-batch SGD with weight decay biases learned weight matrices toward low rank.
+
+> **A003** results in a low-rank bias in their weight matrices
+
+<a id="target-2"></a>
+
+② Smaller mini-batches tend to produce lower-rank learned weight matrices; the introduction promises both a theoretical explanation and empirical validation.
+
+> **A004** with smaller batch sizes, the rank of the learned matrices tends to decrease
+
+<a id="target-3"></a>
+
+③ Mini-batch update noise can persist even when the expected update is near zero: the introduction claims persistence under specified conditions for convolutional networks and even asymptotically for fully connected networks with weight decay and a batch size below the dataset size.
+
+> **A005** SGD noise must always be present, even asymptotically
+
+</details>
+
+## What to check first
+
+1. [Does weight movement between epochs establish persistent mini-batch noise at fixed weights?](#risk-promise_match-1) · High risk · Evidence for the stated claims
+2. [The introduction describes near-convergence conditions and how rank varies with batch size. It leaves open how stochastic updates and weight decay jointly produce the trend and which alternative explanations can be ruled out.](#intro-mechanism) · Mechanism · Single read below level 2
+3. [The result advances our understanding of training bias in nonlinear networks. The introduction leaves open whether low-rank bias improves generalization or enables previously infeasible downstream work.](#intro-leverage) · Impact · Single read below level 2
+
+Body review · 1 high risk · 3 minor. [See all body issues (4)](#body-heading)
+
+<details><summary>6.5 / 16 · Introduction score · Reference groups</summary>
 
 Higher than 13.8% of accepted papers (35/254, with 12 tied).
 
 This comparison shows where the introduction ranks among accepted papers. It cannot predict acceptance.
 
-## Central claim
 
-> Near convergence, training deep ReLU networks by mini-batch SGD with weight decay biases the weight matrices toward low rank. Smaller batches tend to produce lower ranks.
-
-## What to check first
-
-Check the high-risk findings first (1).
-
-High risk (1) · Minor issue (3)
-
-1. [Does weight movement between epochs establish persistent mini-batch noise at fixed weights?](#risk-promise_match-1) High risk · Evidence for the stated claims
-2. [The introduction describes near-convergence conditions and how rank varies with batch size. It leaves open how stochastic updates and weight decay jointly produce the trend and which alternative explanations can be ruled out.](#intro-mechanism) Mechanism · Single read below level 2
-3. [The result advances our understanding of training bias in nonlinear networks. The introduction leaves open whether low-rank bias improves generalization or enables previously infeasible downstream work.](#intro-leverage) Impact · Single read below level 2
-
-[See all body issues (4)](#body-heading)
-
-Check each suggestion against the cited passage. A verbatim quote can still leave the interpretation open.
-
-<details><summary>Introduction scores and reference means</summary>
 
 | Reference group | Papers | Advance | Mechanism | Evidence | Impact | Total |
 |---|---|---|---|---|---|---|
@@ -52,6 +72,18 @@ Check each suggestion against the cited passage. A verbatim quote can still leav
 
 **Suggested revision** Compare the cases covered by the top-layer and all-layer results side by side. State the training conditions needed to compare them.
 
+<details><summary>Source passages</summary>
+
+> **I0047** A recent paper \(Le &amp; Jegelka, 2022\) analyzes low-rank bias in neural networks trained with GF \(without regularization\).
+
+> **I0049** As a result, their analysis is only applicable under very specific conditions, such as when the data is linearly separable, and their low-rank analysis is limited to a set of linear layers aggregated at the top of the trained network.
+
+> **I0046** It is not directly related to the mechanism described in this paper, which applies to all layers in the network but only in the presence of regularization and SGD unlike \(Timor et al., 2022\).
+
+> **I0015** 1, we demonstrate that training neural networks with mini-batch SGD and weight decay results in a low-rank bias in their weight matrices.
+
+</details>
+
 <details><summary>Scoring criteria (0–4)</summary>
 
 | Level | Criteria |
@@ -67,20 +99,6 @@ Half points require evidence beyond the lower level and one specific gap to the 
 
 </details>
 
-<details><summary>Source passages</summary>
-
-> **I0047** A recent paper \(Le &amp; Jegelka, 2022\) analyzes low-rank bias in neural networks trained with GF \(without regularization\).
-
-> **I0049** As a result, their analysis is only applicable under very specific conditions, such as when the data is linearly separable, and their low-rank analysis is limited to a set of linear layers aggregated at the top of the trained network.
-
-> **I0046** It is not directly related to the mechanism described in this paper, which applies to all layers in the network but only in the presence of regularization and SGD unlike \(Timor et al., 2022\).
-
-> **I0015** 1, we demonstrate that training neural networks with mini-batch SGD and weight decay results in a low-rank bias in their weight matrices.
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
-
 <a id="intro-mechanism"></a>
 
 ### ② How the mechanism works 1 / 4
@@ -90,6 +108,18 @@ I = Introduction · B = Body · A = Archived introduction
 **Main concern** The introduction describes near-convergence conditions and how rank varies with batch size. It leaves open how stochastic updates and weight decay jointly produce the trend and which alternative explanations can be ruled out.
 
 **Suggested revision** Identify the intermediate step behind the small-batch bias. State which gradient quantity changes and how it enters the weight approximation bound.
+
+<details><summary>Source passages</summary>
+
+> **I0010** This setting considers the case where SGD reaches a point in training where the expected update is small in comparison to the actual weights’ norm.
+
+> **I0011** Our analysis is fairly generic: we consider deep ReLU networks trained with mini- batch SGD for minimizing a differentiable loss function with L2 regularization \(i.e., weight decay\).
+
+> **I0015** 1, we demonstrate that training neural networks with mini-batch SGD and weight decay results in a low-rank bias in their weight matrices.
+
+> **I0016** We theoretically demonstrate that when train- ing with smaller batch sizes, the rank of the learned matrices tends to decrease.
+
+</details>
 
 For ②, explain how the evaluation distinguishes competing explanations, which assumptions the theorem needs, or how the observations rule out confounders. Avoid inventing a mechanism to raise the score.
 
@@ -107,6 +137,16 @@ Half points require evidence beyond the lower level and one specific gap to the 
 
 </details>
 
+<a id="intro-support"></a>
+
+### ③ Evidence for the claim 2 / 4
+
+0.19 above the accepted mean
+
+**Main concern** The introduction announces a conditional theorem and empirical checks across architectures. It lacks a precise definition of the downward rank trend and a key control isolating the effect of batch size.
+
+**Suggested revision** Define numerical rank. Distinguish the approximation distance bounded by the theorem from the mean rank observed in experiments.
+
 <details><summary>Source passages</summary>
 
 > **I0010** This setting considers the case where SGD reaches a point in training where the expected update is small in comparison to the actual weights’ norm.
@@ -117,19 +157,7 @@ Half points require evidence beyond the lower level and one specific gap to the 
 
 > **I0016** We theoretically demonstrate that when train- ing with smaller batch sizes, the rank of the learned matrices tends to decrease.
 
-I = Introduction · B = Body · A = Archived introduction
-
 </details>
-
-<a id="intro-support"></a>
-
-### ③ Evidence for the claim 2 / 4
-
-0.19 above the accepted mean
-
-**Main concern** The introduction announces a conditional theorem and empirical checks across architectures. It lacks a precise definition of the downward rank trend and a key control isolating the effect of batch size.
-
-**Suggested revision** Define numerical rank. Distinguish the approximation distance bounded by the theorem from the mean rank observed in experiments.
 
 <details><summary>Scoring criteria (0–4)</summary>
 
@@ -145,20 +173,6 @@ Half points require evidence beyond the lower level and one specific gap to the 
 
 </details>
 
-<details><summary>Source passages</summary>
-
-> **I0010** This setting considers the case where SGD reaches a point in training where the expected update is small in comparison to the actual weights’ norm.
-
-> **I0011** Our analysis is fairly generic: we consider deep ReLU networks trained with mini- batch SGD for minimizing a differentiable loss function with L2 regularization \(i.e., weight decay\).
-
-> **I0015** 1, we demonstrate that training neural networks with mini-batch SGD and weight decay results in a low-rank bias in their weight matrices.
-
-> **I0016** We theoretically demonstrate that when train- ing with smaller batch sizes, the rank of the learned matrices tends to decrease.
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
-
 <a id="intro-leverage"></a>
 
 ### ④ Significance and impact 1 / 4
@@ -168,6 +182,18 @@ I = Introduction · B = Body · A = Archived introduction
 **Main concern** The result advances our understanding of training bias in nonlinear networks. The introduction leaves open whether low-rank bias improves generalization or enables previously infeasible downstream work.
 
 **Suggested revision** Specify the training phenomenon the result explains. If generalization gains remain untested, limit the claim to training bias.
+
+<details><summary>Source passages</summary>
+
+> **I0026** A prominent thread in the recent literature revolves around characterizing the implicit regularization of gradient-based optimization in the belief that this is key to generalization in deep learning.
+
+> **I0043** \(2022\) showed that for ReLU networks, GF generally does not minimize rank.
+
+> **I0046** It is not directly related to the mechanism described in this paper, which applies to all layers in the network but only in the presence of regularization and SGD unlike \(Timor et al., 2022\).
+
+> **I0015** 1, we demonstrate that training neural networks with mini-batch SGD and weight decay results in a low-rank bias in their weight matrices.
+
+</details>
 
 <details><summary>Scoring criteria (0–4)</summary>
 
@@ -183,51 +209,9 @@ Half points require evidence beyond the lower level and one specific gap to the 
 
 </details>
 
-<details><summary>Source passages</summary>
-
-> **I0026** A prominent thread in the recent literature revolves around characterizing the implicit regularization of gradient-based optimization in the belief that this is key to generalization in deep learning.
-
-> **I0043** \(2022\) showed that for ReLU networks, GF generally does not minimize rank.
-
-> **I0046** It is not directly related to the mechanism described in this paper, which applies to all layers in the network but only in the presence of regularization and SGD unlike \(Timor et al., 2022\).
-
-> **I0015** 1, we demonstrate that training neural networks with mini-batch SGD and weight decay results in a low-rank bias in their weight matrices.
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
-
 <a id="body-heading"></a>
 
 ## Body review checklist
-
-<details><summary>Introduction claims checked against the body (3)</summary>
-
-<a id="target-1"></a>
-
-① Near convergence, mini-batch SGD with weight decay biases learned weight matrices toward low rank.
-
-> **A003** results in a low-rank bias in their weight matrices
-
-I = Introduction · B = Body · A = Archived introduction
-
-<a id="target-2"></a>
-
-② Smaller mini-batches tend to produce lower-rank learned weight matrices; the introduction promises both a theoretical explanation and empirical validation.
-
-> **A004** with smaller batch sizes, the rank of the learned matrices tends to decrease
-
-I = Introduction · B = Body · A = Archived introduction
-
-<a id="target-3"></a>
-
-③ Mini-batch update noise can persist even when the expected update is near zero: the introduction claims persistence under specified conditions for convolutional networks and even asymptotically for fully connected networks with weight decay and a batch size below the dataset size.
-
-> **A005** SGD noise must always be present, even asymptotically
-
-I = Introduction · B = Body · A = Archived introduction
-
-</details>
 
 <a id="risk-promise_match-1"></a>
 
@@ -243,8 +227,6 @@ If these quantities differ, the asymptotic noise claim lacks a direct measuremen
 
 > **B0145** any convergence point of SGD corresponds to the zero function
 
-I = Introduction · B = Body · A = Archived introduction
-
 <a id="risk-robustness-1"></a>
 
 ### Several architectures show the low-rank trend. Did the noise experiments change architecture and batch size when they changed datasets?
@@ -255,8 +237,6 @@ Minor issue (clarify the text or correct a typo) · Robustness and ablations
 
 > **B0607** We repeated the experiment in Fig. 4 for training the models on
 
-I = Introduction · B = Body · A = Archived introduction
-
 <a id="risk-rigor-1"></a>
 
 ### The theorem bounds the distance from the weights to low-rank matrices. At what points during training do its assumptions yield a meaningful bound?
@@ -266,8 +246,6 @@ Minor issue (clarify the text or correct a typo) · Rigor of the argument or des
 **What to check** State the near-convergence assumption after the theorem. Report a checkpoint’s gradient norm and corresponding distance, or narrow the empirical interpretation.
 
 > **B0079** The following theorem provides an upper bound on the minimal distance between the network’s weight matrices and low-rank matrices.
-
-I = Introduction · B = Body · A = Archived introduction
 
 <a id="risk-comparators_cost-1"></a>
 
@@ -281,11 +259,11 @@ Minor issue (clarify the text or correct a typo) · Fair comparisons and hidden 
 
 > **B0608** in each setting to ensure that all models fit the training data perfectly
 
-I = Introduction · B = Body · A = Archived introduction
-
 <details><summary>Technical audit and receipts</summary>
 
 Manuscript cebdba6ce62733ab532db9b9
+
+I = Introduction · B = Body · A = Archived introduction
 
 | Scope | Anonymity | Completeness |
 |---|---|---|
@@ -302,7 +280,7 @@ Body — The review uses the original body block IDs.
 
 Body — Exact quotation matches and judgment accuracy are assessed separately.
 
-Verified 25 text citations and 0 figure citations by block and file hash. Failed checks — 0. Each use of a passage counts separately.
+Verified 25 text citations and 0 figure citations by block and file hash. Failed checks — 0. Each use counts separately. Verification checks where a passage appears. You decide whether it supports the reader’s conclusion.
 
 Each row shows the original receipt. The total includes only new usage and charges for this run.
 
@@ -337,7 +315,7 @@ Open “Scoring criteria \(0–4\)” under each recommendation to compare the e
 ### 2. How the review works
 
 1. **Screen and number the text** By default, local processing removes front-page names and affiliations, acknowledgments and references, and masks email addresses and project links. The reader receives only screened blocks \(I for introduction, B for body\). If the reader recognizes the specific paper, it abstains and the read is marked missing.
-2. **Score the introduction** gpt-6.2-sol uses medium reasoning and the frozen V1 rubric without seeing the body. For one central claim it records four reservations, then selects passages, explains each judgment and assigns a score. Claims of priority, SOTA labels and the number of benchmarks earn no credit on their own. From v1.2.0, at least three of four independent reads must be valid to report a mean. The read closest to the four dimension means supplies the quotations and advice. A warning marks scores that straddle 2 or span at least one point. Older reports retain their single-read scores.
+2. **Score the introduction** The default reader uses gpt-6.2-sol with medium reasoning and the frozen V1 rubric without seeing the body. For one central claim it records four reservations, then selects passages, explains each judgment and assigns a score. Claims of priority, SOTA labels and the number of benchmarks earn no credit on their own. From v1.2.0, at least three of four independent reads must be valid to report a mean. The read closest to the four dimension means supplies the default claim and advice. A warning marks scores that straddle 2 or span at least one point. Older reports retain their single-read scores.
 3. **Check the body independently** A separate step extracts 1–3 claims from the introduction, each linked to a passage. The body reader checks the claims without seeing the introduction score.
 4. **Verify the evidence** Each quotation must match a unique, verbatim span in a numbered block of the screened text. The report stores its character offsets. Only whole introduction excerpts with substantive text may include redaction markers. Claim and body quotations must avoid them. A joined line break can be restored only from a unique source match. Half points require a one-sentence explanation. Dimension ③ needs a citation for the claim scope and, for a score of 2 or above, a result citation. The program checks the format and excerpt IDs. Each withheld module includes a reason. If the introduction fails input checks, the body cannot be checked.
 

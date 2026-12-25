@@ -3,7 +3,9 @@
 import io
 import json
 import re
+import unicodedata
 from collections import Counter
+from itertools import takewhile
 from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import parse_qs, quote, unquote, urlsplit
@@ -13,7 +15,7 @@ from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
 from .model import sha
-from .source import markdown
+from .source import BIBLIOGRAPHY, markdown, private_section
 from .storage import digest, dump, write_bytes
 
 LIMIT = 48 * 1024 * 1024
@@ -23,12 +25,13 @@ NUMBER = r"(?:[1-9]\d?(?:\.\d{1,2})*|[IVX]{1,5})"
 INTRO = (
     r"(?:introduction(?:\s+and\s+(?:overview|motivation|background))?|引言|绪论|绪論)"
 )
+APPENDIX = r"(?:appendi(?:x|ces)(?:\s+[A-Z](?:[.: ]+.{1,65})?)?|supplementary material|附录)"
 COMMON = re.compile(
     rf"^(?:{INTRO}|abstract|background|related work|preliminaries|methods?|methodology|"
     r"experiments?(?: and results)?|evaluation|results?(?: and discussion)?|discussion|conclusions?"
     r"(?: and (?:future work|discussion|limitations))?|limitations?|references|bibliography|acknowledg(?:e)?ments?|"
-    r"appendi(?:x|ces)(?:\s+[A-Z])?|supplementary material|摘要|背景|相关工作|方法|实验|结果|讨论|结论|"
-    r"局限性|致[谢謝]|参考文献|參考文獻|附录)[.:：]?$",
+    rf"{APPENDIX}|摘要|背景|相关工作|方法|实验|结果|讨论|结论|"
+    r"局限性|致[谢謝]|参考文献|參考文獻)[.:：]?$",
     re.IGNORECASE,
 )
 NUMBERED = re.compile(rf"^({NUMBER})(?:[.)、]\s*|\s+)([^\d\W].{{0,95}})$")
@@ -113,14 +116,13 @@ def section_heading(line):
         number, title = match.groups()
         if (
             len(title.split()) <= 10
-            and not re.search(r"[;!?。！？=]|[.,:]$", title)
+            and not any(unicodedata.category(c) == "Sm" for c in title)
+            and not re.search(r"[;!?。！？]|[.,:]$", title)
             and (
                 COMMON.fullmatch(title) or title[0].isupper() or not title[0].isascii()
             )
         ):
             return number, title
-    if re.fullmatch(r"(?i)appendix\s+[a-z](?:[.: ]+.{1,65})?", line):
-        return "", line
     return None
 
 
@@ -132,26 +134,37 @@ def sectioned_text(text, mode, *, require_intro=False):
     marked = []
     intro_number = None
     end_seen = False
+    after_references = False
     for i, raw in enumerate(lines):
         line = raw.strip()
+        # Initials and equations can look like numbered sections. Reopen a
+        # bibliography only at an explicit or independently confirmed appendix.
+        if after_references:
+            if private_section(line) or re.fullmatch(rf"(?i){APPENDIX}[.:：]?", line):
+                marked.append("# " + line)
+            else:
+                marked.append(line.lstrip("#") if line.startswith("#") else raw)
+            continue
         if re.fullmatch(NUMBER + r"[.)]?", line) and i + 1 < len(lines):
             candidate = line + " " + lines[i + 1].strip()
             heading = section_heading(candidate)
-            if heading:
+            if heading and (not end_seen or COMMON.fullmatch(heading[1])):
                 lines[i + 1] = candidate
                 continue
         heading = section_heading(line)
         if heading:
             number, title = heading
             depth = number.count(".") + 1
+            if BIBLIOGRAPHY.fullmatch(title):
+                after_references = True
+                depth = 1
             if intro_number is None and re.fullmatch(INTRO, title, re.IGNORECASE):
                 intro_number = number
-            elif intro_number is not None and not end_seen:
-                # An extracted PDF can lose a parent heading. "2.1 Results"
-                # cannot be a child of "1 Introduction", even at greater depth.
-                if not number.startswith((intro_number or "1") + "."):
-                    end_seen = True
-                    depth = min(depth, intro_number.count(".") + 1)
+            # A PDF can lose a parent heading. "2.1 Results" cannot be a
+            # child of "1 Introduction", even at greater depth.
+            elif intro_number is not None and not end_seen and not number.startswith((intro_number or "1") + "."):
+                end_seen = True
+                depth = min(depth, intro_number.count(".") + 1)
             marked.append("#" * depth + " " + title)
         else:
             marked.append(raw)
@@ -164,11 +177,36 @@ def sectioned_text(text, mode, *, require_intro=False):
     return markdown(text, mode)
 
 
-def pdf_text(pages):
+def without_line_numbers(pages):
+    """Recognize a continuous margin counter repeated at the start of every page."""
+    if len(pages) < 2 or not pages[0] or pages[0][0] not in ("000", "001"):
+        return pages
+    first = int(pages[0][0])
+    count = len(list(takewhile(str.isdecimal, pages[0])))
+    if count < 10 or any(
+        len(lines) <= count or any(line != f"{first + page * count + i:03}" for i, line in enumerate(lines[:count]))
+        for page, lines in enumerate(pages)
+    ):
+        return pages
+    return [lines[count:] for lines in pages]
+
+
+# A numbered contact footnote may sit between columns, in the middle of
+# a sentence. Require both the correspondence label and an actual address.
+CONTACT_NOTE = re.compile(
+    r"(?m)^[1-9]\d?(?=[A-Z][a-z])(?:[^\n]*\n(?!\d+[A-Z])){0,2}[^\n]*\bCorrespondence to:[^\n]*\n"
+    r"<?[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}>?\.?(?:\n|$)"
+    r"(?:(?:Preliminary work|Under review|Submitted)[\s\S]{0,200}?Do not distribute\.(?:\n|$))?"
+)
+
+
+def pdf_text(pages, bookmarks=()):
     """Omit recurring running headers and the first-page correspondence footnote."""
     split = [
         [line.strip() for line in page.splitlines() if line.strip()] for page in pages
     ]
+
+    split = without_line_numbers(split)
 
     def running_key(line):
         return re.sub(r"^\d+\s+|\s+\d+$", "", line).strip()
@@ -181,6 +219,10 @@ def pdf_text(pages):
     text, removed = [], []
     for page_index, lines in enumerate(split):
         if page_index == 0:
+            first = "\n".join(lines)
+            if contact := CONTACT_NOTE.search(first):
+                removed.append(contact[0])
+                lines = (first[:contact.start()] + first[contact.end():]).splitlines()
             # Contact blocks at the foot of the title page may follow the first
             # introduction paragraph. Keep scientific text preceding the block.
             start = next(
@@ -219,10 +261,16 @@ def pdf_text(pages):
             if (
                 edge
                 and counts[running_key(line)] >= 2
+                and re.search(r"[^\W\d_]{3}", line)
                 and (not section_heading(line) or re.search(r"^\d+\s+|\s+\d+$", line))
             ):
                 removed.append(line)
                 continue
+            # Never copy a bookmark into the paper. Use the page and exact
+            # printed title to distinguish an appendix from an author's initial.
+            label = re.fullmatch(r"A[.]? +(.+)", line)
+            if label and (page_index, label[1]) in bookmarks:
+                text.append("Appendix")
             text.append(line)
         text.append("")
     return "\n".join(text), "\n".join(dict.fromkeys(removed))
@@ -235,18 +283,23 @@ def pdf_paper(raw, mode):
             raise ValueError("Decrypt the PDF before submitting it.")
         if len(pdf.pages) > 300:
             raise ValueError("The PDF exceeds the 300-page limit.")
-        pages = []
-        for page in pdf.pages:
-            text = page.extract_text() or ""
-            pages.append(text)
+        pages = [page.extract_text() or "" for page in pdf.pages]
         metadata = pdf.metadata
     except (PyPdfError, KeyError, IndexError, TypeError, RecursionError, OSError):
         raise ValueError(
             "Could not extract PDF text. Supply a PDF with selectable text or a Markdown file."
         ) from None
+    try:
+        bookmarks = {
+            (pdf.get_destination_page_number(item), item.title)
+            for item in pdf.outline if not isinstance(item, list)
+        }
+    except (PyPdfError, KeyError, IndexError, TypeError, RecursionError, ValueError, OSError):
+        # A broken outline must not make selectable text unreadable.
+        bookmarks = set()
     if not any(page.strip() for page in pages):
         raise ValueError("The PDF has no readable text layer. Run OCR or provide text.")
-    text, removed = pdf_text(pages)
+    text, removed = pdf_text(pages, bookmarks)
     paper = sectioned_text(text.replace("\u00ad", ""), mode, require_intro=True)
     paper["front"] = paper.get("front", "") + "\n" + removed
     author = getattr(metadata, "author", None)
@@ -302,8 +355,8 @@ def load_input(value, mode, cache, offline):
         return json.loads(value)
     if isinstance(value, str) and (
         "\n" in value
-        or len(value) > 2048
-        and not value.startswith(("https://", "http://"))
+        or (len(value) > 2048
+        and not value.startswith(("https://", "http://")))
     ):
         return sectioned_text(value, mode)
     literal = str(value).strip()

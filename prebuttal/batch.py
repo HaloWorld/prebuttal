@@ -5,6 +5,7 @@ import re
 import time
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Literal
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 from uuid import uuid4
@@ -40,14 +41,14 @@ class ModelRates:
     cache_write: Decimal
     output: Decimal
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         for name in ("input", "cached_input", "cache_write", "output"):
             value = Decimal(str(getattr(self, name)))
             if not value.is_finite() or value < 0:
                 raise ValueError("Expected a finite, nonnegative model rate")
             object.__setattr__(self, name, value)
 
-    def cost(self, usage):
+    def cost(self, usage: dict[str, int]) -> Decimal:
         cached = usage["cached_input_tokens"]
         writes = usage["cache_write_tokens"]
         ordinary = usage["input_tokens"] - cached - writes
@@ -71,13 +72,15 @@ def _usage(response):
         }
     except (KeyError, TypeError, AttributeError):
         raise ValueError("Missing token usage") from None
-    if any(type(n) is not int or n < 0 for n in counts.values()):
-        raise ValueError("Invalid token usage")
-    if (
-        counts["cached_input_tokens"] + counts["cache_write_tokens"]
-        > counts["input_tokens"]
-    ):
-        raise ValueError("Inconsistent input token counts")
+    return checked_usage(counts)
+
+
+def checked_usage(counts: dict[str, int]) -> dict[str, int]:
+    fields = {"input_tokens", "output_tokens", "cached_input_tokens", "cache_write_tokens"}
+    if (not isinstance(counts, dict) or set(counts) != fields
+            or any(type(n) is not int or n < 0 for n in counts.values())
+            or counts["cached_input_tokens"] + counts["cache_write_tokens"] > counts["input_tokens"]):
+        raise ValueError("Invalid token counts on the receipt.")
     return counts
 
 
@@ -105,8 +108,17 @@ def _answer(response, validator):
 
 
 MODEL = "gpt-6.2-sol"
-BATCH = ModelRates(MODEL, "1", ".05", "1.25", "5")
+BATCH = ModelRates(MODEL, Decimal(1), Decimal(".05"), Decimal("1.25"), Decimal(5))
+BATCH_LONG = ModelRates(MODEL, Decimal(2), Decimal(".10"), Decimal("2.50"), Decimal("7.50"))
+SYNC = ModelRates(MODEL, Decimal(2), Decimal(".10"), Decimal("2.50"), Decimal(10))
+SYNC_LONG = ModelRates(MODEL, Decimal(4), Decimal(".20"), Decimal(5), Decimal(15))
 TERMINAL = {"completed", "failed", "expired", "cancelled"}
+
+
+def charge(route: Literal["Sync", "Batch"], usage: dict[str, int]) -> Decimal:
+    """Use the same rates for raw provider receipts and author reports."""
+    short, long = (SYNC, SYNC_LONG) if route == "Sync" else (BATCH, BATCH_LONG)
+    return (long if usage["input_tokens"] > 272_000 else short).cost(usage)
 
 
 def request(
@@ -278,26 +290,20 @@ def run(rows, cache):
                     raise ValueError("Unmatched or duplicated batch response")
                 wire = item.get("response") or {}
                 body = wire.get("body") or {}
+                usage = _usage(body) if body.get("usage") is not None else None
+                if usage is not None and body.get("model") != MODEL:
+                    raise ValueError("Unexpected billed model")
                 receipt = {
                     "fingerprint": k,
                     "route": "Batch",
                     "model": body.get("model"),
                     "response_id": body.get("id"),
-                    "usage": None,
-                    "cost_usd": None,
+                    "usage": usage,
+                    "cost_usd": str(charge("Batch", usage)) if usage is not None else None,
                     "status": "provider_failure",
                     "answer": None,
                 }
-                if body.get("usage") is not None:
-                    if body.get("model") != MODEL:
-                        raise ValueError("Unexpected billed model")
-                    usage = _usage(body)
-                    receipt.update(usage=usage, cost_usd=str(BATCH.cost(usage)))
-                if (
-                    wire.get("status_code") == 200
-                    and body.get("model") == MODEL
-                    and receipt["usage"]
-                ):
+                if wire.get("status_code") == 200 and usage is not None:
                     try:
                         receipt["answer"] = _answer(
                             body,

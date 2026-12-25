@@ -122,7 +122,7 @@ def reselect_body_citations(answer, blocks, reader, progress, *, allow_request):
         return answer, f"Citation reselection failed. {exc}"
     needed = {(ref["block"], ref["quote"]) for _, ref in pending}
     declined = []
-    for (_, ref), task in zip(requested, tasks):
+    for (_, ref), task in zip(requested, tasks, strict=True):
         if (ref["block"], ref["quote"]) not in needed:
             continue
         pick = picks[task["id"]]

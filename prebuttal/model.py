@@ -5,6 +5,7 @@ import json
 import math
 import re
 from pathlib import Path
+from typing import NoReturn, TypedDict
 
 from jsonschema import Draft202012Validator
 
@@ -12,7 +13,7 @@ from .aggregation import MIN_VALID_INTRO_RUNS, summarize
 from .sentences import protect_math, sentence_ends
 
 SCHEMA_PATH = Path(__file__).with_name("report.schema.json")
-SCHEMA_VERSION = "1.3.0"
+SCHEMA_VERSION = "2.0.0"
 _SCHEMA = Draft202012Validator(
     json.loads(SCHEMA_PATH.read_bytes()),
     format_checker=Draft202012Validator.FORMAT_CHECKER,
@@ -39,7 +40,32 @@ TYPES = ("method", "theory", "resource", "empirical", "unknown")
 TIP = "For ②, explain how the evaluation distinguishes competing explanations, which assumptions the theorem needs, or how the observations rule out confounders. Avoid inventing a mechanism to raise the score."
 
 
-def sha(text):
+class ReadItem(TypedDict):
+    score: float
+    passages: list[int]
+    reservation: str
+    revision: str
+    reason: str
+    half_step: str
+
+
+class Reading(TypedDict):
+    claim: str
+    items: dict[str, ReadItem]
+    support_roles: dict[str, list[int]]
+
+
+class Passage(TypedDict):
+    """One verified span in a screened introduction block."""
+
+    block: str
+    text: str
+    start: int
+    end: int
+    source_sha256: str
+
+
+def sha(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
@@ -54,48 +80,111 @@ def canonical(value):
 
 
 def validate(report):
-    _SCHEMA.validate(report)
-    a = report["intro"]
-    if a["status"] == "ready":
-        summed = sum(item["score"] for item in a["items"].values())
-        if not math.isclose(a["total"], summed, rel_tol=0, abs_tol=0.001):
-            raise ValueError("The introduction score does not equal the sum of the four dimensions.")
-    if report["schema_version"] in ("1.2.0", SCHEMA_VERSION):
-        check_aggregation(a)
-    if (report["mode"] == "intro") != (report["body"]["status"] == "not_requested"):
-        raise ValueError("The body status does not match the review mode.")
+    report_view(report)
     return report
 
 
-def check_aggregation(intro):
+def report_view(report):
+    """Check the stored contract, then expose one shared view to both renderers."""
+    _SCHEMA.validate(report)
+    if (report["mode"] == "intro") != (report["body"]["status"] == "not_requested"):
+        raise ValueError("The body status does not match the review mode.")
+    return {**report, "intro": introduction(report)}
+
+
+def introduction(report):
+    """Resolve the representative claim and dimension evidence for any report version."""
+    intro = report["intro"]
+    if "aggregation" not in intro:
+        if intro["status"] == "ready":
+            summed = sum(item["score"] for item in intro["items"].values())
+            if not math.isclose(intro["total"], summed, rel_tol=0, abs_tol=0.001):
+                raise ValueError("The introduction score does not equal the sum of the four dimensions.")
+        return intro
     agg = intro["aggregation"]
     mask = [v is not None for v in agg["run_totals"]]
     if sum(mask) != agg["valid_runs"] or (sum(mask) >= MIN_VALID_INTRO_RUNS) != (intro["status"] == "ready"):
         raise ValueError("The valid read count is inconsistent with the score status.")
     if intro["status"] == "withheld":
-        return
-    items = intro["items"]
-    by_run = list(zip(*(items[d]["run_scores"] for d in INTRO)))
-    if any(any((v is not None) != valid for v in row) for row, valid in zip(by_run, mask)):
-        raise ValueError("Valid reads differ across introduction dimensions.")
-    summary, total, stats = summarize([r if ok else None for r, ok in zip(by_run, mask)], INTRO)
+        return {**intro, "items": None, "claim": ""}
+    if "reads" in intro:
+        rows = [[read["items"][d]["score"] for d in INTRO] if read else None for read in intro["reads"]]
+    else:
+        by_run = zip(*(intro["items"][d]["run_scores"] for d in INTRO), strict=True)
+        rows = []
+        for row, valid in zip(by_run, mask, strict=True):
+            if any((v is not None) != valid for v in row):
+                raise ValueError("Valid reads differ across introduction dimensions.")
+            rows.append(row if valid else None)
+    summary, total, stats = summarize(rows, INTRO)
     if any(agg[k] != value for k, value in summary.items()) or total != intro["total"]:
         raise ValueError("The aggregate score does not match the individual reads.")
-    if any(items[d][k] != value for d in INTRO for k, value in stats[d].items()):
-        raise ValueError("The dimension scores do not match the individual reads.")
-    for item in items.values():
-        if "read_evidence" not in item:
-            continue
-        for score, entry in zip(item["run_scores"], item["read_evidence"], strict=True):
-            if (score is None) != (entry is None):
-                raise ValueError("Read evidence must match the valid score slots.")
-            if entry and bool(score % 1) != bool(entry["half_step"].strip()):
+    representative = summary["medoid_run"] - 1
+    if "reads" in intro:
+        return resolve_reads(intro, stats, representative)
+    for dim, item in intro["items"].items():
+        if any(item[k] != value for k, value in stats[dim].items()):
+            raise ValueError("The dimension scores do not match the individual reads.")
+        if "read_evidence" in item:
+            for score, entry in zip(item["run_scores"], item["read_evidence"], strict=True):
+                if (score is None) != (entry is None):
+                    raise ValueError("Read evidence must match the valid score slots.")
+                if entry and bool(score % 1) != bool(entry["half_step"].strip()):
+                    raise ValueError("The half-point explanation does not match the read score.")
+            main = item["read_evidence"][representative]
+            if main["claim"] != intro["claim"] or any(main[k] != item[k] for k in ("reservation", "citations")):
+                raise ValueError("Read evidence does not match the representative read.")
+    return intro
+
+
+def resolve_reads(intro, items, representative: int):
+    """V2 stores each read once. Only the rendered view repeats the selected advice."""
+    meta = {k: v for k, v in intro.items() if k not in ("reads", "passages")}
+    agg = intro["aggregation"]
+    for read, issue, check in zip(intro["reads"], agg["run_issues"], agg["citation_checks"], strict=True):
+        if (read is None) != (issue is not None):
+            raise ValueError("Missing reads must match the reported failures.")
+        if read and (check["failed"] or check["verified"] != sum(len(v["passages"]) for v in read["items"].values())):
+            raise ValueError("Citation counts do not match the saved read.")
+    passages = [text_citation(**p) for p in intro["passages"]]
+    sources = {(c["block"], c["source_sha256"]) for c in passages}
+    if len(sources) != len({block for block, _ in sources}):
+        raise ValueError("An introduction block has conflicting text.")
+    spans = {(c["block"], c["start"], c["end"]) for c in passages}
+    if len(spans) != len(passages):
+        raise ValueError("A saved passage occurs twice.")
+    used = set()
+    for dim, stats in items.items():
+        evidence = []
+        for index, read in enumerate(intro["reads"]):
+            if read is None:
+                evidence.append(None)
+                continue
+            item = read["items"][dim]
+            indices = item["passages"]
+            if any(type(i) is not int or not 1 <= i <= len(passages) for i in indices):
+                raise ValueError("A read refers to an unknown passage.")
+            used.update(indices)
+            if bool(item["score"] % 1) != bool(item["half_step"].strip()):
                 raise ValueError("The half-point explanation does not match the read score.")
-        representative = item["read_evidence"][agg["medoid_run"] - 1]
-        if representative["claim"] != intro["claim"] or any(
-            representative[k] != item[k] for k in ("reservation", "citations")
-        ):
-            raise ValueError("Read evidence does not match the representative read.")
+            entry = {
+                "claim": read["claim"],
+                "citations": [passages[i - 1] for i in indices],
+                **{k: item[k] for k in ("reason", "half_step", "reservation", "revision")},
+            }
+            if dim == "support":
+                roles = read["support_roles"]
+                invalid = any(type(i) is not int or not 1 <= i <= len(indices) for group in roles.values() for i in group)
+                if invalid or (item["score"] >= 2 and not roles["results"]):
+                    raise ValueError("The claim or result does not have a matching citation.")
+                entry["support_roles"] = roles
+            if index == representative:
+                stats.update({k: entry[k] for k in ("revision", "reservation", "citations")})
+            evidence.append(entry)
+        stats["read_evidence"] = evidence
+    if len(used) != len(passages):
+        raise ValueError("A saved passage has no corresponding read.")
+    return {**meta, "claim": intro["reads"][representative]["claim"], "items": items}
 
 
 class EvidenceError(ValueError):
@@ -107,7 +196,7 @@ REDACTION = re.compile(r"\[redacted\]|\[URL\]")
 MARKER_WIDTH = len("[redacted]")
 
 
-def substantive_claim(quote):
+def substantive_claim(quote: str) -> bool:
     """Require visible words in a masked claim, without reconstructing missing text."""
     visible = REDACTION.sub(" ", quote)
     words = re.findall(r"[^\W\d_]+", visible)
@@ -117,7 +206,7 @@ def substantive_claim(quote):
     )
 
 
-def sentence_span(text, start, end):
+def sentence_span(text: str, start: int, end: int) -> tuple[int, int]:
     left, right = 0, len(text)
     for boundary in sentence_ends(protect_math(text)):
         if boundary <= start:
@@ -132,7 +221,21 @@ def sentence_span(text, start, end):
     return left, right
 
 
-def citation_context(text, start, end):
+def text_citation(block: str, text: str, start: int, end: int, source_sha256: str | None = None):
+    """Derive the quote and preview from the same block on first use and on replay."""
+    if type(start) is not int or type(end) is not int or not 0 <= start < end <= len(text):
+        raise ValueError("A passage falls outside its source.")
+    digest = sha(text)
+    if source_sha256 is not None and digest != source_sha256:
+        raise ValueError("The saved passage does not match its source hash.")
+    return {
+        "block": block, "kind": "text", "quote": text[start:end],
+        "source_sha256": digest, "start": start, "end": end,
+        **citation_context(text, start, end),
+    }
+
+
+def citation_context(text: str, start: int, end: int):
     """Find the surrounding sentence(s) without changing the verified source span."""
     left, right = sentence_span(text, start, end)
 
@@ -151,7 +254,7 @@ def citation_context(text, start, end):
     }
 
 
-def quote_preview(text, limit=120):
+def quote_preview(text: object, limit: int = 120) -> str:
     line = "".join(c for c in " ".join(str(text).split()) if c.isprintable())
     return line if len(line) <= limit else line[:limit - 1] + "…"
 
@@ -210,21 +313,21 @@ def distinct_span(text, start, end, alternatives):
 
 
 class Evidence:
-    def __init__(self):
+    def __init__(self) -> None:
         self.text_count = 0
-        self.errors = []
-        self.context_notes = []
+        self.errors: list[str] = []
+        self.context_notes: list[str] = []
 
-    def extend(self, other):
+    def extend(self, other: "Evidence") -> None:
         self.text_count += other.text_count
         self.errors.extend(other.errors)
         self.context_notes.extend(other.context_notes)
 
-    def fail(self, message):
+    def fail(self, message: str) -> NoReturn:
         self.errors.append(message)
         raise EvidenceError(message)
 
-    def raise_issues(self, since, scope):
+    def raise_issues(self, since: int, scope: str) -> None:
         issues = self.errors[since:]
         if issues:
             count = len(issues)
@@ -232,7 +335,8 @@ class Evidence:
             raise EvidenceError(f"{scope} verification failed for {count} {noun}.\n" + "\n".join(issues))
 
     def locate(
-        self, blocks, block_id, quote, *, expand=False, allow_redacted_block=False, claim=False
+        self, blocks: dict[str, str], block_id: str, quote: str, *,
+        expand: bool = False, allow_redacted_block: bool = False, claim: bool = False,
     ):
         if not isinstance(quote, str) or not quote.strip():
             self.fail(f"{quote_preview(block_id)} has an empty quotation.")
@@ -285,22 +389,13 @@ class Evidence:
                 f"{label} occurs once in this block and also in {block_list(others)}. "
                 "Verified a longer passage from the same block."
             )
-            quote = text[start:end]
         if masked_claim:
             self.context_notes.append(
                 f"Claim in {block_id} matches the screened text exactly. "
                 "Only the words visible around redaction markers can support the claim."
             )
         self.text_count += 1
-        return {
-            "block": block_id,
-            "kind": "text",
-            "quote": quote,
-            "source_sha256": sha(text),
-            "start": start,
-            "end": end,
-            **citation_context(text, start, end),
-        }
+        return text_citation(block_id, text, start, end)
 
     def result(self):
         return {

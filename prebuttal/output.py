@@ -81,7 +81,7 @@ def publish(staged, out):
             for name in FILES:
                 if (staged / name).exists():
                     continue
-                if name in previous:
+                if backup is not None and name in previous:
                     (backup / name).replace(out / name)
                 else:
                     (out / name).unlink()
