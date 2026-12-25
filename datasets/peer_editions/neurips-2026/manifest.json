@@ -22,16 +22,64 @@
     "Accept (oral)": 113
   },
   "missing_inputs": "Anonymous submitted version and before-rebuttal ratings have not been verified. Final scores and camera-ready files are ineligible.",
-  "counts": {
-    "roster.jsonl.gz": 7895,
-    "inputs.jsonl.gz": 0,
-    "outcomes.jsonl.gz": 7895,
-    "early_scores.jsonl.gz": 0
-  },
-  "sha256": {
-    "roster.jsonl.gz": "114ae9954fe0f08d09332073c6240ddaeee56506e3e8f48dc2aa08f6e8f076f1",
-    "inputs.jsonl.gz": "f1b651238a58fe290baec6c5e32f3bdb1943dd2bd582f02569231f7a757c7837",
-    "outcomes.jsonl.gz": "beb8aabc588f7ee51d60b6ef1da4ba41f14d9ad6f5d1c09cb6a185613e66ed65",
-    "early_scores.jsonl.gz": "f1b651238a58fe290baec6c5e32f3bdb1943dd2bd582f02569231f7a757c7837"
+  "tables": {
+    "roster": [
+      {
+        "file": "roster-001.jsonl",
+        "rows": 1797,
+        "sha256": "4a3c9513a0fbb52ab3ef22d6d322fbaaa10b18f5c004e3802c8fdf33cd0a11b4"
+      },
+      {
+        "file": "roster-002.jsonl",
+        "rows": 1797,
+        "sha256": "0d18e66b92f01e6273b594701bc4e3cdc13c822c43462ba2a68ce076c068cd8e"
+      },
+      {
+        "file": "roster-003.jsonl",
+        "rows": 1797,
+        "sha256": "7a7c9653641af45df1b7e50a14ece7f5b99fa55d55db612534c714dbf99f78d8"
+      },
+      {
+        "file": "roster-004.jsonl",
+        "rows": 1797,
+        "sha256": "0f282b4ae0ef76a8a4022a48a54b6b1bce808ddbc0868b00c4c27f7e0028053e"
+      },
+      {
+        "file": "roster-005.jsonl",
+        "rows": 707,
+        "sha256": "1aad2056cdf68e098a5dca2ae9e36eb7c50b73a75330c84fb096a791c3027e4e"
+      }
+    ],
+    "inputs": [
+      {
+        "file": "inputs.jsonl",
+        "rows": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ],
+    "outcomes": [
+      {
+        "file": "outcomes-001.jsonl",
+        "rows": 3013,
+        "sha256": "438fef61a07d570ab3abbe7507159cc4a58409ca0c6eeec823d9dc52af746250"
+      },
+      {
+        "file": "outcomes-002.jsonl",
+        "rows": 3012,
+        "sha256": "54e49048c5f7229bc794eada3914862b5673f7dd7f39a1e4d4859580cc87b789"
+      },
+      {
+        "file": "outcomes-003.jsonl",
+        "rows": 1870,
+        "sha256": "74dff0dd963de0381b1f61821030bafb90b5c76bba513b9878e0d7b87bf56e36"
+      }
+    ],
+    "early_scores": [
+      {
+        "file": "early_scores.jsonl",
+        "rows": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    ]
   }
 }

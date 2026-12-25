@@ -14,10 +14,10 @@ MANIFEST = "9b8d7e4a3a8bce88c1b3001bef02d7c8dc506d2f4ddb42c9631fb029bced2539"
 # Every edition is required, even a roster with no readable introductions.
 # Pin the manifests here. Each one pins the row counts and bytes of its four tables.
 EDITION_MANIFESTS = {
-    "iclr-2026": "145ee55c9008ac9c0e61b21474388fb5f73cb261ffa1f7797b518379d6c5d024",
-    "iclr-2027": "35181d04030510c2efa4c9d172977e1183a3e5e9e92b4aec18b24e494b52c07d",
-    "neurips-2021": "05125d15547972aa443c2f9d7a643fc3763eb9e309a1f3c36b4004fd73f7632a",
-    "neurips-2026": "293d0e00d57003bb63c4334a7f9aa6b33a7f28bac32a53698b8b4eed290200fd",
+    "iclr-2026": "5126c26c728c09f3bd1fc4ca4e4e7fdfa31eb9b42efa985ec82dd2599ec81032",
+    "iclr-2027": "93ec56d6ac7228915880725ac39f0ab54428b4db180d1858547378f2b97b3552",
+    "neurips-2021": "6c4cb9b08519b0c3d4133e00590a240aaf75a4f320cf75f2192479f10588ecb0",
+    "neurips-2026": "492ac5933368ab45dd76f718eb80139d43c323eda305973f5289e402656368e4",
 }
 # Inclusive physical line numbers in the hash-locked TXT, identified before scoring.
 # These are bylines, grant/contact footnotes, running venue headers or split URLs.
@@ -55,6 +55,7 @@ def lock_read(path, expected):
 
 
 def records(raw):
+    """Read the compressed historical receipts used by reference calibration."""
     return [json.loads(line) for line in gzip.decompress(raw).splitlines() if line]
 
 
@@ -150,13 +151,20 @@ def ccf():
 
 
 def _table(manifest, directory, name, key="id"):
-    filename = name + ".jsonl.gz"
-    rows = records(lock_read(directory / filename, manifest["sha256"][filename]))
-    if len(rows) != manifest["counts"][filename]:
-        raise ValueError(f"Wrong row count in {directory.name}/{filename}")
-    indexed = {row[key]: row for row in rows}
-    if len(indexed) != len(rows):
-        raise ValueError(f"Duplicate {key} in {directory.name}/{filename}")
+    parts = manifest["tables"][name]
+    if not parts:
+        raise ValueError(f"No files registered for {directory.name}/{name}")
+    indexed = {}
+    for part in parts:
+        filename = part["file"]
+        lines = lock_read(directory / filename, part["sha256"]).splitlines()
+        if len(lines) != part["rows"]:
+            raise ValueError(f"Wrong row count in {directory.name}/{filename}")
+        for line in lines:
+            row = json.loads(line)
+            if row[key] in indexed:
+                raise ValueError(f"Duplicate {key} in {directory.name}/{filename}")
+            indexed[row[key]] = row
     return indexed
 
 

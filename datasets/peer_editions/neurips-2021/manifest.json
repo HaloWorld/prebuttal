@@ -25,16 +25,39 @@
     10
   ],
   "review_cutoff": "initial_score.rating only",
-  "counts": {
-    "roster.jsonl.gz": 120,
-    "inputs.jsonl.gz": 106,
-    "outcomes.jsonl.gz": 120,
-    "early_scores.jsonl.gz": 120
-  },
-  "sha256": {
-    "roster.jsonl.gz": "8dec8b523a9c667e86e6e4233eef52cf9c1d1689d7b7d5af7dffb67aa1913439",
-    "inputs.jsonl.gz": "de00f4bd6829a71f781197c4ec14a71426058c21190f4c6309b368348c159d43",
-    "outcomes.jsonl.gz": "388d67325bcffb804d3938fe42cba5dd6e7994cfe102dfd17e70c7928941399f",
-    "early_scores.jsonl.gz": "154a31103aafa92eaf20a07ef2ff15a3d48615b047cfec2304f90f4134d4c1c7"
+  "tables": {
+    "roster": [
+      {
+        "file": "roster.jsonl",
+        "rows": 120,
+        "sha256": "21b747b0065542f534cb244617c9c03b715c602c89f04dace739f3bea48ec006"
+      }
+    ],
+    "inputs": [
+      {
+        "file": "inputs-001.jsonl",
+        "rows": 76,
+        "sha256": "e009250b93dd893173d90b7f8efc444fdaa02f64434c2e0ba0070ee5f693552d"
+      },
+      {
+        "file": "inputs-002.jsonl",
+        "rows": 30,
+        "sha256": "ba291c887e9bd50e345bf0c252c3210333a075fd98b8ec9c0c41ab74d62cfd85"
+      }
+    ],
+    "outcomes": [
+      {
+        "file": "outcomes.jsonl",
+        "rows": 120,
+        "sha256": "2d3da513302e8ef29722a2d07d77dd3679e5ac17da0db9fe48452c20c4062d84"
+      }
+    ],
+    "early_scores": [
+      {
+        "file": "early_scores.jsonl",
+        "rows": 120,
+        "sha256": "219d18bc1cecb79464a2a260ff2ddf74e9784420b03fc820f176be672797a45a"
+      }
+    ]
   }
 }

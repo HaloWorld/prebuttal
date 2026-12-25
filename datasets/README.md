@@ -29,7 +29,9 @@ The collection includes the [CCF development set](#ccf-development-set) and four
 
 NeurIPS 2026 has a roster and decisions but no verified anonymous inputs. ICLR 2027 was captured before decisions. Empty tables in both snapshots are intentional and required. Missing decisions and scores stay unknown.
 
-[`legacy.py`](legacy.py) pins the SHA-256 of each required manifest. Each conference manifest records row counts and hashes for the roster, introductions, early scores and outcomes. Sync checks these files and their links before downloading PDFs. If a required file is missing or changed, restore the indicated snapshot from the same checkout revision and rerun sync. Use [source references](#add-a-source) for additions. Keep the original snapshots intact.
+Each table uses plain UTF-8 JSONL, one record per line. Larger tables are split at record boundaries for review. Open the manifest for [ICLR 2026](peer_editions/iclr-2026/manifest.json), [ICLR 2027](peer_editions/iclr-2027/manifest.json), [NeurIPS 2021](peer_editions/neurips-2021/manifest.json) or [NeurIPS 2026](peer_editions/neurips-2026/manifest.json) for the ordered files, row counts and SHA-256 hashes. Concatenating the parts in order reproduces the exact decompressed bytes of the original table.
+
+[`legacy.py`](legacy.py) pins each required manifest. Sync checks every file and the links between tables before downloading PDFs. If a required file is missing or changed, restore the indicated snapshot from the same checkout revision and rerun sync. Use [source references](#add-a-source) for additions. Keep the original snapshots intact.
 
 ## Read the data
 

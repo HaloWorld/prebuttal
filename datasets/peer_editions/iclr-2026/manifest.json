@@ -12,16 +12,49 @@
     "Poster",
     "Oral"
   ],
-  "counts": {
-    "roster.jsonl.gz": 316,
-    "inputs.jsonl.gz": 266,
-    "outcomes.jsonl.gz": 316,
-    "early_scores.jsonl.gz": 316
-  },
-  "sha256": {
-    "roster.jsonl.gz": "30e7ec9239d5ba3c1221aed3242c92fccf254d256b821684e3da97e912f8aa6e",
-    "inputs.jsonl.gz": "44e74903c89c6f9929ab2949e63c6163c756cef8f79e2b636e1e55c14e4e90a5",
-    "outcomes.jsonl.gz": "de10cdfdf2ce770f8056d329ccf82a79b967f13fdf5f137104e1507916a3e264",
-    "early_scores.jsonl.gz": "bbe2f19496d0da623696f5723b6325426158a37395fdeeaeaf95075ddca04fa8"
+  "tables": {
+    "roster": [
+      {
+        "file": "roster.jsonl",
+        "rows": 316,
+        "sha256": "0bebcf133fb2b5eaa9ad488e13f11f97c0f354059cb89cd6aad3ce604b700feb"
+      }
+    ],
+    "inputs": [
+      {
+        "file": "inputs-001.jsonl",
+        "rows": 73,
+        "sha256": "5fc66ca6593ef00e1d12975322a2cc7e7b6dcf0795a23f301308d9ef727e1339"
+      },
+      {
+        "file": "inputs-002.jsonl",
+        "rows": 59,
+        "sha256": "0fedc2e0c8ffcb8c42cf46215f46717957eb42c81bfdf9b9cbf78e8306bf95a8"
+      },
+      {
+        "file": "inputs-003.jsonl",
+        "rows": 72,
+        "sha256": "a8752986d0a48b8770a74bd5c0fe923feeaf7177e782fb274ce98c959e80fe5a"
+      },
+      {
+        "file": "inputs-004.jsonl",
+        "rows": 62,
+        "sha256": "d325e866ded253157ac618ae523bba239aadb1a7f0891ca961564dd9f0f1ee99"
+      }
+    ],
+    "outcomes": [
+      {
+        "file": "outcomes.jsonl",
+        "rows": 316,
+        "sha256": "3babbbf5a2b0dde47b7742edee5930ee777b1d669a755e02773f9a8f2e805c8d"
+      }
+    ],
+    "early_scores": [
+      {
+        "file": "early_scores.jsonl",
+        "rows": 316,
+        "sha256": "832036ea6d97ded936980105d39a6714ba9df15e5a503579d9754144028bf783"
+      }
+    ]
   }
 }
