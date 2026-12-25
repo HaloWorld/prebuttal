@@ -13,7 +13,7 @@ from jsonschema import Draft202012Validator
 
 from . import batch, rubric
 from .aggregation import INTRO_RUNS
-from .batch import ModelRates, _json
+from .batch import _json
 from .model import AXES, INTRO, LEVELS, TYPES, canonical, sha
 from .storage import digest, dump
 
@@ -156,9 +156,8 @@ class IntroRead(NamedTuple):
     issue: str
 
 
-BATCH_LONG = ModelRates(batch.MODEL, "2", ".10", "2.50", "7.50")
-SYNC = ModelRates(batch.MODEL, "2", ".10", "2.50", "10")
-SYNC_LONG = ModelRates(batch.MODEL, "4", ".20", "5", "15")
+# Historical protocols also import these rate names from reader.
+BATCH_LONG, SYNC, SYNC_LONG = batch.BATCH_LONG, batch.SYNC, batch.SYNC_LONG
 
 
 def receipt(stage, record, origin):
@@ -170,16 +169,7 @@ def receipt(stage, record, origin):
     if usage is not None:
         if record.get("model") != batch.MODEL:
             raise ValueError("The model on the receipt differs from the requested model.")
-        fields = {"input_tokens", "output_tokens", "cached_input_tokens", "cache_write_tokens"}
-        if (not isinstance(usage, dict) or set(usage) != fields
-                or any(type(count) is not int or count < 0 for count in usage.values())
-                or usage["cached_input_tokens"] + usage["cache_write_tokens"] > usage["input_tokens"]):
-            raise ValueError("Invalid token counts on the receipt.")
-        short, long = (
-            (SYNC, SYNC_LONG) if route == "Sync" else (batch.BATCH, BATCH_LONG)
-        )
-        rates = long if usage["input_tokens"] > 272_000 else short
-        price = format(rates.cost(usage), "f")
+        price = format(batch.charge(route, batch.checked_usage(usage)), "f")
     return {
         "stage": "risks" if stage == "risk_citations" else stage,
         "origin": origin,
@@ -226,8 +216,8 @@ def batch_origin(state_path):
     try:
         state = json.loads(state_path.read_bytes()) if state_path.is_file() else {}
         if not isinstance(state, dict):
-            raise ValueError
-    except (OSError, ValueError):
+            raise TypeError
+    except (OSError, TypeError, ValueError):
         raise Unavailable("Could not read the local batch state.") from None
     if state.get("job_id"):
         return "resumed"

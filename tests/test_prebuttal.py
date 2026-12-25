@@ -1175,9 +1175,10 @@ def test_archive_reports_schema_and_offline_rank():
     assert theory["body"]["items"]["promise_match"][0]["level"] == "high"
 
 
-def test_resumable_transport_uses_one_batch_and_keeps_billed_usage(tmp_path):
+@pytest.mark.parametrize(("tokens", "usd"), [(100, "0.0002"), (272_000, "0.2721"), (272_001, "0.544152")])
+def test_resumable_transport_uses_one_batch_and_keeps_billed_usage(tmp_path, tokens, usd):
     from prebuttal import batch
-    from prebuttal.reader import request_for
+    from prebuttal.reader import receipt, request_for
 
     req = request_for("claims", {"introduction": {"I0001": INTRO_TEXT}})
     answer = answers()["claims"]
@@ -1186,7 +1187,7 @@ def test_resumable_transport_uses_one_batch_and_keeps_billed_usage(tmp_path):
         "model": batch.MODEL,
         "status": "completed",
         "usage": {
-            "input_tokens": 100,
+            "input_tokens": tokens,
             "input_tokens_details": {"cached_tokens": 0},
             "output_tokens": 20,
         },
@@ -1205,10 +1206,10 @@ def test_resumable_transport_uses_one_batch_and_keeps_billed_usage(tmp_path):
 
     def http(method, path, data=None, *args, **kwargs):
         if (method, path) == ("POST", "files"):
-            assert req["custom_id"].encode() in data
+            assert data and req["custom_id"].encode() in data
             return {"id": "file_fixture"}
         if (method, path) == ("POST", "batches"):
-            assert json.loads(data)["endpoint"] == "/v1/responses"
+            assert data and json.loads(data)["endpoint"] == "/v1/responses"
             return {"id": "batch_fixture"}
         if (method, path) == ("GET", "batches/batch_fixture"):
             return {
@@ -1225,7 +1226,9 @@ def test_resumable_transport_uses_one_batch_and_keeps_billed_usage(tmp_path):
         assert batch.run([req], tmp_path) == first
     result = first[req["custom_id"]]
     assert calls.call_count == 4 and result["answer"] == answer
-    assert result["usage"]["input_tokens"] == 100 and result["route"] == "Batch"
+    assert result["usage"]["input_tokens"] == tokens and result["route"] == "Batch"
+    view = receipt("claims", result, "batch")
+    assert Decimal(result["cost_usd"]) == Decimal(view["usd"]) == Decimal(usd)
 
 
 def test_sync_author_full_and_offline_replay(tmp_path, monkeypatch):
