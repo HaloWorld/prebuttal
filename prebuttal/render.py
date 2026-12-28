@@ -26,6 +26,7 @@ ORIGIN = {
     "archive": "Archived receipt",
     "batch": "New batch",
     "sync": "New request",
+    "codex": "New request",
     "cache": "Local cache",
     "resumed": "Resumed request",
     "not_submitted": "No request submitted",
@@ -74,6 +75,8 @@ def metadata(report):
     ]
     if "intro_protocol" in report:
         parts.append("Introduction protocol " + report["intro_protocol"])
+    if report["quality"]["billing"].get("backend") == "codex":
+        parts.append("Codex CLI")
     if report.get("generated_at"):
         parts.append("Generated " + report["generated_at"])
     return " · ".join(parts)
@@ -562,6 +565,8 @@ def overview(report, profiles, accepted, records, *, md):
         label, count, context = score_summary(intro, accepted)
         if report.get("intro_protocol") == INTRO_PROTOCOL:
             note = "The English scoring prompt has not been validated against the historical V1 scores."
+            if report["quality"]["billing"].get("backend") == "codex":
+                note += " Score equivalence between Codex CLI and the API is untested."
             out.append(note if md else f'<p class="muted">{note}</p>')
         score = score_text(intro["total"])
         if md:
@@ -706,26 +711,36 @@ def receipt_rows(billing):
     def inputs(n, read, written):
         return f"{n} (cache reads {read}, writes {written})"
 
+    codex = billing.get("backend") == "codex"
     new_read = new_written = 0
     for receipt in billing["receipts"]:
         usage = receipt["usage"]
         in_tokens = out_tokens = "Usage unconfirmed"
+        if codex and receipt["origin"] == "not_submitted":
+            in_tokens = out_tokens = "—"
         if usage is not None:
             read, written = usage["cached_input_tokens"], usage["cache_write_tokens"]
             in_tokens = inputs(usage["input_tokens"], read, written)
             out_tokens = str(usage["output_tokens"])
-            if receipt["origin"] in ("sync", "batch"):
+            if receipt["origin"] in ("sync", "batch", "codex"):
                 new_read += read
                 new_written += written
-        yield (
+        row = (
             STAGE[receipt["stage"]] + (f" read {receipt['replicate']}" if "replicate" in receipt else ""),
             ORIGIN[receipt["origin"]] + " · " + receipt.get("transport", "batch").title(),
-            receipt["model"] + " / medium", in_tokens, out_tokens, receipt["usd"],
+            receipt["model"] + " / medium", in_tokens, out_tokens,
         )
-    yield (
-        "New charges this run", "—", "—", inputs(billing["new_input_tokens"], new_read, new_written),
-        str(billing["new_output_tokens"]), billing["new_usd"],
+        yield row if codex else (*row, receipt["usd"])
+    if codex and billing["status"] == "incomplete" and not (
+        billing["new_input_tokens"] or billing["new_output_tokens"]
+    ):
+        yield ("New Codex usage unconfirmed", "—", "—", "—", "—")
+        return
+    totals = (
+        "New Codex usage reported" if codex else "New charges this run", "—", "—",
+        inputs(billing["new_input_tokens"], new_read, new_written), str(billing["new_output_tokens"]),
     )
+    yield totals if codex else (*totals, billing["new_usd"])
 
 
 def audit(report, *, md=False):
@@ -765,11 +780,18 @@ def audit(report, *, md=False):
         for r, checks in enumerate(agg["citation_checks"], 1):
             issue = agg.get("run_issues", [None] * 4)[r - 1]
             paragraph(f"Introduction read {r} — {checks['verified']} verified, {checks['failed']} failed." + (f" Read withheld. {issue}" if issue else ""))
-    paragraph("Each row shows the original receipt. The total includes only new usage and charges for this run.")
-    out.append(table(
-        ("Stage", "Source", "Model", "Input tokens", "Output tokens", "Cost"),
-        receipt_rows(quality["billing"]), md=md, fees=True,
-    ))
+    billing = quality["billing"]
+    codex = billing.get("backend") == "codex"
+    if codex:
+        paragraph("Codex CLI uses your ChatGPT account. API pricing does not apply. "
+                  "The total counts tokens reported for new turns only. Cached rows show their original usage.")
+        if billing["status"] == "incomplete":
+            paragraph("Usage incomplete. Check Codex usage before retrying.")
+        columns = ("Stage", "Source", "Requested model", "Input tokens", "Output tokens")
+    else:
+        paragraph("Each row shows the original receipt. The total includes only new usage and charges for this run.")
+        columns = ("Stage", "Source", "Model", "Input tokens", "Output tokens", "Cost")
+    out.append(table(columns, receipt_rows(billing), md=md, fees=not codex))
     return "\n\n".join(out) if md else "".join(out)
 
 

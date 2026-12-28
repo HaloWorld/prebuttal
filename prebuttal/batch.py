@@ -84,6 +84,15 @@ def checked_usage(counts: dict[str, int]) -> dict[str, int]:
     return counts
 
 
+def structured_answer(text, validator):
+    """Check the final JSON object before it can enter the answer cache."""
+    result = json.loads(text)
+    if not validator.is_valid(result):
+        raise ValueError("Invalid structured answer")
+    _json(result)  # Reject non-JSON numeric constants accepted by Python's decoder.
+    return result
+
+
 def _answer(response, validator):
     if response.get("status") != "completed":
         raise ValueError("Incomplete OpenAI answer")
@@ -98,11 +107,7 @@ def _answer(response, validator):
                 if block["type"] != "output_text":
                     raise ValueError
                 parts.append(block["text"])
-        result = json.loads("".join(parts))
-        if not validator.is_valid(result):
-            raise ValueError
-        _json(result)  # Reject non-JSON numeric constants accepted by Python's decoder.
-        return result
+        return structured_answer("".join(parts), validator)
     except (KeyError, TypeError, ValueError):
         raise ValueError("Refused or invalid structured answer") from None
 

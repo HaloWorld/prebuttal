@@ -15,7 +15,7 @@ prebuttal --version
 
 This source build is `1.3.0.dev1`. The package and report format have separate versions. The archived examples below work without a key.
 
-**A live review sends screened manuscript text to the OpenAI API and can incur charges.** Use a manuscript you may share. Set `OPENAI_API_KEY` in the environment or a local `.env` file. The reader needs access to `gpt-6.2-sol`.
+**A live review sends screened manuscript text to OpenAI.** Use a manuscript you may share. The default API reader can incur charges. Set `OPENAI_API_KEY` in the environment or a local `.env` file. The reader needs access to `gpt-6.2-sol`. You can also [use Codex CLI](#use-codex-cli).
 
 ```sh
 prebuttal paper.pdf
@@ -23,11 +23,27 @@ prebuttal main.tex -o revision-2
 prebuttal intro.txt --intro-only
 ```
 
-The command prints the path to `prebuttal-report/report.html`. Progress, warnings and estimated new cost go to standard error. Use `-q` to hide routine updates. The CLI keeps the previous report in `history/` before replacing it, even when a review is incomplete. Reports, history and caches can contain private text.
+The command prints the path to `prebuttal-report/report.html`. Progress, warnings and estimated API cost or Codex usage go to standard error. Use `-q` to hide routine updates. The CLI keeps the previous report in `history/` before replacing it, even when a review is incomplete. Reports, history and caches can contain private text.
 
 **Inputs.** Use a PDF with selectable text, the main file of a local LaTeX project, UTF-8 text, Markdown or a manuscript dictionary. For a full paper, mark the introduction and the following section at the same heading level. The reader also accepts arXiv IDs, OpenReview links and direct document URLs. Use a local file if a site requires login.
 
 **[Check the extraction offline](#check-a-pdf-before-sending-it).** Fractions, columns and figures can lose meaning in PDF text. For math-heavy work, prefer TeX or corrected text. Quotations refer to screened passages. Local screening removes front matter, acknowledgments and references and masks recognizable identity clues. Indirect self-citations can still identify a draft. [Input and evidence checks](../evaluation/evidence.md#four-independent-introduction-reads)
+
+## Use Codex CLI
+
+If your API quota runs out, you can explicitly select the [Codex CLI](https://developers.openai.com/codex/noninteractive/) reader. Install `codex` on your PATH and [sign in with ChatGPT](https://developers.openai.com/codex/auth/) using `codex login`. Verify that `codex login status` prints `Logged in using ChatGPT`. Your account needs access to `gpt-6.2-sol` and available Codex usage. We checked the CLI options with Codex 0.179.0 and completed a synthetic review with 0.180.0.
+
+```sh
+prebuttal paper.pdf --backend codex
+prebuttal intro.txt --intro-only --backend codex
+prebuttal paper.pdf --backend codex --replay en-v1
+```
+
+The first two commands can use Codex quota. The last command only replays local responses. Prebuttal checks the saved login on the first cache miss, rejects API-key login and omits API keys and access-token overrides from the child environment. It never changes your login or switches backends after a failure. A cached run works without Codex installed.
+
+Each missing read starts a separate ephemeral, read-only `codex exec` in a temporary directory. Prebuttal sends the screened input through stdin, supplies the same scoring instructions and JSON Schema, requests medium reasoning and checks the result and citations locally. It skips user configuration and disables shell commands and web search. Codex can still include its own context, including global `AGENTS.md` instructions. The CLI controls its output length. Scores across backends have not been tested for equivalence. Use the same backend and protocol for revisions.
+
+The terminal and report show Codex token counts. A cached row retains its original usage and adds no tokens to the new total. Token counts cannot tell you how much allowance remains. If the CLI exits unexpectedly or times out, check Codex usage before rerunning. Successful reads stay cached. An incomplete usage warning means the reported counts may be partial.
 
 ## Check a PDF before sending it
 
@@ -57,9 +73,9 @@ The introduction score averages at least three valid reads out of four. Each rea
 
 ## Cost and recovery
 
-A first full review uses up to six requests. Four introduction reads run alongside claim selection, then a separate reader checks the body. An introduction-only run uses up to four. A rerun can reuse cached responses and request one additional citation check when a body quotation fails. The first normal run after the switch to English can trigger four new introduction requests even if all earlier reads are cached. The body check can reuse matching responses from the previous author version.
+A first full review uses up to six reader calls. By default, four introduction reads run alongside claim selection, then a separate reader checks the body. Codex runs the reads one at a time. An introduction-only run uses up to four. A rerun can reuse cached responses and request one additional citation check when a body quotation fails. The first normal run after the switch to English can trigger four new introduction requests even if all earlier reads are cached. The body check can reuse matching responses from the previous author version.
 
-Use `PREBUTTAL_CACHE` to choose the storage directory. A complete cached review costs $0.00 in new model charges. If a charge is unconfirmed, check provider usage before retrying. Check the audit for missing reads, source failures and costs.
+Use `PREBUTTAL_CACHE` to choose the storage directory. API and Codex responses have distinct keys, so changing backends can trigger a full set of new reads. A complete API replay costs $0.00 in new model charges. If a charge is unconfirmed, check provider usage before retrying. Check the audit for missing reads, source failures and costs.
 
 The CLI checks the English rubric and scoring instructions before a new review. If either file is missing or damaged, reinstall Prebuttal and retry. This check leaves existing reports untouched and makes no model requests.
 
@@ -84,7 +100,7 @@ The previous product and frozen V1 have different request keys. No mode substitu
 
 ## Python and saved reports
 
-Python defaults to the introduction. Set `mode="full"` to include the body. Use `offline=True` for the current protocol without downloads or new model calls. For an earlier protocol, `review("paper.pdf", mode="full", replay="v1-author")` or `replay="v1"` also forces offline operation. The optional `transport="batch"` uses Batch. The optional `anonymity="strict"` checks the original input for identity clues.
+Python defaults to the introduction. Set `mode="full"` to include the body. Use `offline=True` for the current protocol without downloads or new model calls. For an earlier protocol, `review("paper.pdf", mode="full", replay="v1-author")` or `replay="v1"` also forces offline operation. Set `transport="batch"` for Batch or `transport="codex"` for Codex CLI, including when reading its cache. The optional `anonymity="strict"` checks the original input for identity clues.
 
 ```python
 from prebuttal import introduction, review, save
@@ -103,7 +119,7 @@ else:
 
 `save` writes HTML, Markdown and JSON directly to the chosen directory. Use a fresh directory to keep earlier files. To reopen a report, load `report.json` with `json.load` and call `prebuttal.validate(report)`.
 
-**Migrating scripts to [schema 2.1.0](../prebuttal/report.schema.json).** New reports identify the scoring instructions in `intro_protocol` (`en-v1`, `v1-author` or `v1`). Older reports have no such field. Leave it unknown when reading those files.
+**[Report formats](../prebuttal/report.schema.json).** API reviews still use schema 2.1.0. Codex reports use 2.2.0 and set `quality.billing.backend` to `codex`. Their `new_usd` and receipt `usd` fields are always `null` because API rates do not apply. The billing status describes token usage completeness. The receipt model is the requested model and the response ID identifies the ephemeral thread. Both formats identify the scoring instructions in `intro_protocol` (`en-v1`, `v1-author` or `v1`). Older reports have no such field. Leave it unknown when reading those files.
 
 Use `introduction(report)` for the representative claim, dimension means and citations across versions. The raw `intro.total` is still the score, or `null` when withheld. A ready report stores four ordered `intro.reads` with invalid slots set to `null`. Each dimension points to one-based positions in `intro.passages`. A quotation is `text[start:end]` in its screened block. Scope and result positions refer to that read’s selected support passages.
 
