@@ -10,6 +10,7 @@ from .citations import reselect_body_citations
 from .inputs import load_input
 from .model import (
     AXES,
+    CODEX_SCHEMA_VERSION,
     INTRO,
     INTRO_PROTOCOL,
     LEVELS,
@@ -312,10 +313,7 @@ def read_body(source, reader, evidence, progress):
 
 def run_source(source, mode, reader, progress):
     evidence, body_evidence = Evidence(), Evidence()
-    body_reader = Reader(
-        reader.cache, reader.transport, reader.offline,
-        before_submit=reader.before_submit, replay=reader.replay,
-    )
+    body_reader = reader.branch()
     body_progress = progress.branch()
     body_notes = list(source.body_check["notes"])
     intro_ok = not blocked(source.intro_check)
@@ -392,7 +390,7 @@ def run_source(source, mode, reader, progress):
         body_notes.extend(dict.fromkeys(evidence.context_notes))
         progress.note(f"Citations verified using local context {len(evidence.context_notes)}")
     result = {
-        "schema_version": SCHEMA_VERSION,
+        "schema_version": CODEX_SCHEMA_VERSION if reader.codex else SCHEMA_VERSION,
         "intro_protocol": reader.protocol,
         "generated_at": date.today().isoformat(),
         "mode": mode,
@@ -403,7 +401,7 @@ def run_source(source, mode, reader, progress):
             "introduction": source.intro_check,
             "body": {**source.body_check, "notes": body_notes},
             "citations": evidence.result(),
-            "billing": billing(receipts),
+            "billing": billing(receipts, codex=bool(reader.codex)),
         },
     }
     return validate(result)
@@ -425,6 +423,7 @@ def review(
     mode="full" also reviews body risks. anonymity="strict" screens the original
     input. offline=True uses previously saved documents and reader receipts only.
     replay="v1" or "v1-author" selects a historical protocol and implies offline mode.
+    transport="codex" uses the local Codex CLI with ChatGPT login and a separate cache key.
     Repeating a cached full review can make one request for failed body citations.
     An optional progress(message) callback receives the stages that actually run.
     """

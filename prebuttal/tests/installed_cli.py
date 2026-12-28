@@ -19,6 +19,7 @@ from author_cases import (
     pdf_bytes,
     transfer_batch,
 )
+from fake_codex import calls, install
 from filelock import FileLock
 
 import prebuttal
@@ -90,6 +91,23 @@ def check_read_comparison():
         text = Path(path).read_text()
         assert "211 of 254 accepted papers scored below this mean" in text and "0 tied" not in text
         assert "Noisy rooms were excluded." in text and "Two rooms give limited coverage." in text
+
+
+def check_codex(doc):
+    # The same paper already has six API receipts. Only the stub can be found on PATH.
+    folder = Path("fake-bin").resolve()
+    install(folder, answers())
+    with patch.dict(os.environ, PATH=str(folder), CODEX_API_KEY="synthetic-override"):
+        fresh = run(doc, "--backend", "codex", "-o", "codex")
+        assert fresh.stdout == "codex/report.html\n"
+        assert "6 new · 0 cached" in fresh.stderr and "600 input / 150 output tokens" in fresh.stderr
+        assert "$" not in fresh.stderr and "SENSITIVE" not in fresh.stderr
+        result = prebuttal.validate(json.loads(Path("codex/report.json").read_bytes()))
+        assert result["intro"]["aggregation"]["valid_runs"] == 4 and result["body"]["status"] == "ready"
+        assert result["quality"]["billing"]["new_usd"] is None
+        replay = run(doc, "--backend", "codex", "--replay", "en-v1", "-o", "codex-replay")
+        assert "0 new · 6 cached" in replay.stderr
+        assert [c["stage"] for c in calls(folder)] == ["login"] + ["v1"] * 4 + ["claims", "risks"]
 
 
 def parallel_terminal(doc, receipts):
@@ -169,8 +187,9 @@ def main():
     assert "too short" in Path("tex/report.html").read_text()
     check_nested_introduction()
     check_read_comparison()
+    check_codex(tex)
     print("Installed CLI passed. Verified historical counts, read comparisons, nested TeX, masked claims, "
-          "wrapped PDF, two live terminal rows, costs, missing key and recovery.")
+          "wrapped PDF, two live terminal rows, costs, missing key, recovery and Codex CLI with a local stub.")
 
 
 if __name__ == "__main__":

@@ -3,7 +3,7 @@
 import json
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
-from copy import deepcopy
+from copy import copy, deepcopy
 from decimal import Decimal
 from pathlib import Path
 from typing import NamedTuple
@@ -14,6 +14,8 @@ from jsonschema import Draft202012Validator
 from . import batch, rubric
 from .aggregation import INTRO_RUNS
 from .batch import _json
+from .codex import Codex
+from .codex import check_receipt as check_codex_receipt
 from .model import (
     AXES,
     INTRO,
@@ -182,13 +184,16 @@ class IntroRead(NamedTuple):
 BATCH_LONG, SYNC, SYNC_LONG = batch.BATCH_LONG, batch.SYNC, batch.SYNC_LONG
 
 
-def receipt(stage, record, origin):
+def receipt(stage, record, origin, *, codex=False):
     route = record.get("route", "Batch")
     usage = record.get("usage")
     price = "0" if origin == "not_submitted" else None
-    if route not in ("Sync", "Batch"):
+    if codex:
+        check_codex_receipt(record)
+        price = None
+    elif route not in ("Sync", "Batch"):
         raise ValueError("Unknown billing route on the receipt.")
-    if usage is not None:
+    elif usage is not None:
         if record.get("model") != batch.MODEL:
             raise ValueError("The model on the receipt differs from the requested model.")
         price = format(batch.charge(route, batch.checked_usage(usage)), "f")
@@ -259,22 +264,34 @@ def checked_answer(req, record):
     return record["answer"]
 
 
-def sync_slot(req, path):
+def single_request(req, path, codex):
+    """Keep confirmed API receipts as before. Only cache successful Codex answers."""
+    if codex is not None:
+        record = codex(req)
+        if record["status"] == "completed":
+            dump(path, record)
+        return record, "codex"
+    record = sync_request(req)
+    dump(path, record)
+    return record, "sync"
+
+
+def sync_slot(req, path, *, codex=None):
     try:
-        record = sync_request(req)
+        record, origin = single_request(req, path, codex)
     except (ValueError, RuntimeError) as exc:
         origin = "not_submitted" if isinstance(exc, batch.NotSubmitted) else "unconfirmed_submission"
-        return {}, origin, "API request failed. " + str(exc)
-    dump(path, record)
-    return record, "sync", ""
+        return {}, origin, str(exc) if codex else "API request failed. " + str(exc)
+    return record, origin, ""
 
 
 class Reader:
     def __init__(self, cache, transport="sync", offline=False, *, before_submit=None, replay=None):
         self.cache = Path(cache)
-        if transport not in ("sync", "batch"):
-            raise ValueError("transport must be sync or batch.")
+        if transport not in ("sync", "batch", "codex"):
+            raise ValueError("transport must be sync, batch or codex.")
         self.transport = transport
+        self.codex = Codex() if transport == "codex" else None
         if replay is not None and replay not in REPLAY_PROTOCOLS:
             raise ValueError("Unknown offline replay protocol.")
         self.replay = replay
@@ -283,39 +300,57 @@ class Reader:
         self.before_submit = before_submit
         self.receipts = []
 
+    def branch(self):
+        """Share the transport and its login check, keeping receipts in stage order."""
+        other = copy(self)
+        other.receipts = []
+        return other
+
+    def request(self, stage, payload):
+        req = author_request(stage, payload, protocol=self.protocol)
+        if self.codex:
+            # CLI context and usage differ. Keep all historical API keys intact.
+            req["custom_id"] = sha("codex-exec-v1:" + req["custom_id"])
+        return req
+
     def has_cached(self, stage, payload):
-        key = author_request(stage, payload, protocol=self.protocol)["custom_id"]
+        key = self.request(stage, payload)["custom_id"]
         return (self.cache / "answers" / key / "receipt.json").is_file()
 
-    def submit(self, stage, req):
+    def _receipt(self, stage, record, origin):
+        return receipt(stage, record, origin, codex=self.codex is not None)
+
+    def submit(self, stage, req, path):
         key = req["custom_id"]
         failed = {"fingerprint": key, "route": self.transport.title()}
-        if self.transport == "sync":
-            if self.before_submit:
+        if self.transport in ("sync", "codex"):
+            if self.before_submit and not (self.codex and self.codex.stopped):
                 self.before_submit(stage, 1)
             try:
-                return sync_request(req), "sync"
+                return single_request(req, path, self.codex)
             except RuntimeError as exc:
                 origin = (
                     "not_submitted"
                     if isinstance(exc, batch.NotSubmitted)
                     else "unconfirmed_submission"
                 )
-                self.receipts.append(receipt(stage, failed, origin))
+                self.receipts.append(self._receipt(stage, failed, origin))
                 raise Unavailable(str(exc)) from None
         jobs = self.cache / "transport"
         state_path = jobs / digest(batch.encoded_rows([req])) / "state.json"
         origin = batch_origin(state_path)
         try:
-            return batch.run([req], jobs)[key], origin
+            record = batch.run([req], jobs)[key]
         except RuntimeError as exc:
             if batch_origin(state_path) == "batch":
                 origin = "not_submitted"
             self.receipts.append(receipt(stage, failed, origin))
             raise Unavailable(str(exc)) from None
+        dump(path, record)
+        return record, origin
 
     def read(self, stage, payload):
-        req = author_request(stage, payload, protocol=self.protocol)
+        req = self.request(stage, payload)
         key = req["custom_id"]
         folder = self.cache / "answers" / key
         path = folder / "receipt.json"
@@ -332,18 +367,17 @@ class Reader:
             else:
                 if self.offline:
                     raise Unavailable("No matching response in the offline cache.")
-                record, origin = self.submit(stage, req)
-                dump(path, record)
+                record, origin = self.submit(stage, req, path)
         if not isinstance(record, dict) or record.get("fingerprint") != key:
             raise Unavailable("The cached response does not match this request.")
         try:
-            entry = receipt(stage, record, origin)
+            entry = self._receipt(stage, record, origin)
             response_id = entry["response_id"]
             if response_id is not None and (not isinstance(response_id, str) or not response_id.strip()):
                 raise ValueError("Invalid response ID.")
         except ValueError:
             fallback = {"route": self.transport.title(), "fingerprint": key}
-            self.receipts.append(receipt(stage, fallback, origin))
+            self.receipts.append(self._receipt(stage, fallback, origin))
             raise Unavailable(
                 f"Invalid model or usage data on the {stage} receipt. "
                 f"Check the cached receipt under answers/{key} before retrying."
@@ -352,7 +386,7 @@ class Reader:
         return checked_answer(req, record)
 
     def read_intro(self, payload):
-        base = author_request("v1", payload, protocol=self.protocol)
+        base = self.request("v1", payload)
         key = base["custom_id"]
         folder = self.cache / "answers" / key
         replicas = folder / "replicates"
@@ -384,10 +418,12 @@ class Reader:
             # Legacy Batch receipts predate the route field. Replay at the original rate.
             audit_record = dict(record or {"route": self.transport.title()}, fingerprint=key)
             try:
-                entry = receipt("v1", audit_record, origin)
+                entry = self._receipt("v1", audit_record, origin)
             except (ValueError, KeyError, TypeError, ArithmeticError):
-                entry = receipt("v1", {"route": self.transport.title(), "fingerprint": key}, origin)
-                issue = "Unexpected model or token usage in the API receipt."
+                fallback = {"route": self.transport.title(), "fingerprint": key}
+                entry = self._receipt("v1", fallback, origin)
+                service = "Codex" if self.codex else "API"
+                issue = f"Unexpected model or token usage in the {service} receipt."
             response_id = entry["response_id"]
             if not isinstance(response_id, str) or not response_id.strip():
                 response_id = entry["response_id"] = None
@@ -408,6 +444,14 @@ class Reader:
         if not missing or self.offline:
             for r in missing:
                 slots[r] = {}, "not_submitted", "No matching response in the offline cache."
+            return
+        if self.codex:
+            # Separate ephemeral threads, one at a time. Never resume API batch
+            # state or keep launching workers after a CLI failure.
+            if self.before_submit:
+                self.before_submit("v1", len(missing))
+            for r in missing:
+                slots[r] = sync_slot(requests[r], paths[r], codex=self.codex)
             return
         if pending.exists():
             try:
@@ -474,13 +518,17 @@ class Reader:
         pending.unlink()
 
 
-def billing(receipts):
-    new = [r for r in receipts if r["origin"] in ("sync", "batch")]
-    known = all(
-        r["usd"] is not None and r["origin"] != "unconfirmed_submission"
-        for r in receipts
-    )
+def billing(receipts, *, codex=False):
+    new = [r for r in receipts if r["origin"] in ("sync", "batch", "codex")]
+    if codex:
+        known = all(r["usage"] is not None or r["origin"] == "not_submitted" for r in receipts)
+    else:
+        known = all(
+            r["usd"] is not None and r["origin"] != "unconfirmed_submission"
+            for r in receipts
+        )
     return {
+        **({"backend": "codex"} if codex else {}),
         "status": "known" if known else "incomplete",
         "new_input_tokens": sum((r["usage"] or {}).get("input_tokens", 0) for r in new),
         "new_output_tokens": sum(
@@ -490,7 +538,7 @@ def billing(receipts):
             sum((Decimal(r["usd"]) for r in new if r["usd"] is not None), Decimal(0)),
             "f",
         )
-        if known
+        if known and not codex
         else None,
         "receipts": receipts,
     }

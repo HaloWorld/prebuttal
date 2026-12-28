@@ -17,7 +17,7 @@ This source build is `1.3.0.dev1`. The package and report format have separate v
 
 The introduction reader now scores in English. Equivalence with earlier scores is untested. After an upgrade, a normal run may request four new introduction reads. Use [offline replay](docs/README.md#replay-a-cached-review) to reopen earlier results without charges.
 
-**A live review sends screened manuscript text to the OpenAI API and can incur charges.** Use a manuscript you may share. Set `OPENAI_API_KEY` in the environment or a local `.env` file. The reader needs access to `gpt-6.2-sol`.
+**A live review sends screened manuscript text to OpenAI.** Use a manuscript you may share. The default API reader can incur charges. Set `OPENAI_API_KEY` in the environment or a local `.env` file. The reader needs access to `gpt-6.2-sol`.
 
 ```sh
 prebuttal paper.pdf
@@ -25,7 +25,9 @@ prebuttal main.tex -o revision-2
 prebuttal intro.txt --intro-only
 ```
 
-The command prints the path to `prebuttal-report/report.html`. Progress, warnings and estimated new cost go to standard error. Use `-q` to hide routine updates. The CLI keeps the previous report in `history/` before replacing it, even when a review is incomplete. Reports, history and caches can contain private text.
+To use your ChatGPT account's Codex allowance, check `codex login status` for a ChatGPT login and run `prebuttal paper.pdf --backend codex`. The [Codex CLI reader](docs/README.md#use-codex-cli) has separate cache keys and reports token usage. Prebuttal never switches backends automatically.
+
+The command prints the path to `prebuttal-report/report.html`. Progress, warnings and estimated API cost or Codex usage go to standard error. Use `-q` to hide routine updates. The CLI keeps the previous report in `history/` before replacing it, even when a review is incomplete. Reports, history and caches can contain private text.
 
 [Check a PDF offline](docs/README.md#check-a-pdf-before-sending-it) · [Read the report](docs/README.md#read-the-report) · [Cost and recovery](docs/README.md#cost-and-recovery) · [Python and saved reports](docs/README.md#python-and-saved-reports)
 

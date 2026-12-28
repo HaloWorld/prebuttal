@@ -25,7 +25,7 @@ def installed_version():
 
 def usage_summary(billing):
     counts = Counter(row["origin"] for row in billing["receipts"])
-    new = counts["sync"] + counts["batch"]
+    new = counts["sync"] + counts["batch"] + counts["codex"]
     parts = [f"{new} new", f"{counts['cache']} cached"]
     for origin, label in (
         ("not_submitted", "not submitted"),
@@ -34,6 +34,14 @@ def usage_summary(billing):
     ):
         if counts[origin]:
             parts.append(f"{counts[origin]} {label}")
+    if billing.get("backend") == "codex":
+        parts.append("Codex CLI")
+        if billing["status"] == "known" or billing["new_input_tokens"] or billing["new_output_tokens"]:
+            parts.append(f"{billing['new_input_tokens']} input / {billing['new_output_tokens']} output tokens reported")
+        if billing["status"] == "incomplete":
+            parts.append("Usage incomplete. Check Codex usage before retrying.")
+        parts.append("API pricing does not apply")
+        return " · ".join(parts)
     amount = billing["new_usd"]
     parts.append(
         f"Estimated new cost {fee_text(amount)}" if amount is not None
@@ -53,6 +61,10 @@ def main(argv=None):
         help="file path, paper URL, arXiv or OpenReview ID, or introduction text",
     )
     p.add_argument("--intro-only", action="store_true", help="skip the body check")
+    p.add_argument(
+        "--backend", choices=("api", "codex"), default="api",
+        help="use the OpenAI API (default) or Codex CLI with a ChatGPT login",
+    )
     p.add_argument(
         "--replay", choices=REPLAY_PROTOCOLS,
         help="use local files and cached responses only (en-v1, previous v1-author, or frozen v1)",
@@ -75,7 +87,8 @@ def main(argv=None):
             def before_submit(stage, count):
                 label = "Citation reselection" if stage == "risk_citations" else STAGE[stage]
                 unit = "request" if count == 1 else "requests"
-                progress.branch().note(f"{label} · {count} new {unit} may incur charges")
+                warning = "may use Codex quota" if args.backend == "codex" else "may incur charges"
+                progress.branch().note(f"{label} · {count} new {unit} {warning}")
 
             progress.before_submit = before_submit
             with stage_reports(args.out, args.manuscript) as staged:
@@ -83,6 +96,7 @@ def main(argv=None):
                 result = review(
                     args.manuscript,
                     mode="intro" if args.intro_only else "full",
+                    transport="codex" if args.backend == "codex" else "sync",
                     replay=args.replay,
                     progress=progress,
                 )
@@ -104,7 +118,7 @@ def main(argv=None):
     if backup and not args.quiet:
         print(f"Previous report saved in {backup}", file=sys.stderr)
     billing = result["quality"]["billing"]
-    if billing["receipts"] and (not args.quiet or billing["new_usd"] is None):
+    if billing["receipts"] and (not args.quiet or billing["status"] == "incomplete"):
         print(usage_summary(billing), file=sys.stderr)
     print(args.out / "report.html")
     for module, name in (("intro", "Introduction score"), ("body", "Body review")):

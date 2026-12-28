@@ -77,6 +77,21 @@ def check_report(page):
     expect(page.get_by_role("dialog")).to_contain_text("accepts 1–3 sentences")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
+    page.goto(Path("codex/report.html").resolve().as_uri())
+    expect(page.locator("header.mast .caption")).to_contain_text("Codex CLI")
+    first = page.locator("#priorities li a").first
+    target = page.locator(first.get_attribute("href"))
+    first.click()
+    expect(target.locator("blockquote")).to_contain_text("tested on a single recording environment")
+    page.get_by_role("link", name="Audit", exact=True).click()
+    audit = page.locator("#audit")
+    expect(audit).to_contain_text("API pricing does not apply")
+    total = audit.get_by_role("row").filter(has_text="New Codex usage reported")
+    expect(total).to_contain_text("600 (cache reads 42, writes 18)")
+    expect(total).to_contain_text("150")
+    expect(audit).not_to_contain_text("$")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
 
 def check_read_comparison(page):
     page.goto(Path("transfer/report.html").resolve().as_uri())
