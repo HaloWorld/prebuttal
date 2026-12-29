@@ -21,7 +21,7 @@ from author_cases import (
 )
 from fake_codex import calls, install
 from filelock import FileLock
-from first_read_cases import DRAFT, findings, first_batch
+from first_read_cases import DRAFT, change, first_batch, observation, readings
 
 import prebuttal
 
@@ -104,8 +104,8 @@ def check_first_read():
     assert seeded["first_read"]["status"] == "ready"
     proc = run(doc, "--first-read", "--replay", "en-v1", "-o", "reading")
     assert proc.stdout == "reading/report.html\n"
-    assert "First Read · P03 (3/5)" in proc.stderr and "Editorial review" in proc.stderr
-    assert "0 new · 12 cached · Estimated new cost $0.00" in proc.stderr
+    assert "First Read · P03 (3/5)" in proc.stderr and "Editorial review" not in proc.stderr
+    assert "0 new · 11 cached · Estimated new cost $0.00" in proc.stderr
     report = prebuttal.validate(json.loads(Path("reading/report.json").read_bytes()))
     assert report["first_read"] == seeded["first_read"]
     assert "across microphones" in Path("reading/report.md").read_text()
@@ -113,10 +113,19 @@ def check_first_read():
     assert "0 new · 6 cached" in ordinary.stderr
     assert "First Read" not in Path("ordinary/report.html").read_text()
     assert json.loads(Path("ordinary/report.json").read_bytes())["intro"] == report["intro"]
-    missing = run(doc, "--first-read", "--intro-only", "--replay", "en-v1", "-q", "-o", "partial", code=1)
+    run(doc, "--first-read", "--intro-only", "--replay", "en-v1", "-o", "intro-reading")
+    assert json.loads(Path("intro-reading/report.json").read_bytes())["first_read"] == report["first_read"]
+    key = report["first_read"]["records"][-1]["request_sha256"]
+    receipt = Path("cache/answers") / key / "receipt.json"
+    saved = receipt.rename(receipt.with_suffix(".saved"))
+    try:
+        missing = run(doc, "--first-read", "--intro-only", "--replay", "en-v1", "-q", "-o", "partial", code=1)
+    finally:
+        saved.rename(receipt)
     assert "First Read withheld" in missing.stderr and "offline cache" in missing.stderr
     partial = prebuttal.validate(json.loads(Path("partial/report.json").read_bytes()))
-    assert partial["intro"] == report["intro"] and partial["first_read"]["seal_sha256"]
+    assert partial["intro"] == report["intro"] and partial["first_read"]["seal_sha256"] is None
+    assert partial["first_read"]["records"] == report["first_read"]["records"][:4]
     assert partial["first_read"]["status"] == "withheld" and doc.read_text() == text
 
 
@@ -125,13 +134,13 @@ def check_long_notes():
     equation = r" $r_i=\frac{m_i}{n_i}$"
     phrase = "a transfer rate for unseen conditions"
     intro = DRAFT["introduction"].replace(phrase, phrase + equation)
-    result = findings()
-    first, second = result["annotations"]
-    first["assessment"] += " The recordings use different microphones and rooms." * 30
-    second["edit_range"] += equation
-    second["replacement"] += equation
-    second["assessment"] += r" Compare $\sigma^2$ across sites."
-    with patch("prebuttal.reader.batch.run", side_effect=first_batch(review=result)):
+    notes = readings()
+    notes[0]["questions"][0]["thought"] += " The recordings use different microphones and rooms." * 30
+    notes[1]["assumptions"][0]["thought"] += r" I expect the same $\sigma^2$ across sites."
+    notes[1]["questions"] = [observation("P02-Q1", "same pairs", "Do all sites share the recordings?")]
+    notes[3]["questions"][0]["quote"] = phrase + equation
+    notes[4]["changes"].append(change("P03", "acoustics held fixed", "Sites can share acoustics.", "revised"))
+    with patch("prebuttal.reader.batch.run", side_effect=first_batch(notes=notes)):
         report = prebuttal.review({**DRAFT, "introduction": intro}, mode="full",
                                   cache="long-cache", transport="batch", first_read=True)
     assert report["first_read"]["status"] == "ready", report["first_read"]["reason"]
@@ -236,7 +245,7 @@ def main():
     check_first_read()
     check_long_notes()
     print("Installed CLI passed. Verified historical counts, read comparisons, nested TeX, masked claims, "
-          "wrapped PDF, two live terminal rows, costs, missing key, recovery, First Read, editorial cache misses and Codex CLI with a local stub.")
+          "wrapped PDF, two live terminal rows, costs, missing key, recovery, First Read, incomplete transcripts and Codex CLI with a local stub.")
 
 
 if __name__ == "__main__":

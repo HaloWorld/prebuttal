@@ -98,10 +98,10 @@ def author_request(stage, payload, *, protocol=INTRO_PROTOCOL):
     """Build exactly the same request for submission, cache lookup and offline replay."""
     if protocol not in REPLAY_PROTOCOLS:
         raise ValueError("Unknown introduction scoring protocol.")
-    if stage in ("first_read", "editorial"):
+    if stage == "first_read":
         from .first_read import contract
 
-        return structured_request(stage, payload, *contract(stage))
+        return structured_request(stage, payload, *contract())
     if stage == "v1":
         schema = deepcopy(rubric.SCORE_SCHEMA)
         indexed_item = obj(

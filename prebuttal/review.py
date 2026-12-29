@@ -426,7 +426,7 @@ def review(
     replay="v1" or "v1-author" selects a historical protocol and implies offline mode.
     transport="codex" uses the local Codex CLI with ChatGPT login and a separate cache key.
     Repeating a cached full review can make one request for failed body citations.
-    first_read=True adds one sequential introduction reader and a separate editor.
+    first_read=True records one reader's questions, assumptions and changes in understanding.
     An optional progress(message) callback receives the stages that actually run.
     """
     if mode not in ("intro", "full") or anonymity not in ("author", "strict"):

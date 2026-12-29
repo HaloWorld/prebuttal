@@ -1,29 +1,74 @@
 (() => {
   const main = document.querySelector("main");
   const panel = document.getElementById("first-read");
-  const paper = panel.querySelector(".fr-paper");
-  const notes = [...panel.querySelectorAll(".fr-note")];
+  const legend = main.querySelector(".fr-legend");
   const narrow = matchMedia("(max-width: 830px)");
   const tabs = [...main.querySelectorAll('.fr-bar [role="tab"]')];
 
-  // Keep the marked line in view while the longer side of a pair scrolls.
-  // Sticky positioning is bounded by this paragraph's own notes, so a tall
-  // preceding comment can never displace the next comment from its source.
-  const pairs = [...panel.querySelectorAll(".fr-pair")];
+  const pairs = [...panel.querySelectorAll(".margin-notes")].map(margin => {
+    const unit = margin.previousElementSibling;
+    const group = [...margin.children].map(note => {
+      const mark = unit.querySelector('[aria-describedby~="' + note.id + '"]');
+      if (mark) {
+        for (const element of [note, mark]) {
+          element.addEventListener("pointerenter", event => {
+            if (event.pointerType === "touch") return;
+            mark.classList.add("focus");
+            note.classList.add("focus");
+          });
+          element.addEventListener("pointerleave", () => {
+            mark.classList.remove("focus");
+            note.classList.remove("focus");
+          });
+        }
+      }
+      return { note, anchor: mark || unit };
+    });
+    return { unit, margin, group };
+  });
+
+  // Align note centers with their quotes using only spare space in this paragraph.
+  // When two desired positions overlap, move those notes together as a block.
+  function measure({ unit, margin, group }) {
+    const box = unit.getBoundingClientRect();
+    const gap = parseFloat(getComputedStyle(margin).rowGap);
+    let used = 0;
+    const blocks = [];
+    const centers = [];
+    for (const { note, anchor } of group) {
+      const rect = anchor.getBoundingClientRect();
+      const y = (rect.top + rect.bottom) / 2 - box.top;
+      const height = note.getBoundingClientRect().height;
+      centers.push(y);
+      blocks.push({ sum: y - used - height / 2, size: 1 });
+      while (blocks.length > 1) {
+        const a = blocks.at(-2), b = blocks.at(-1);
+        if (a.sum / a.size <= b.sum / b.size) break;
+        a.sum += b.sum;
+        a.size += b.size;
+        blocks.pop();
+      }
+      used += height + gap;
+    }
+    const room = Math.max(0, box.height - used + gap);
+    const offsets = [];
+    let previous = 0;
+    for (const { sum, size } of blocks) {
+      const top = Math.max(0, Math.min(sum / size, room));
+      for (let i = 0; i < size; i++) {
+        offsets.push(top - previous);
+        previous = top;
+      }
+    }
+    return { unit, group, offsets, center: (Math.min(...centers) + Math.max(...centers)) / 2 };
+  }
+
   function align() {
     if (panel.hidden || narrow.matches) return;
-    for (const pair of pairs) {
-      const unit = pair.querySelector(".fr-unit");
-      const box = unit.getBoundingClientRect();
-      const ranges = unit.querySelectorAll(".fr-range");
-      const first = ranges[0].getBoundingClientRect();
-      const last = ranges[ranges.length - 1].getBoundingClientRect();
-      const anchor = (first.top + last.bottom) / 2 - box.top;
-      const leading = pair.querySelector("aside");
-      const trailing = pair.lastElementChild;
-      pair.style.setProperty("--anchor", Math.round(anchor) + "px");
-      pair.style.setProperty("--before", Math.max(0, anchor - leading.offsetHeight / 2) + "px");
-      pair.style.setProperty("--after", Math.max(0, box.height - anchor - trailing.offsetHeight / 2) + "px");
+    // Bound sticky positioning by the current passage, even for very long notes.
+    for (const { unit, group, offsets, center } of pairs.map(measure)) {
+      unit.style.setProperty("--anchor", center + "px");
+      group.forEach(({ note }, i) => note.style.setProperty("--wait", offsets[i] + "px"));
     }
   }
 
@@ -34,7 +79,7 @@
       document.getElementById(t.getAttribute("aria-controls")).hidden = t !== tab;
     }
     main.classList.toggle("fr-active", !panel.hidden);
-    main.querySelector(".fr-legend").hidden = panel.hidden || !notes.length;
+    if (legend) legend.hidden = panel.hidden;
     align();
   }
   for (const tab of tabs) {
@@ -47,39 +92,30 @@
       next.focus();
     });
   }
-  window.addEventListener("hashchange", () => {
+
+  function follow() {
     const target = document.getElementById(location.hash.slice(1));
-    if (!panel.hidden && target?.closest("#score-page")) {
+    if (target?.closest("#first-read")) {
+      select(tabs[1]);
+      if (target === panel) window.scrollTo(0, 0);
+      else target.scrollIntoView({ block: target.matches("aside, mark") ? "center" : "start" });
+    } else if (!panel.hidden && target?.closest("#score-page")) {
       select(tabs[0]);
       target.scrollIntoView();
     }
-  });
+  }
 
-  for (const button of panel.querySelectorAll("[data-preview]")) {
-    const label = button.dataset.preview;
-    const range = document.getElementById("range-" + label);
-    const alternate = document.getElementById("edit-" + label).content;
-    const icon = button.querySelector("path");
-    const pencil = icon.getAttribute("d");
-    button.addEventListener("click", () => {
-      const preview = button.getAttribute("aria-pressed") !== "true";
-      const previous = [...range.childNodes];
-      range.replaceChildren(alternate);
-      alternate.append(...previous);
-      range.classList.toggle("fr-trying", preview);
-      button.closest("aside").classList.toggle("fr-trying", preview);
-      const word = preview ? "Restore original" : "Preview edit";
-      button.setAttribute("aria-pressed", String(preview));
-      button.setAttribute("aria-label", word + " " + Number(label));
-      button.querySelector("span").textContent = word;
-      icon.setAttribute("d", preview ? "M4 4v7h7M4 11a8.5 8.5 0 1 1 2 7" : pencil);
-      align();
-    });
+  let scheduled;
+  function refresh() {
+    cancelAnimationFrame(scheduled);
+    scheduled = requestAnimationFrame(align);
   }
-  if (paper && notes.length) {
-    const observer = new ResizeObserver(() => requestAnimationFrame(align));
-    paper.querySelectorAll(".fr-pair > *").forEach(element => observer.observe(element));
-    narrow.addEventListener("change", align);
-    document.fonts.ready.then(align);
+  const observer = new ResizeObserver(refresh);
+  for (const { unit, group } of pairs) {
+    observer.observe(unit);
+    group.forEach(({ note }) => observer.observe(note));
   }
+  narrow.addEventListener("change", refresh);
+  window.addEventListener("hashchange", follow);
+  document.fonts.ready.then(follow);
 })();

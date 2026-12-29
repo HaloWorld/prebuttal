@@ -62,7 +62,7 @@ def main(argv=None):
     )
     p.add_argument(
         "--first-read", action="store_true",
-        help="add a sequential introduction read and editorial review (one extra request per unit plus one)",
+        help="read the introduction in order (one extra request per uncached unit)",
     )
     p.add_argument("--intro-only", action="store_true", help="skip the body check")
     p.add_argument(

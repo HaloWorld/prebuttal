@@ -73,7 +73,7 @@ The introduction score averages at least three valid reads out of four. Each rea
 
 ## First Read
 
-Add `--first-read` to see where a reader needed information before the paper supplied it. The check is optional. It leaves the four scores, the body review and their cache keys unchanged.
+Add `--first-read` to see how one reader’s understanding changes through the introduction. The check is optional. It leaves the four scores, the body review and their cache keys unchanged.
 
 ```sh
 prebuttal paper.pdf --first-read
@@ -89,23 +89,29 @@ report = review("paper.pdf", mode="full", first_read=True)
 save(report, "draft-review")
 ```
 
-**Additional usage.** A fresh read of 12 units adds 13 requests, including the editor. They run in sequence. Each unit resends all earlier units and answers, so long introductions can consume substantially more input tokens and time. API charges or Codex usage appear in the same audit as scoring. The final CLI example above only replays local receipts. Include the same backend and review mode on replay.
+A fresh read of 12 units adds 12 requests. Each request includes all prior units and answers, so long introductions can consume substantially more input tokens and time. The audit lists usage alongside the scoring requests. The last CLI example replays local receipts only. Use the same backend as the first run.
 
-**Read the margin.** Open **First Read** beside **Introduction score**. The underline covers the entire edit. Yellow marks the words that prompted a question or an assumption. **Preview edit** shows the suggested wording in context, with inserted or replaced words in green. **Restore original** reverses the preview. Neither action edits the file. On wider screens, the marked passage stays beside its notes as you scroll. On phones, each note follows its passage. The Markdown report pairs each original range with its proposed replacement.
+### Read the margin
 
-A note distinguishes the reader’s reaction from the editor’s assessment. The first mention, first need and sufficient explanation can occur in different passages. For example, a definition in P04 might clear up an ambiguity that the reader explicitly acknowledges only in P06. The editor can cite P04. Only a recorded change in P06 can establish when the reader noticed. A later explanation alone leaves the reader’s question open. Check the evidence and the suggested wording yourself. Exact quotation checks cannot prove that an edit preserves the meaning of a theorem or result.
+Open **First Read** beside **Introduction score**. The header counts every question, assumption and later update the reader recorded. Yellow marks a question. Green marks an assumption the reader supplied. Match the numbers to the notes beside the passage, or beneath it on a phone. If two notes share a highlight, each note quotes its own trigger. The Markdown report follows the same order.
 
-**What the reader sees.** One reader receives the next screened introduction unit and the ordered transcript of earlier units and its own replies. Each reply must be verified and saved before the next request. The application sends no abstract, manuscript path, full-paper summary, tools, scores or editor feedback in these calls. Codex uses an ephemeral working directory and a fresh home for each First Read and editor call. Only its existing file login is linked into that home. If the CLI cannot verify ChatGPT login there, the check stops. Use local replay for a strictly offline review.
+Updates appear under the original reaction. For example, a question in P02 might be partly resolved in P04 and reopened in P06. Both changes appear under the P02 question. A revision to a whole passage appears under **Original understanding**. **Related to** connects a new observation to earlier ones. A later definition alone cannot tell us when the reader understood it. Prebuttal only reports changes the reader recorded.
 
-The coverage line counts introduction units read in sequence. A gap between annotations does not imply that the reader had no questions there. The editor selects only actionable difficulties. Consult the recorded questions and changes in `report.json` for the full sequence.
+Use the coverage line to check how far the reader got. A passage can have no notes. A question can reflect ordinary curiosity or a reader mistake. You decide which passages merit revision.
 
-The offline HTML view typesets delimited LaTeX formulas with MathML in First Read, including in quoted explanations. Unsupported commands and incomplete expressions can appear as source text. The transcript and Markdown preserve the supplied notation.
+### What the reader sees
 
-Blank lines usually separate paragraphs. Keep headings, display math, captions and tables together in reading order. Check the extracted text, especially PDF columns, formulas and LaTeX floats. Images are omitted. For difficult layouts supply corrected Markdown with blank lines between units. The independent editor receives the sealed notes and the screened paper, including readable body text and appendices when available. With `--intro-only`, Python’s default introduction mode or a blocked body, the editor can verify only the introduction.
+One reader receives the next screened introduction unit, all earlier units and its own earlier replies. Each reply must be verified and saved before the next request. The application sends no abstract, body, manuscript path, summary, tools or scores in these calls. Full reviews check the body separately. Codex uses an ephemeral working directory and a fresh home for each First Read call. Only its existing file login is linked into that home. If the CLI cannot verify ChatGPT login there, the check stops.
 
-**Recovery and audit.** A completed check can have no actionable findings. A withheld check shows the reason and keeps any completed score. A missing or invalid step stops the sequence. Check unconfirmed usage before retrying. Rerun the same command to reuse the verified prefix. Editing P10 invalidates that request and every later one. Editing only the body leaves the sequential read reusable. A changed scoring input can still require new scoring calls. A damaged existing receipt must be inspected or restored before reuse.
+Blank lines usually separate paragraphs. Check the extracted reading order, especially PDF columns, math and LaTeX floats. Images are omitted. For difficult layouts supply corrected Markdown with blank lines between units. Offline HTML typesets delimited LaTeX with MathML in passages and notes. Unsupported commands and incomplete expressions can appear as source text. The transcript and Markdown preserve the supplied notation.
 
-Schema 2.3.0 adds `first_read` only for requested checks. In `report.json`, `records` contains each unit, request fingerprint and original structured answer. Questions and assumptions have stable IDs such as `P03-Q1` and `P03-A1`. Follow `related_to` and subsequent `changes[].target` to trace a reaction. Each annotation’s first source identifies the highlighted trigger. The remaining sources identify merged observations. The report retains cited body text, the transcript digest and the editorial request fingerprint. Treat these files, the local receipts and the sealed transcript as private. This feature has been tested with synthetic responses. Its judgments have not been validated against human readers.
+### Recovery and audit
+
+A missing or invalid step stops the sequence. A partial report shows the reason, the verified notes so far and any completed score. Check unconfirmed usage before retrying. Rerun the same command to reuse the verified prefix. Editing P10 invalidates that request and all later ones. Changing only the body leaves the entire sequential read reusable. A changed scoring input can still require new scoring calls. Inspect or restore a damaged receipt before reuse.
+
+In `report.json`, `first_read.records` contains each unit, request fingerprint and original answer. Follow IDs such as `P03-Q1` and `P03-A1` through `related_to` and `changes[].target`. A target of `P03` refers to the understanding of the entire unit. Each change retains its exact source quotation. A completed read has a transcript digest in `seal_sha256`. Reopening a 2.3.0 report with `save` displays the recorded readings and keeps the historical audit intact.
+
+Treat reports, receipts and the sealed transcript as private. The reader’s judgments have not been validated against human readers.
 
 ## Cost and recovery
 
@@ -155,7 +161,7 @@ else:
 
 `save` writes HTML, Markdown and JSON directly to the chosen directory. Use a fresh directory to keep earlier files. To reopen a report, load `report.json` with `json.load` and call `prebuttal.validate(report)`.
 
-**[Report formats](../prebuttal/report.schema.json).** Without First Read, API reviews use schema 2.1.0 and Codex reviews use 2.2.0. With First Read, both use 2.3.0. Codex reports set `quality.billing.backend` to `codex`. Their `new_usd` and receipt `usd` fields are always `null` because API rates do not apply. The billing status describes token usage completeness. The receipt model is the requested model and the response ID identifies the ephemeral thread. All three formats identify the scoring instructions in `intro_protocol` (`en-v1`, `v1-author` or `v1`). Older reports have no such field. Leave it unknown when reading those files.
+**[Report formats](../prebuttal/report.schema.json).** Without First Read, API reviews use schema 2.1.0 and Codex reviews use 2.2.0. With First Read, both use 2.4.0. Codex reports set `quality.billing.backend` to `codex`. Their `new_usd` and receipt `usd` fields are always `null` because API rates do not apply. The billing status describes token usage completeness. The receipt model is the requested model and the response ID identifies the ephemeral thread. All three formats identify the scoring instructions in `intro_protocol` (`en-v1`, `v1-author` or `v1`). Older reports have no such field. Leave it unknown when reading those files.
 
 Use `introduction(report)` for the representative claim, dimension means and citations across versions. The raw `intro.total` is still the score, or `null` when withheld. A ready report stores four ordered `intro.reads` with invalid slots set to `null`. Each dimension points to one-based positions in `intro.passages`. A quotation is `text[start:end]` in its screened block. Scope and result positions refer to that read’s selected support passages.
 

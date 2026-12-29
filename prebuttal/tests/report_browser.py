@@ -1,5 +1,6 @@
 """Read the installed CLI's synthetic reports in a real browser."""
 
+import json
 import os
 from pathlib import Path
 
@@ -182,49 +183,39 @@ def check_first_read(page):
     page.locator("#scores summary").click()
     page.get_by_role("checkbox", name="Accepted", exact=True).uncheck()
     reading.click()
-    legend = page.locator(".fr-legend span")
-    expect(legend).to_have_text(["Edit range", "Flagged text"])
-    expect(legend.first).to_have_css("text-decoration-line", "underline")
-    expect(legend.last).to_have_css("background-color", "rgb(255, 237, 187)")
+    expect(page.locator(".fr-legend span")).to_have_text(["2 questions", "1 assumption", "2 updates"])
     expect(page.locator("nav")).to_be_hidden()
-    expect(page.locator("#first-read details")).to_have_count(0)
-    expect(page.locator(".fr-note")).to_have_count(2)
-    expect(page.locator(".fr-note").first).to_contain_text("Results · B0002")
-    expect(page.locator(".fr-note").first).to_contain_text("No resolution recorded")
-    expect(page.locator(".fr-note").last).to_contain_text("Resolved · P05")
-    expect(page.locator(".fr-note").last).to_contain_text("agreement across microphones")
+    expect(page.locator("#first-read details, #first-read button, [data-preview]")).to_have_count(0)
+    expect(page.locator(".fr-note")).to_have_count(3)
+    expect(page.locator("#note-01 .update")).to_have_count(0)
+    expect(page.locator("#note-02 .update h4")).to_have_text("Corrected in P03")
+    expect(page.locator("#note-03 .related")).to_have_text("Related to 01")
+    expect(page.locator("#note-03 .update h4")).to_have_text("Resolved in P05")
+    records = json.loads(Path("reading/report.json").read_bytes())["first_read"]["records"]
+    assert page.locator(".fr-unit").all_text_contents() == [r["text"] for r in records]
     width = page.viewport_size["width"]
-    for label, unit, original, trigger, extra in (
-        ("01", "P01", "under unseen recording conditions", "unseen recording conditions",
-         "in a single recording environment"),
-        ("02", "P04", "a transfer rate for unseen conditions", "transfer rate", "across microphones"),
+    for label, unit, kind, trigger in (
+        ("01", "P01", "question", "unseen recording conditions"),
+        ("02", "P02", "assumption", "balance the panel"),
+        ("03", "P04", "question", "transfer rate"),
     ):
         passage = page.locator(f'[data-unit="{unit}"]')
-        note = page.locator("#fr-note-" + label)
-        span = passage.locator("#range-" + label)
-        expect(span).to_have_text(original)
-        expect(span).to_have_css("text-decoration-line", "underline")
-        expect(span.locator("mark")).to_have_text(trigger)
-        expect(span.locator("mark")).to_have_css("background-color", "rgb(255, 237, 187)")
-        expect(span).to_have_attribute("aria-describedby", "fr-note-" + label)
-        before = passage.inner_text()
+        note = page.locator(f"#{unit} #note-{label}.{kind}")
+        span = passage.locator(f"#source-{label}.{kind}")
+        expect(note).to_be_visible()
+        expect(span).to_have_text(trigger)
+        expect(span).to_have_attribute("aria-describedby", "note-" + label)
+        expect(span.locator(".pin")).to_have_attribute("data-badge", label)
         if width <= 830:
             assert note.bounding_box()["y"] >= passage.bounding_box()["y"] + passage.bounding_box()["height"]
-            assert passage.evaluate("p => p.nextElementSibling.tagName") == "ASIDE"
+            assert passage.evaluate("p => p.nextElementSibling.className") == "margin-notes"
         else:
             assert note.bounding_box()["x"] >= passage.bounding_box()["x"] + passage.bounding_box()["width"]
             assert passage.evaluate("p => getComputedStyle(p, '::before').whiteSpace") == "nowrap"
-        note.get_by_role("button", name="Preview edit " + str(int(label))).click()
-        expect(span.locator("mark")).to_have_text(extra)
-        expect(span.locator("mark")).to_have_css("background-color", "rgb(214, 239, 230)")
-        expect(span).to_have_text(note.locator(".fr-wording").inner_text())
-        assert extra in passage.inner_text()
-        note.get_by_role("button", name="Restore original " + str(int(label))).click()
-        assert passage.inner_text() == before
-        expect(span.locator("mark")).to_have_text(trigger)
+            note.hover()
+            assert span.evaluate("el => el.classList.contains('focus')")
         assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    first, last = (note.bounding_box() for note in page.locator(".fr-note").all())
-    assert first["y"] + first["height"] < last["y"]
+    assert page.locator(".fr-unit").all_text_contents() == [r["text"] for r in records]
     reading.press("ArrowLeft")
     expect(scores).to_be_focused()
     expect(page.locator("#claims h3").first).to_be_visible()
@@ -234,40 +225,43 @@ def check_first_read(page):
     page.keyboard.press("Escape")
     page.get_by_role("link", name="Audit", exact=True).click()
     expect(page.locator("#audit")).to_contain_text("First Read P05")
-    expect(page.locator("#audit")).to_contain_text("Editorial review")
+    expect(page.locator("#audit")).not_to_contain_text("Editorial review")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
     page.goto(Path("partial/report.html").resolve().as_uri())
     page.get_by_role("tab", name="First Read").click()
-    expect(page.locator(".fr-status")).to_contain_text("First Read withheld")
-    expect(page.locator(".fr-limit")).to_contain_text("No full-paper verification")
-    expect(page.locator(".fr-note")).to_have_count(0)
+    expect(page.locator(".fr-status")).to_contain_text("First Read incomplete")
+    expect(page.locator(".reader-meta")).to_contain_text("4 of 5 units")
+    expect(page.locator(".fr-note")).to_have_count(3)
+    expect(page.locator("#note-03 .update")).to_have_count(0)
+    expect(page.locator(".fr-legend span")).to_have_text(["2 questions", "1 assumption", "1 update"])
 
 
 def check_long_notes(page):
-    page.goto(Path("long-notes/report.html").resolve().as_uri())
-    page.get_by_role("tab", name="First Read").click()
-    expect(page.locator(".fr-coverage")).to_contain_text("5 of 5 introduction units")
-    note = page.locator("#fr-note-02")
-    text = page.locator("#range-02")
-    expect(note.locator("math msup")).to_have_count(1)
-    original = text.text_content()
-    assert r"$r_i=\frac{m_i}{n_i}$" in original
-    for action in ("Preview edit 2", "Restore original 2"):
+    page.goto(Path("long-notes/report.html").resolve().as_uri() + "#first-read")
+    expect(page.locator(".reader-meta")).to_contain_text("5 of 5 units")
+    expect(page.locator("#first-read")).to_be_visible()
+    expect(page.locator("#note-02 math msup")).to_have_count(1)
+    expect(page.locator("#source-04 math mfrac")).to_have_count(1)
+    assert r"$r_i=\frac{m_i}{n_i}$" in page.locator("#source-04").text_content()
+    expect(page.locator("#P03 .understanding")).to_contain_text("Revised in P05")
+    expect(page.locator("#P02 .fr-note")).to_have_count(2)
+    for label in ("02", "03"):
+        note = page.locator("#note-" + label)
+        text = page.locator("#source-" + label)
         note.evaluate("el => el.scrollIntoView({block: 'center'})")
         if page.viewport_size["width"] > 830:
-            expect(text.locator("mark").first).to_be_in_viewport()
+            expect(text).to_be_in_viewport()
             y = text.bounding_box()["y"] + text.bounding_box()["height"] / 2
             assert abs(y - page.viewport_size["height"] / 2) < page.viewport_size["height"] / 3
-        expect(text.locator("math mfrac")).to_have_count(1)
-        note.get_by_role("button", name=action).click()
-    assert text.text_content() == original
+    boxes = [note.bounding_box() for note in page.locator(".fr-note").all()]
+    assert all(a["y"] + a["height"] <= b["y"] for a, b in zip(boxes, boxes[1:]))
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
 
 def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL"))
-        for width, height in [(1600, 950), (1280, 900), (768, 1024), (375, 812), (320, 640)]:
+        for width, height in [(1600, 950), (1280, 900), (831, 740), (768, 1024), (375, 812), (320, 640)]:
             page = browser.new_page(viewport={"width": width, "height": height}, offline=True)
             errors = []
             page.on("pageerror", lambda error, log=errors: log.append(str(error)))
@@ -276,7 +270,7 @@ def main():
             check_first_read(page)
             check_long_notes(page)
             assert not errors, errors
-            print(f"Passed at {width}x{height}. Checked navigation, read comparisons, evidence, First Read previews, costs and recovery.")
+            print(f"Passed at {width}x{height}. Checked navigation, read comparisons, evidence, First Read notes, costs and recovery.")
             page.close()
         browser.close()
 

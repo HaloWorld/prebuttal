@@ -65,15 +65,15 @@ In `transfer/`, use **Check intro sources** to see the passages selected for evi
 
 Open the score for the historical comparison. The mean is 9.125, displayed as 9.13. The report should count 211 historical single reads below it without assigning a percentile. For a second case with four identical scores, run `prebuttal/tests/test_report_comparisons.py`. The conflicting edits and the source contradicting one of them must survive even without a score warning.
 
-At widths of 1600, 1280, 768, 375 and 320 CSS pixels, follow an issue to its source, open the rubric, toggle a reference group, expand and collapse the evidence and inspect cost and recovery. At 320 pixels, check that the navigation fits on one line and the target appears below it.
+At widths of 1600, 1280, 831, 768, 375 and 320 CSS pixels, follow an issue to its source, open the rubric, toggle a reference group, expand and collapse the evidence and inspect cost and recovery. At 320 pixels, check that the navigation fits on one line and the target appears below it.
 
 ## First Read walkthrough
 
-The installed check uses a synthetic listening study. Compare `ordinary/` and `reading/`. The six ordinary receipts and the introduction score agree. In `reading/` another five receipts follow the introduction in order and one covers the independent editor. Open **First Read**, try both previews and restore the original. At phone widths each note should follow its passage. Return to the score to check the open disclosures, reference profile and rubric. In `partial/` the introduction-only editorial receipt is missing. The saved score and sequential notes survive. No editorial finding may appear.
+Compare `ordinary/` and `reading/` for the synthetic listening study. The six ordinary receipts and scores agree. Five sequential receipts follow in `reading/`. Open **First Read** and check for two questions, one assumption and two updates. At phone widths each group of notes follows its passage. In `long-notes/`, center note 02 on a wide screen. Its phrase in P02 should remain visible despite the long note above it. Return to the score to check the open disclosures, reference profile and rubric.
 
-Trace the first note from the phrase about unseen conditions in P01 to Results B0002. The experiment uses one recording environment. The reader never explicitly settles the question about rooms. Mentioning one environment narrows the claim, but the quotation alone does not say which microphones changed. The second suggestion needs separate evidence in P05. These are scripted reactions for testing attribution and rendering.
+Follow the assumption in P02 about equal numbers of judgments. P03 says each site contributes the same number of listeners. The recorded correction belongs under P02. The transfer question in P04 refers back to the first question about rooms. P05 resolves the transfer question by identifying microphones. The reader recorded no resolution for P01. These scripted reactions test attribution and rendering.
 
-The prefix tests in `test_first_read.py` compare serialized requests across opposite continuations, verify receipt writes before advancement and check the same order with a local Codex executable. They also exercise failed writes, changed caches, unsupported edits and the distinction between an explanation and a reader’s resolution.
+The introduction-only replay in `intro-reading/` reuses the entire transcript. In `partial/` the fifth receipt is missing. The report shows four units, all three notes and only the P03 correction. The score survives. The prefix tests in `test_first_read.py` compare serialized requests across opposite continuations, verify receipt writes before advancing and check the same order with a local Codex executable. They also exercise failed writes, damaged caches, overlapping quotations and changes to earlier interpretations.
 
 ## Before releasing
 

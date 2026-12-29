@@ -1262,10 +1262,9 @@ def html_report(report):
 def _html(r, profiles, accepted, records, rubric):
     tabs = panel_html = css = script = ""
     if first := r.get("first_read"):
-        from .first_read_report import TABS, panel
+        from .first_read_report import panel
 
-        tabs = TABS
-        panel_html = panel(first)
+        tabs, panel_html = panel(first)
         css = (ASSETS / "first_read.css").read_text(encoding="utf-8")
         script = (ASSETS / "first_read.js").read_text(encoding="utf-8")
     nav = [("overview", "Review"), ("intro-heading", "Intro")]

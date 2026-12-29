@@ -27,10 +27,6 @@ def note(understanding="I follow the comparison.", *, questions=(), assumptions=
                 assumptions=list(assumptions), changes=list(changes))
 
 
-def ref(block, quote):
-    return {"block": block, "quote": quote}
-
-
 def readings():
     return [
         note("Listeners compare recordings.", questions=[
@@ -51,40 +47,10 @@ def readings():
     ]
 
 
-def editorial(*annotations):
-    return {"status": "ready", "annotations": list(annotations)}
-
-
-def findings():
-    return editorial(
-        dict(
-            sources=["P01-Q1"], title="What counts as an unseen condition?",
-            first_mention=ref("P01", "unseen recording conditions"),
-            first_needed=ref("P01", "unseen recording conditions"),
-            explanation=ref("B0002", "tested on a single recording environment"),
-            assessment="The experiment covers one environment. The opening leaves the range of rooms unclear.",
-            action="State how many environments the test covers.",
-            edit_range="under unseen recording conditions",
-            replacement="under unseen recording conditions in a single recording environment",
-        ),
-        dict(
-            sources=["P04-Q1"], title="What transfers between recordings?",
-            first_mention=ref("P04", "transfer rate"),
-            first_needed=ref("P04", "transfer rate"),
-            explanation=ref("P05", "agreement across microphones"),
-            assessment="Changing microphones and changing rooms would test different kinds of transfer.",
-            action="Name the varying device at first use.",
-            edit_range="a transfer rate for unseen conditions",
-            replacement="a transfer rate across microphones for unseen conditions",
-        ),
-    )
-
-
-def first_batch(notes=None, review=None, requests=None):
+def first_batch(notes=None, requests=None):
     """Run the real request builder, schema checks, cache and accounting."""
     replies = answers()
     notes = readings() if notes is None else notes
-    replies["editorial"] = findings() if review is None else review
 
     def run(rows, cache):
         results = {}

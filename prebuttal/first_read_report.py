@@ -1,11 +1,10 @@
-"""Render verified annotations in manuscript order. Keep the transcript in JSON."""
+"""Show one reader's complete history beside the passages that prompted it."""
 
 import re
 from collections import defaultdict
-from difflib import SequenceMatcher
+from dataclasses import dataclass, field
 from html import escape
 
-from .first_read import observations
 from .report_math import math_text
 from .sentences import MATH
 
@@ -15,157 +14,188 @@ TABS = """
     <button type="button" id="score-tab" role="tab" aria-selected="true" aria-controls="score-page">Introduction score</button>
     <button type="button" id="read-tab" role="tab" aria-selected="false" aria-controls="first-read" tabindex="-1">First Read</button>
   </div>
-  <div class="fr-legend" aria-label="Annotation key" hidden>
-    <span>Edit range</span><span>Flagged text</span>
-  </div>
+  {legend}
 </div>
 <div role="tabpanel" id="score-page" aria-labelledby="score-tab">
 """
-FOOTER = "Previews leave your manuscript unchanged. Check meaning and scope before using a suggestion."
-_TOKEN = re.compile(MATH.pattern + r"|\w+|[^\w\s]", MATH.flags)
+LEGEND = """<div class="fr-legend" aria-label="Reading notes" hidden>
+    <span class="key question">{questions}</span>
+    <span class="key assumption">{assumptions}</span>
+    <span class="count">{changes}</span>
+  </div>"""
 
 
-def _preview(old, new, label):
-    """Highlight actual inserted and substituted tokens, preserving all spacing."""
-    before = [t[0] for t in _TOKEN.finditer(old)]
-    tokens = list(_TOKEN.finditer(new))
-    matcher = SequenceMatcher(None, before, [t[0] for t in tokens], autojunk=False)
-    out, cursor = [], 0
-    badge = f' data-label="{label}"'
-    for tag, _, _, left, right in matcher.get_opcodes():
-        if tag in ("replace", "insert"):
-            start, end = tokens[left].start(), tokens[right - 1].end()
-            out.append(math_text(new[cursor:start]))
-            out.append(f'<mark class="fr-changed"{badge}>{math_text(new[start:end])}</mark>')
-            cursor, badge = end, ""
-    out.append(math_text(new[cursor:]))
-    return "".join(out)
+@dataclass
+class Note:
+    key: str
+    label: str
+    kind: str
+    thought: str
+    quote: str = ""
+    related: str = ""
+    updates: list[tuple[str, dict]] = field(default_factory=list)
+
+    @property
+    def title(self):
+        return "Original understanding" if not self.quote else self.kind.capitalize()
 
 
-def _messages(first, note, index):
-    """Render exactly what was recorded. Editorial evidence never closes a question."""
-    for source in note["sources"]:
-        record, field, item, changes = index[source]
-        kind = "Question" if field == "questions" else "Assumption"
-        yield "reaction", f"{kind} on first read · {record['id']}", item["thought"]
-        for unit, change in changes:
-            label = change["kind"].replace("_", " ").capitalize()
-            yield "change", f"{label} · {unit}", change["thought"]
-        if field == "questions" and not changes:
-            yield "change", "", "No resolution recorded by the reader."
-    mention = note["first_mention"]["block"]
-    needed = note["first_needed"]["block"]
-    yield "when", "", f"First mentioned · {mention}   First needed · {needed}"
-    if ref := note["explanation"]:
-        section = first["body_evidence"].get(ref["block"], {}).get("section")
-        place = f"{section} · " if section else ""
-        yield "source", f"Explanation · {place}{ref['block']}", f'“{ref["quote"]}”'
-    else:
-        yield "source", "", "No sufficient explanation verified in the available text."
-    yield "review", "Editorial review", note["assessment"]
-    yield "action", "Suggested edit" if note["replacement"] else "Clarify", note["action"]
-    if note["replacement"]:
-        yield "wording", "", note["replacement"]
-    else:
-        yield "change", "", "No wording proposed until the author confirms the intended meaning."
+def _notes(records):
+    """Number reactions in passage order. Keep every change with its original target."""
+    grouped, labels, updates = defaultdict(list), {}, defaultdict(list)
+    for record in records:
+        for change in record["answer"]["changes"]:
+            updates[change["target"]].append((record["id"], change))
+    for record in records:
+        unit, answer = record["id"], record["answer"]
+        reactions = [(item, kind) for kind in ("question", "assumption") for item in answer[kind + "s"]]
+        for item, kind in sorted(reactions, key=lambda pair: record["text"].index(pair[0]["quote"])):
+            key = item["id"]
+            labels[key] = f"{len(labels) + 1:02d}"
+            related = ", ".join(labels[ref] for ref in item["related_to"])
+            grouped[unit].append(Note(key, labels[key], kind, item["thought"], item["quote"],
+                                      related, updates[key]))
+        # A revision can target a whole reading, even one with no questions.
+        if unit in updates:
+            grouped[unit].append(Note(unit, unit, "understanding", answer["understanding"], updates=updates[unit]))
+    return grouped
 
 
-def _passage(record, notes, index):
-    text, cursor, out = record["text"], 0, []
-    for label, note in notes:
-        original = note["edit_range"]
-        quote = index[note["sources"][0]][2]["quote"]
-        start = text.index(original)
-        left, _, right = original.partition(quote)
-        out.extend([
-            math_text(text[cursor:start]),
-            f'<span class="fr-range" id="range-{label}" aria-describedby="fr-note-{label}">',
-            math_text(left), f'<mark data-label="{label}">{math_text(quote)}</mark>', math_text(right), "</span>",
-        ])
-        if new := note["replacement"]:
-            out.append(f'<template id="edit-{label}">{_preview(original, new, label)}</template>')
-        cursor = start + len(original)
-    out.append(math_text(text[cursor:]))
-    kind = record["kind"]
-    tag = "h3" if kind == "heading" else "p"
-    return f'<{tag} class="fr-unit fr-{kind}" data-unit="{record["id"]}">{"".join(out)}</{tag}>'
+def _counts(records):
+    def count(field, noun):
+        n = sum(len(r["answer"][field]) for r in records)
+        return f"{n} {noun}" + ("" if n == 1 else "s")
+
+    return dict(questions=count("questions", "question"), assumptions=count("assumptions", "assumption"),
+                changes=count("changes", "update"))
 
 
-def _aside(first, label, note, index):
+def _spans(text, notes):
+    """Share ink, never merge observations. Keep delimited math intact."""
+    math = list(MATH.finditer(text))
+    spans = []
+    for note in notes:
+        if not note.quote:
+            continue
+        start = text.index(note.quote)
+        end = start + len(note.quote)
+        for match in math:
+            if match.start() < start < match.end():
+                start = match.start()
+            if match.start() < end < match.end():
+                end = match.end()
+        if spans and start < spans[-1][1]:
+            left, right, group = spans[-1]
+            group.append(note)
+            spans[-1] = left, max(end, right), group
+        else:
+            spans.append((start, end, [note]))
+    return spans
+
+
+def _mark(text, group):
+    first = group[0]
+    refs = " ".join(f"note-{n.label}" for n in group)
+    # Keep a short final word with its number without breaking a math expression.
+    word = re.search(r"\b\w{1,24}$", text)
+    split = word.start() if word else len(text)
+    pins = "".join(
+        f'<span class="pin {n.kind}" data-badge="{n.label}">{escape(text[split:]) if i == 0 else ""}</span>'
+        for i, n in enumerate(group)
+    )
+    return (f'<mark class="read-mark {first.kind}" id="source-{first.label}" data-id="{first.key}" '
+            f'data-number="{first.label}" aria-describedby="{refs}">{math_text(text[:split])}{pins}</mark>')
+
+
+def _aside(unit, note, show_quote):
+    label = note.label
+    number = f'<span class="number">{label}</span>' if note.quote else ""
+    related = f'<span class="related">Related to {note.related}</span>' if note.related else ""
     out = [
-        f'<aside class="fr-note" id="fr-note-{label}" aria-labelledby="fr-title-{label}">',
-        f'<h3 id="fr-title-{label}"><span>{label}</span><span>{math_text(note["title"])}</span></h3>',
+        f'<aside class="fr-note {note.kind}" id="note-{label}" data-id="{note.key}" '
+        f'data-number="{label}" aria-labelledby="title-{label}">',
+        f'<h3 id="title-{label}">{number}<span class="kind">{note.title}</span>'
+        f'<span class="ref">{unit}</span>{related}</h3>',
     ]
-    for kind, heading, message in _messages(first, note, index):
-        title = f"<b>{math_text(heading)}</b>" if heading else ""
-        out.append(f'<p class="fr-{kind}">{title}{math_text(message)}</p>')
-    if note["replacement"]:
-        out.append(f'<button type="button" data-preview="{label}" aria-pressed="false" '
-                   f'aria-controls="range-{label}" aria-label="Preview edit {int(label)}">'
-                   '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21h5l12-12a3.5 3.5 0 0 0-5-5L3 16zM13 6l5 5m-5 10h8"/></svg>'
-                   '<span>Preview edit</span></button>')
+    if show_quote:
+        out.append(f'<p class="trigger">“{math_text(note.quote)}”</p>')
+    out.append(f'<p class="thought">{math_text(note.thought)}</p>')
+    for at, change in note.updates:
+        kind = change["kind"]
+        title = kind.replace("_", " ").capitalize()
+        out.append(f'<div class="update {kind}" data-target="{note.key}" data-at="{at}">'
+                   f'<h4>{title} <span>in {at}</span></h4><p>{math_text(change["thought"])}</p></div>')
     return "".join(out) + "</aside>"
 
 
-def _group(first):
-    index, grouped = observations(first["records"]), defaultdict(list)
-    for n, note in enumerate(first["annotations"], 1):
-        record = index[note["sources"][0]][0]
-        grouped[record["id"]].append((f"{n:02d}", note))
-    return index, grouped
+def _pair(record, notes):
+    unit, text, kind = record["id"], record["text"], record["kind"]
+    tag = "h3" if kind == "heading" else "p"
+    out = [f'<div class="fr-pair" id="{unit}"><{tag} class="fr-unit fr-{kind}" data-unit="{unit}">']
+    cursor, clarify = 0, set()
+    for left, right, group in _spans(text, notes):
+        fragment = text[left:right]
+        out.extend([math_text(text[cursor:left]), _mark(fragment, group)])
+        clarify.update(n.key for n in group if len(group) > 1 or n.quote != fragment)
+        cursor = right
+    out.extend([math_text(text[cursor:]), f"</{tag}>"])
+    if notes:
+        out.append('<div class="margin-notes">')
+        out.extend(_aside(unit, note, note.key in clarify) for note in notes)
+        out.append("</div>")
+    return "".join(out) + "</div>"
 
 
-def _status(first):
-    if first["status"] == "withheld":
-        return "First Read withheld. " + first["reason"]
-    if not first["annotations"]:
-        return "No actionable reading difficulties found in the reviewed introduction."
+def _status(first, grouped):
+    # Older reports could withhold a separate assessment after sealing the full reading.
+    if not first["seal_sha256"]:
+        return "First Read incomplete. " + first["reason"]
+    if not grouped:
+        return "The reader recorded no questions, assumptions or changes in understanding."
     return ""
 
 
+def _coverage(first):
+    done, total = len(first["records"]), first["unit_count"]
+    return f'{done} of {total} unit{"s" if total != 1 else ""} read in sequence'
+
+
 def panel(first):
-    index, grouped = _group(first)
+    records = first["records"]
+    grouped = _notes(records)
     out = ['</div><section role="tabpanel" id="first-read" aria-labelledby="read-tab" hidden>']
-    if message := _status(first):
+    if message := _status(first, grouped):
         out.append(f'<p class="fr-status">{escape(message)}</p>')
-    for note in first["limitations"]:
-        out.append(f'<p class="fr-limit">{escape(note)}</p>')
-    if first["records"]:
-        coverage = f'{len(first["records"])} of {first["unit_count"]} introduction units read in sequence.'
-        if first["scope"] == "full":
-            coverage += " The body is used only for editorial review."
-        out.append(f'<p class="fr-coverage">{coverage}</p>')
-        title = "Introduction" if first["status"] == "ready" else "Recorded introduction units"
-        out.append(f'<div class="fr-paper"><h2>{title}</h2>')
-        for record in first["records"]:
-            notes = grouped[record["id"]]
-            if notes:
-                out.append(f'<div class="fr-pair" style="--rows:{len(notes)}">')
-            out.append(_passage(record, notes, index))
-            out.extend(_aside(first, label, note, index) for label, note in notes)
-            if notes:
-                out.append("</div>")
+    if records:
+        out.append('<div class="fr-paper"><div class="read-head"><h2>Introduction</h2>'
+                   f'<div class="reader-meta"><strong>One reader</strong> · {_coverage(first)}</div></div>')
+        out.extend(_pair(record, grouped.get(record["id"], [])) for record in records)
         out.append("</div>")
-    if first["annotations"]:
-        out.append(f"<footer>{FOOTER}</footer>")
-    return "".join(out) + "</section>"
+    out.extend(f'<p class="fr-limit">{escape(note)}</p>' for note in first["limitations"])
+    legend = LEGEND.format(**_counts(records)) if records else ""
+    return TABS.format(legend=legend), "".join(out) + "</section>"
 
 
 def markdown(first, safe):
-    index, grouped = _group(first)
+    records = first["records"]
+    grouped = _notes(records)
     out = ["## First Read"]
-    if message := _status(first):
+    if message := _status(first, grouped):
         out.append(safe(message))
+    if records:
+        out.append(" · ".join(["One reader", _coverage(first), *_counts(records).values()]))
+    for record in records:
+        unit = record["id"]
+        out.append(f'**{unit}**  \n{safe(record["text"])}')
+        for note in grouped.get(unit, []):
+            out.append(f"### {note.label} · {note.title}")
+            if note.related:
+                out.append(f"Related to {note.related}")
+            if note.quote:
+                out.append(f"“{safe(note.quote)}”")
+            out.append(safe(note.thought))
+            for at, change in note.updates:
+                title = change["kind"].replace("_", " ").capitalize()
+                out.append(f'**{title} in {at}** · {safe(change["thought"])}')
     out.extend(safe(note) for note in first["limitations"])
-    for record in first["records"]:
-        out.append(f'**{record["id"]}**  \n{safe(record["text"])}')
-        for label, note in grouped[record["id"]]:
-            quote = index[note["sources"][0]][2]["quote"]
-            out.extend([f'### {label} · {safe(note["title"])}',
-                        f'**Edit range** · {safe(note["edit_range"])}', f"**Flagged text** · {safe(quote)}"])
-            for kind, heading, message in _messages(first, note, index):
-                if kind == "wording":
-                    heading = "New wording"
-                prefix = f"**{safe(heading)}** · " if heading else ""
-                out.append(prefix + safe(message))
     return out

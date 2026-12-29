@@ -25,7 +25,7 @@ prebuttal main.tex -o revision-2
 prebuttal intro.txt --intro-only
 ```
 
-Add [First Read](docs/README.md#first-read) with `prebuttal paper.pdf --first-read` to follow one reader through the introduction. An independent editor checks which questions merit a change. This optional pass adds one request per uncached reading unit and one for the editor. It leaves the score unchanged.
+Add [First Read](docs/README.md#first-read) with `prebuttal paper.pdf --first-read` to follow one reader through the introduction. The report shows every question, assumption and later change in understanding the reader recorded. This optional pass adds one request per uncached reading unit. It leaves the score unchanged.
 
 To use your ChatGPT account's Codex allowance, check `codex login status` for a ChatGPT login and run `prebuttal paper.pdf --backend codex`. The [Codex CLI reader](docs/README.md#use-codex-cli) has separate cache keys and reports token usage. Prebuttal never switches backends automatically.
 

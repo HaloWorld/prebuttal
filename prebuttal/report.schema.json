@@ -288,22 +288,22 @@
         }
       }
     },
-    "firstReference": {
+    "legacyFirstReference": {
       "type": "object",
       "required": ["block", "quote"],
       "additionalProperties": false,
       "properties": {"block": {"type": "string"}, "quote": {"type": "string"}}
     },
-    "firstAnnotation": {
+    "legacyFirstAnnotation": {
       "type": "object",
       "required": ["sources", "title", "first_mention", "first_needed", "explanation", "assessment", "action", "edit_range", "replacement"],
       "additionalProperties": false,
       "properties": {
         "sources": {"type": "array", "items": {"type": "string"}, "minItems": 1},
         "title": {"type": "string"},
-        "first_mention": {"$ref": "#/$defs/firstReference"},
-        "first_needed": {"$ref": "#/$defs/firstReference"},
-        "explanation": {"anyOf": [{"$ref": "#/$defs/firstReference"}, {"type": "null"}]},
+        "first_mention": {"$ref": "#/$defs/legacyFirstReference"},
+        "first_needed": {"$ref": "#/$defs/legacyFirstReference"},
+        "explanation": {"anyOf": [{"$ref": "#/$defs/legacyFirstReference"}, {"type": "null"}]},
         "assessment": {"type": "string"},
         "action": {"type": "string"},
         "edit_range": {"type": "string"},
@@ -313,8 +313,7 @@
     "firstRead": {
       "type": "object",
       "required": ["protocol", "status", "reason", "scope", "limitations", "unit_count", "records",
-                   "seal_sha256", "editor_request_sha256", "body_evidence", "annotations"],
-      "additionalProperties": false,
+                   "seal_sha256"],
       "properties": {
         "protocol": {"const": "first-read-v1"},
         "status": {"enum": ["ready", "withheld"]},
@@ -337,7 +336,14 @@
             }
           }
         },
-        "seal_sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
+        "seal_sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"}
+      }
+    },
+    "legacyFirstRead": {
+      "$ref": "#/$defs/firstRead",
+      "unevaluatedProperties": false,
+      "required": ["editor_request_sha256", "body_evidence", "annotations"],
+      "properties": {
         "editor_request_sha256": {"type": ["string", "null"], "pattern": "^[a-f0-9]{64}$"},
         "body_evidence": {
           "type": "object",
@@ -354,7 +360,7 @@
           },
           "additionalProperties": false
         },
-        "annotations": {"type": "array", "items": {"$ref": "#/$defs/firstAnnotation"}}
+        "annotations": {"type": "array", "items": {"$ref": "#/$defs/legacyFirstAnnotation"}}
       }
     },
     "receipt": {
@@ -415,8 +421,8 @@
   },
   "type": "object",
   "properties": {
-    "schema_version": {"enum": ["1.0.0", "1.0.1", "1.1.0", "1.2.0", "1.3.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0"]},
-    "first_read": {"$ref": "#/$defs/firstRead"},
+    "schema_version": {"enum": ["1.0.0", "1.0.1", "1.1.0", "1.2.0", "1.3.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "2.4.0"]},
+    "first_read": {"type": "object"},
     "intro_protocol": {"enum": ["en-v1", "v1-author", "v1"]},
     "mode": {"enum": ["intro", "full"]},
     "source_id": {"type": "string", "pattern": "^[a-f0-9]{24,64}$"},
@@ -554,8 +560,24 @@
   "additionalProperties": false,
   "allOf": [
     {
-      "if": {"properties": {"schema_version": {"const": "2.3.0"}}},
-      "then": {"required": ["first_read"]},
+      "if": {"properties": {"schema_version": {"enum": ["2.3.0", "2.4.0"]}}},
+      "then": {
+        "required": ["first_read"],
+        "if": {"properties": {"schema_version": {"const": "2.3.0"}}},
+        "then": {"properties": {"first_read": {"$ref": "#/$defs/legacyFirstRead"}}},
+        "else": {
+          "properties": {
+            "first_read": {
+              "$ref": "#/$defs/firstRead",
+              "properties": {"scope": {"const": "introduction"}},
+              "unevaluatedProperties": false
+            },
+            "quality": {"properties": {"billing": {"properties": {"receipts": {
+              "items": {"properties": {"stage": {"enum": ["v1", "claims", "risks", "first_read"]}}}
+            }}}}}
+          }
+        }
+      },
       "else": {
         "properties": {
           "first_read": false,
@@ -569,7 +591,7 @@
       "if": {"anyOf": [
         {"properties": {"schema_version": {"const": "2.2.0"}}},
         {"properties": {
-          "schema_version": {"const": "2.3.0"},
+          "schema_version": {"enum": ["2.3.0", "2.4.0"]},
           "quality": {"properties": {"billing": {"required": ["backend"]}}}
         }}
       ]},
@@ -577,7 +599,7 @@
       "else": {"properties": {"quality": {"properties": {"billing": {"$ref": "#/$defs/apiBilling"}}}}}
     },
     {
-      "if": {"properties": {"schema_version": {"enum": ["2.1.0", "2.2.0", "2.3.0"]}}},
+      "if": {"properties": {"schema_version": {"enum": ["2.1.0", "2.2.0", "2.3.0", "2.4.0"]}}},
       "then": {"required": ["intro_protocol"]},
       "else": {"properties": {"intro_protocol": false}}
     },
@@ -589,7 +611,7 @@
       }
     },
     {
-      "if": {"properties": {"schema_version": {"enum": ["1.2.0", "1.3.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0"]}}},
+      "if": {"properties": {"schema_version": {"enum": ["1.2.0", "1.3.0", "2.0.0", "2.1.0", "2.2.0", "2.3.0", "2.4.0"]}}},
       "then": {
         "properties": {
           "intro": {
@@ -611,7 +633,7 @@
       }
     },
     {
-      "if": {"properties": {"schema_version": {"enum": ["2.0.0", "2.1.0", "2.2.0", "2.3.0"]}}},
+      "if": {"properties": {"schema_version": {"enum": ["2.0.0", "2.1.0", "2.2.0", "2.3.0", "2.4.0"]}}},
       "then": {
         "properties": {
           "intro": {
