@@ -243,6 +243,27 @@ def check_first_read(page):
     expect(page.locator(".fr-note")).to_have_count(0)
 
 
+def check_long_notes(page):
+    page.goto(Path("long-notes/report.html").resolve().as_uri())
+    page.get_by_role("tab", name="First Read").click()
+    expect(page.locator(".fr-coverage")).to_contain_text("5 of 5 introduction units")
+    note = page.locator("#fr-note-02")
+    text = page.locator("#range-02")
+    expect(note.locator("math msup")).to_have_count(1)
+    original = text.text_content()
+    assert r"$r_i=\frac{m_i}{n_i}$" in original
+    for action in ("Preview edit 2", "Restore original 2"):
+        note.evaluate("el => el.scrollIntoView({block: 'center'})")
+        if page.viewport_size["width"] > 830:
+            expect(text.locator("mark").first).to_be_in_viewport()
+            y = text.bounding_box()["y"] + text.bounding_box()["height"] / 2
+            assert abs(y - page.viewport_size["height"] / 2) < page.viewport_size["height"] / 3
+        expect(text.locator("math mfrac")).to_have_count(1)
+        note.get_by_role("button", name=action).click()
+    assert text.text_content() == original
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
 def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL"))
@@ -253,6 +274,7 @@ def main():
             check_report(page)
             check_read_comparison(page)
             check_first_read(page)
+            check_long_notes(page)
             assert not errors, errors
             print(f"Passed at {width}x{height}. Checked navigation, read comparisons, evidence, First Read previews, costs and recovery.")
             page.close()

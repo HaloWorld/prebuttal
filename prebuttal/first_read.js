@@ -6,32 +6,25 @@
   const narrow = matchMedia("(max-width: 830px)");
   const tabs = [...main.querySelectorAll('.fr-bar [role="tab"]')];
 
-  // Center a stack of colliding notes around the lines that triggered them.
+  // Keep the marked line in view while the longer side of a pair scrolls.
+  // Sticky positioning is bounded by this paragraph's own notes, so a tall
+  // preceding comment can never displace the next comment from its source.
+  const pairs = [...panel.querySelectorAll(".fr-pair")];
   function align() {
-    if (panel.hidden || narrow.matches || !notes.length) return;
-    const top = paper.getBoundingClientRect().top;
-    const stacks = [];
-    let offset = 0;
-    for (const note of notes) {
-      const range = document.getElementById(note.id.replace("fr-note-", "range-"));
-      const line = range.getClientRects()[0];
-      const target = line.top - top + (line.height - note.querySelector("h3").offsetHeight) / 2;
-      stacks.push({sum: target - offset, rows: [{note, offset}]});
-      offset += note.offsetHeight + 36;
-      while (stacks.length > 1) {
-        const a = stacks.at(-2), b = stacks.at(-1);
-        if (a.sum / a.rows.length <= b.sum / b.rows.length) break;
-        a.sum += b.sum;
-        a.rows.push(...b.rows);
-        stacks.pop();
-      }
+    if (panel.hidden || narrow.matches) return;
+    for (const pair of pairs) {
+      const unit = pair.querySelector(".fr-unit");
+      const box = unit.getBoundingClientRect();
+      const ranges = unit.querySelectorAll(".fr-range");
+      const first = ranges[0].getBoundingClientRect();
+      const last = ranges[ranges.length - 1].getBoundingClientRect();
+      const anchor = (first.top + last.bottom) / 2 - box.top;
+      const leading = pair.querySelector("aside");
+      const trailing = pair.lastElementChild;
+      pair.style.setProperty("--anchor", Math.round(anchor) + "px");
+      pair.style.setProperty("--before", Math.max(0, anchor - leading.offsetHeight / 2) + "px");
+      pair.style.setProperty("--after", Math.max(0, box.height - anchor - trailing.offsetHeight / 2) + "px");
     }
-    for (const {sum, rows} of stacks) {
-      const start = Math.max(32, sum / rows.length);
-      for (const row of rows) row.note.style.top = Math.round(start + row.offset) + "px";
-    }
-    const last = notes.at(-1);
-    paper.style.minHeight = last.offsetTop + last.offsetHeight + 32 + "px";
   }
 
   function select(tab) {
@@ -85,7 +78,7 @@
   }
   if (paper && notes.length) {
     const observer = new ResizeObserver(() => requestAnimationFrame(align));
-    [paper, ...notes].forEach(element => observer.observe(element));
+    paper.querySelectorAll(".fr-pair > *").forEach(element => observer.observe(element));
     narrow.addEventListener("change", align);
     document.fonts.ready.then(align);
   }

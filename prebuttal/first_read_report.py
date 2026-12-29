@@ -6,6 +6,8 @@ from difflib import SequenceMatcher
 from html import escape
 
 from .first_read import observations
+from .report_math import math_text
+from .sentences import MATH
 
 TABS = """
 <div class="fr-bar">
@@ -20,12 +22,12 @@ TABS = """
 <div role="tabpanel" id="score-page" aria-labelledby="score-tab">
 """
 FOOTER = "Previews leave your manuscript unchanged. Check meaning and scope before using a suggestion."
-_TOKEN = re.compile(r"\w+|[^\w\s]")
+_TOKEN = re.compile(MATH.pattern + r"|\w+|[^\w\s]", MATH.flags)
 
 
 def _preview(old, new, label):
     """Highlight actual inserted and substituted tokens, preserving all spacing."""
-    before = _TOKEN.findall(old)
+    before = [t[0] for t in _TOKEN.finditer(old)]
     tokens = list(_TOKEN.finditer(new))
     matcher = SequenceMatcher(None, before, [t[0] for t in tokens], autojunk=False)
     out, cursor = [], 0
@@ -33,10 +35,10 @@ def _preview(old, new, label):
     for tag, _, _, left, right in matcher.get_opcodes():
         if tag in ("replace", "insert"):
             start, end = tokens[left].start(), tokens[right - 1].end()
-            out.append(escape(new[cursor:start]))
-            out.append(f'<mark class="fr-changed"{badge}>{escape(new[start:end])}</mark>')
+            out.append(math_text(new[cursor:start]))
+            out.append(f'<mark class="fr-changed"{badge}>{math_text(new[start:end])}</mark>')
             cursor, badge = end, ""
-    out.append(escape(new[cursor:]))
+    out.append(math_text(new[cursor:]))
     return "".join(out)
 
 
@@ -76,14 +78,14 @@ def _passage(record, notes, index):
         start = text.index(original)
         left, _, right = original.partition(quote)
         out.extend([
-            escape(text[cursor:start]),
+            math_text(text[cursor:start]),
             f'<span class="fr-range" id="range-{label}" aria-describedby="fr-note-{label}">',
-            escape(left), f'<mark data-label="{label}">{escape(quote)}</mark>', escape(right), "</span>",
+            math_text(left), f'<mark data-label="{label}">{math_text(quote)}</mark>', math_text(right), "</span>",
         ])
         if new := note["replacement"]:
             out.append(f'<template id="edit-{label}">{_preview(original, new, label)}</template>')
         cursor = start + len(original)
-    out.append(escape(text[cursor:]))
+    out.append(math_text(text[cursor:]))
     kind = record["kind"]
     tag = "h3" if kind == "heading" else "p"
     return f'<{tag} class="fr-unit fr-{kind}" data-unit="{record["id"]}">{"".join(out)}</{tag}>'
@@ -92,11 +94,11 @@ def _passage(record, notes, index):
 def _aside(first, label, note, index):
     out = [
         f'<aside class="fr-note" id="fr-note-{label}" aria-labelledby="fr-title-{label}">',
-        f'<h3 id="fr-title-{label}"><span>{label}</span>{escape(note["title"])}</h3>',
+        f'<h3 id="fr-title-{label}"><span>{label}</span><span>{math_text(note["title"])}</span></h3>',
     ]
     for kind, heading, message in _messages(first, note, index):
-        title = f"<b>{escape(heading)}</b>" if heading else ""
-        out.append(f'<p class="fr-{kind}">{title}{escape(message)}</p>')
+        title = f"<b>{math_text(heading)}</b>" if heading else ""
+        out.append(f'<p class="fr-{kind}">{title}{math_text(message)}</p>')
     if note["replacement"]:
         out.append(f'<button type="button" data-preview="{label}" aria-pressed="false" '
                    f'aria-controls="range-{label}" aria-label="Preview edit {int(label)}">'
@@ -129,12 +131,20 @@ def panel(first):
     for note in first["limitations"]:
         out.append(f'<p class="fr-limit">{escape(note)}</p>')
     if first["records"]:
+        coverage = f'{len(first["records"])} of {first["unit_count"]} introduction units read in sequence.'
+        if first["scope"] == "full":
+            coverage += " The body is used only for editorial review."
+        out.append(f'<p class="fr-coverage">{coverage}</p>')
         title = "Introduction" if first["status"] == "ready" else "Recorded introduction units"
         out.append(f'<div class="fr-paper"><h2>{title}</h2>')
         for record in first["records"]:
             notes = grouped[record["id"]]
+            if notes:
+                out.append(f'<div class="fr-pair" style="--rows:{len(notes)}">')
             out.append(_passage(record, notes, index))
             out.extend(_aside(first, label, note, index) for label, note in notes)
+            if notes:
+                out.append("</div>")
         out.append("</div>")
     if first["annotations"]:
         out.append(f"<footer>{FOOTER}</footer>")

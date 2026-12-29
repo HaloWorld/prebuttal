@@ -20,6 +20,7 @@ from prebuttal.inputs import load_input
 from prebuttal.model import canonical, sha
 from prebuttal.reading_units import reading_units
 from prebuttal.render import html_report, markdown
+from prebuttal.report_math import math_text
 from prebuttal.source import prepare
 
 
@@ -407,6 +408,33 @@ def test_origin_assumption_and_uncertain_wording_are_explicit():
         assert "Assumption on first read" in text and "Question on first read" not in text
         assert "The unit of balance is a person." in text and "No sufficient explanation verified" in text
     assert '<button type="button" data-preview=' not in html_report(report)
+
+
+def test_math_in_evidence_and_continuous_reading_does_not_change_the_transcript():
+    expression = r"$Y_i=X_i+\xi$ with $\xi\sim N(0,\sigma^2)$"
+    source = {**DRAFT, "body": [dict(row) for row in DRAFT["body"]]}
+    source["body"][1]["text"] += " " + expression
+    result = findings()
+    result["annotations"][0]["explanation"] = ref("B0002", expression)
+    report = run(source, review=result)
+    saved = deepcopy(report)
+    html = html_report(report)
+    assert "5 of 5 introduction units read in sequence" in html
+    assert "<msub>" in html and "<msup>" in html and "<mo>∼</mo>" in html
+    assert '<div class="fr-pair"' in html
+    assert report == saved and report["first_read"]["annotations"][0]["explanation"]["quote"] == expression
+    assert "<math " not in markdown(report)
+
+
+def test_formula_boundaries_and_inert_fallback():
+    text = math_text(r"\(\sqrt{x}\) and \[\frac{x}{y}\] and $$x^2$$")
+    assert "<msqrt>" in text and "<mfrac>" in text and text.count('display="block"') == 2
+    for raw in (r"\$5 and \$8", "$5 to $12", r"$\frac{x}$", r"$\unknown{x}$", r"$\newcommand{\x}{a}\x$"):
+        assert math_text(raw) == raw
+    for raw in (r"$\href{file:///example}{x}$", r"$\style{color:red}{x}$", r"$\class{bad}{x}$"):
+        assert "<math " not in math_text(raw)
+    text = math_text(r"$\text{</template><script>bad()</script>}$")
+    assert "<script>" not in text and "&lt;script&gt;" in text
 
 
 def test_unsafe_source_and_editor_markup_cannot_execute():

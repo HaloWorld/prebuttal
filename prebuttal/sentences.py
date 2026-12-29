@@ -16,7 +16,7 @@ _ABBREVIATION = re.compile(
 _AUTHORS = re.compile(r"\bet\s+al\.$", re.IGNORECASE)
 _AUTHOR_CONTINUATION = re.compile(r"\s*[\[(0-9a-z]")
 # Bound the search for a closing delimiter in incomplete TeX and PDF extracts.
-_MATH = re.compile(
+MATH = re.compile(
     r"(?<!\\)\$\$.{0,8192}?(?<!\\)\$\$|(?<!\\)\$(?:\\.|[^$\\\n]|\n(?!\n)){1,8192}\$|"
     r"\\\(.{0,8192}?\\\)|\\\[.{0,8192}?\\\]|"
     r"\\begin\{((?:math|displaymath|equation|align|alignat|flalign|eqnarray|gather|multline)\*?)\}"
@@ -32,7 +32,7 @@ def protect_math(text):
         # Unpaired delimiters (including prices) must not swallow a heading.
         return raw if HEAD.search(raw) or "\n\n" in raw else "x" * len(raw)
 
-    return _MATH.sub(mask, text)
+    return MATH.sub(mask, text)
 
 
 def _abbreviation(text, end):

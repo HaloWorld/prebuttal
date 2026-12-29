@@ -21,7 +21,7 @@ from author_cases import (
 )
 from fake_codex import calls, install
 from filelock import FileLock
-from first_read_cases import DRAFT, first_batch
+from first_read_cases import DRAFT, findings, first_batch
 
 import prebuttal
 
@@ -120,6 +120,24 @@ def check_first_read():
     assert partial["first_read"]["status"] == "withheld" and doc.read_text() == text
 
 
+def check_long_notes():
+    # A tall first comment should never push the next one past its paragraph.
+    equation = r" $r_i=\frac{m_i}{n_i}$"
+    phrase = "a transfer rate for unseen conditions"
+    intro = DRAFT["introduction"].replace(phrase, phrase + equation)
+    result = findings()
+    first, second = result["annotations"]
+    first["assessment"] += " The recordings use different microphones and rooms." * 30
+    second["edit_range"] += equation
+    second["replacement"] += equation
+    second["assessment"] += r" Compare $\sigma^2$ across sites."
+    with patch("prebuttal.reader.batch.run", side_effect=first_batch(review=result)):
+        report = prebuttal.review({**DRAFT, "introduction": intro}, mode="full",
+                                  cache="long-cache", transport="batch", first_read=True)
+    assert report["first_read"]["status"] == "ready", report["first_read"]["reason"]
+    prebuttal.save(report, "long-notes")
+
+
 def check_codex(doc):
     # The same paper already has six API receipts. Only the stub can be found on PATH.
     folder = Path("fake-bin").resolve()
@@ -216,6 +234,7 @@ def main():
     check_read_comparison()
     check_codex(tex)
     check_first_read()
+    check_long_notes()
     print("Installed CLI passed. Verified historical counts, read comparisons, nested TeX, masked claims, "
           "wrapped PDF, two live terminal rows, costs, missing key, recovery, First Read, editorial cache misses and Codex CLI with a local stub.")
 

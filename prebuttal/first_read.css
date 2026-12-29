@@ -21,18 +21,18 @@
 }
 .fr-legend span:last-child { padding-inline: .3rem; border-radius: .2rem; background: #ffedbb; color: #704312; }
 .fr-status { margin-top: 1.5rem; font-size: 1.05rem; font-weight: 550; }
-.fr-limit { margin: .8rem 0 0; font-size: .83rem; color: var(--muted); }
+.fr-limit, .fr-coverage { margin: .8rem 0 0; font-size: .83rem; color: var(--muted); }
 .fr-paper {
   --margin: 33%; --space: clamp(3rem, 5.7vw, 5.6rem);
   --serif: "Times New Roman", Times, "Liberation Serif", serif;
-  position: relative; padding: 2rem calc(var(--margin) + var(--space)) 2rem 0;
+  position: relative; padding-block: 2rem;
   font: 1.22rem/1.59 var(--serif); color: #18252a; overflow-anchor: none;
 }
 .fr-paper::after {
   content: ""; position: absolute; top: 2.3rem; bottom: 1.5rem;
   right: calc(var(--margin) + var(--space)/2); border-right: 1px solid #e0e7e4;
 }
-.fr-paper:not(:has(.fr-note)) { padding-right: 0; max-width: 44rem; }
+.fr-paper:not(:has(.fr-note)) { max-width: 44rem; }
 .fr-paper:not(:has(.fr-note))::after { display: none; }
 .fr-paper h2, .fr-paper .fr-heading { font: bold 1.68rem/1.3 Georgia, serif; letter-spacing: -.03em; }
 .fr-paper .fr-heading { font-size: 1.3rem; margin-top: 1.4rem; }
@@ -41,7 +41,26 @@
   content: attr(data-unit); white-space: nowrap; position: absolute; right: calc(100% + .55rem); top: .38rem;
   color: #637578; font: .68rem/1.5 system-ui, sans-serif; letter-spacing: 0;
 }
-.fr-theorem { font-style: italic; }
+.fr-math { font-style: normal; }
+.fr-note .fr-math { font-size: 1.08em; }
+.fr-display { display: block; max-width: 100%; overflow-x: auto; padding: .4em 0; }
+.fr-pair { margin: 1.6rem 0; }
+@media screen and (min-width: 831px) {
+  .fr-paper:has(.fr-note) > :not(.fr-pair) {
+    margin-right: calc(var(--margin) + var(--space));
+  }
+  .fr-pair {
+    display: grid; grid-template-columns: minmax(0, 1fr) var(--margin);
+    gap: 2rem var(--space); align-items: start;
+  }
+  .fr-pair > .fr-unit {
+    grid-row: 1 / span var(--rows); grid-column: 1; min-width: 0; margin: 0;
+    position: sticky; top: calc(50vh - var(--anchor, 0px));
+  }
+  .fr-note { grid-column: 2; min-width: 0; }
+  .fr-note:first-of-type { margin-top: var(--before, 0); }
+  .fr-note:last-child { margin-bottom: var(--after, 0); }
+}
 .fr-figure, .fr-table { font-size: .93em; line-height: 1.53; }
 .fr-table, .fr-formula { white-space: pre-wrap; }
 .fr-formula { text-align: center; }
@@ -49,7 +68,7 @@
   color: inherit; background: #ffedbb; padding: .03em .08em; border-radius: .15em;
   box-decoration-break: clone; -webkit-box-decoration-break: clone;
 }
-.fr-range mark::after, .fr-note h3 span {
+.fr-range mark::after, .fr-note h3 > span:first-child {
   font: 650 .68rem/1.6 system-ui, sans-serif; background: #935811; color: white; border-radius: .2rem;
 }
 .fr-range mark[data-label]::after {
@@ -57,13 +76,13 @@
 }
 .fr-range.fr-trying { text-decoration-color: #419784; }
 .fr-range .fr-changed { background: #d6efe6; }
-.fr-range .fr-changed::after, .fr-note.fr-trying h3 span { background: #147766; }
+.fr-range .fr-changed::after, .fr-note.fr-trying h3 > span:first-child { background: #147766; }
 .fr-note {
-  position: absolute; right: 0; top: 0; width: var(--margin); color: var(--ink);
+  color: var(--ink);
   font: .875rem/1.52 system-ui, sans-serif; letter-spacing: -.005em;
 }
 .fr-note h3 { display: flex; gap: .6rem; align-items: flex-start; font-size: 1.08rem; letter-spacing: -.02em; }
-.fr-note h3 span { min-width: 1.5rem; text-align: center; line-height: 1.25rem; margin-top: .08rem; flex-shrink: 0; }
+.fr-note h3 > span:first-child { min-width: 1.5rem; text-align: center; line-height: 1.25rem; margin-top: .08rem; flex-shrink: 0; }
 .fr-note p { margin-top: .62rem; color: #30444a; }
 .fr-note b { display: block; color: #35675f; font-size: .78rem; font-weight: 600; margin-bottom: .15rem; }
 .fr-note .fr-change, .fr-note .fr-when { color: #53676b; font-size: .78rem; }
@@ -82,10 +101,10 @@
   .fr-note h3 { font-size: 1rem; }
 }
 @media (max-width: 830px), print {
-  .fr-paper { padding: 1.5rem 0; min-height: 0 !important; }
+  .fr-paper { padding: 1.5rem 0; }
   .fr-paper::after { display: none; }
   .fr-note {
-    position: static; width: auto; border-left: 2px solid #e3b660;
+    border-left: 2px solid #e3b660;
     background: #fcfaf5; margin: 1rem 0 1.25rem; padding: .9rem 1rem;
   }
   .fr-note.fr-trying { background: #f4faf7; border-color: #419784; }
