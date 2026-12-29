@@ -86,7 +86,7 @@ prebuttal paper.pdf --first-read --replay en-v1
 from prebuttal import review, save
 
 report = review("paper.pdf", mode="full", first_read=True)
-save(report, "draft-review")
+save(report, "draft-review", source="paper.pdf")
 ```
 
 A fresh read of 12 units adds 12 requests. Each request includes all prior units and answers, so long introductions can consume substantially more input tokens and time. The audit lists usage alongside the scoring requests. The last CLI example replays local receipts only. Use the same backend as the first run.
@@ -103,7 +103,23 @@ Use the coverage line to check how far the reader got. A passage can have no not
 
 One reader receives the next screened introduction unit, all earlier units and its own earlier replies. Each reply must be verified and saved before the next request. The application sends no abstract, body, manuscript path, summary, tools or scores in these calls. Full reviews check the body separately. Codex uses an ephemeral working directory and a fresh home for each First Read call. Only its existing file login is linked into that home. If the CLI cannot verify ChatGPT login there, the check stops.
 
-Blank lines usually separate paragraphs. Check the extracted reading order, especially PDF columns, math and LaTeX floats. Images are omitted. For difficult layouts supply corrected Markdown with blank lines between units. Offline HTML typesets delimited LaTeX with MathML in passages and notes. Unsupported commands and incomplete expressions can appear as source text. The transcript and Markdown preserve the supplied notation.
+The reader receives text only. Blank lines usually separate paragraphs. Check the extracted reading order, especially PDF columns, math and LaTeX floats. For difficult layouts supply corrected Markdown with blank lines between units.
+
+### Typeset a saved reading
+
+With a local TeX, Markdown or PDF manuscript, `--first-read` automatically uses it to format the HTML after the reading. To see the same notes with a better source, use `--render` with the saved JSON and a separate output directory.
+
+```sh
+prebuttal --render draft-review/report.json --layout-source main.tex -o typeset
+```
+
+Open `typeset/report.html` and choose **First Read**. No model, API key or response cache is needed. Usage figures describe the original review. The score, reading order, source quotations and audit stay intact. Only the HTML gains illustrations and typesetting. The Markdown and JSON retain the original notation.
+
+- **TeX** gives the best results. Prebuttal renders delimited math in passages and notes as MathML, supports simple letter macros, styles theorem statements and separates regular tables into cells. It can match transcribed notation to a unique expression in the introduction. It never runs TeX. Keep the compiled PDF beside the source with the same base name or supply `--layout-pdf build/main.pdf` for figures drawn during compilation.
+- **Markdown** supports delimited math, pipe tables and inline image links. TeX graphics and Markdown images must be local PNG, JPEG, WebP or single-page PDF files inside the manuscript directory. Prebuttal embeds the pixels in the HTML. It never fetches remote images.
+- **PDF** can supply a crop when a unique caption and adjacent drawing or table rules identify the region. A uniquely located mathematical line can also be shown as an image. Check the crop against the paper, especially for columns or composite figures. Scans without a text layer and complex layouts can lack a usable match.
+
+Use a trusted source from the same revision. Text matching cannot detect every change to a picture. If the layout is uncertain, the report keeps the recorded text. Unsupported formulas can remain in source notation. A quotation across cells keeps the table in transcript form so the entire quotation stays visible. Images are for the author and can contain identifying details. Keep the HTML private.
 
 ### Recovery and audit
 

@@ -21,7 +21,7 @@ from author_cases import (
 )
 from fake_codex import calls, install
 from filelock import FileLock
-from first_read_cases import DRAFT, change, first_batch, observation, readings
+from first_read_cases import DRAFT, change, first_batch, note, observation, readings, tex_source
 
 import prebuttal
 
@@ -127,6 +127,24 @@ def check_first_read():
     assert partial["intro"] == report["intro"] and partial["first_read"]["seal_sha256"] is None
     assert partial["first_read"]["records"] == report["first_read"]["records"][:4]
     assert partial["first_read"]["status"] == "withheld" and doc.read_text() == text
+
+
+def check_layout():
+    doc = Path("illustrated.tex")
+    tex_source(doc)
+    notes = [note(), note(), note(), note(questions=[
+        observation("P04-Q1", "Headset", r"Does this include $\vB$?")
+    ])]
+    with patch("prebuttal.reader.batch.run", side_effect=first_batch(notes)):
+        seeded = prebuttal.review(doc, mode="intro", first_read=True, transport="batch", cache="cache")
+    assert seeded["first_read"]["status"] == "ready"
+    proc = run(doc, "--intro-only", "--first-read", "--replay", "en-v1", "-o", "illustrated")
+    assert proc.stdout == "illustrated/report.html\n"
+    assert json.loads(Path("illustrated/report.json").read_bytes())["first_read"] == seeded["first_read"]
+    rebuilt = run("--render", "illustrated/report.json", "--layout-source", doc, "-o", "rebuilt")
+    assert "No requests" in rebuilt.stderr and rebuilt.stdout == "rebuilt/report.html\n"
+    for filename in ("report.html", "report.md", "report.json"):
+        assert (Path("illustrated") / filename).read_bytes() == (Path("rebuilt") / filename).read_bytes()
 
 
 def check_long_notes():
@@ -243,6 +261,7 @@ def main():
     check_read_comparison()
     check_codex(tex)
     check_first_read()
+    check_layout()
     check_long_notes()
     print("Installed CLI passed. Verified historical counts, read comparisons, nested TeX, masked claims, "
           "wrapped PDF, two live terminal rows, costs, missing key, recovery, First Read, incomplete transcripts and Codex CLI with a local stub.")

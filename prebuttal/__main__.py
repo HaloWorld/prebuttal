@@ -1,6 +1,7 @@
 """Command line for the single-manuscript review."""
 
 import argparse
+import json
 import sys
 from collections import Counter
 from importlib.metadata import PackageNotFoundError, version
@@ -50,6 +51,18 @@ def usage_summary(billing):
     return " · ".join(parts)
 
 
+def layout_source(value):
+    """A raw introduction or a remote ID need not be a valid local path."""
+    if "\n" in value or len(value) > 2048 or value.lstrip().startswith("{"):
+        return None
+    try:
+        path = Path(value.strip()).expanduser()
+        if path.suffix.lower() in (".tex", ".md", ".markdown", ".pdf") and path.is_file():
+            return path
+    except (OSError, RuntimeError, ValueError):
+        return None
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(
         prog="prebuttal",
@@ -64,6 +77,12 @@ def main(argv=None):
         "--first-read", action="store_true",
         help="read the introduction in order (one extra request per uncached unit)",
     )
+    p.add_argument("--render", action="store_true",
+                   help="rebuild a saved report.json locally without reading or scoring again")
+    p.add_argument("--layout-source", type=Path, metavar="FILE",
+                   help="matching local TeX, Markdown or PDF manuscript for First Read display only")
+    p.add_argument("--layout-pdf", type=Path, metavar="PDF",
+                   help="matching compiled PDF for First Read figures and tables")
     p.add_argument("--intro-only", action="store_true", help="skip the body check")
     p.add_argument(
         "--backend", choices=("api", "codex"), default="api",
@@ -85,6 +104,13 @@ def main(argv=None):
     )
     p.add_argument("--version", action="version", version=f"%(prog)s {installed_version()}")
     args = p.parse_args(argv)
+    if args.render and (args.first_read or args.intro_only or args.replay):
+        p.error("--render uses saved results. Omit --first-read, --intro-only and --replay.")
+    if (args.layout_source or args.layout_pdf) and not (args.render or args.first_read):
+        p.error("Use --layout-source or --layout-pdf with --first-read or --render.")
+    for path, suffixes in ((args.layout_source, (".tex", ".md", ".markdown", ".pdf")), (args.layout_pdf, (".pdf",))):
+        if path and (not path.is_file() or path.suffix.lower() not in suffixes):
+            p.error("Choose an existing local layout file with the expected extension.")
     result = None
     try:
         with cli_progress(sys.stderr, args.quiet) as progress:
@@ -96,24 +122,34 @@ def main(argv=None):
 
             progress.before_submit = before_submit
             with stage_reports(args.out, args.manuscript) as staged:
-                read_rubric()  # Validate the report standard before any paid read.
-                result = review(
-                    args.manuscript,
-                    mode="intro" if args.intro_only else "full",
-                    transport="codex" if args.backend == "codex" else "sync",
-                    replay=args.replay,
-                    first_read=args.first_read,
-                    progress=progress,
-                )
+                source = args.layout_source
+                if args.render:
+                    from .model import validate
+
+                    result = validate(json.loads(Path(args.manuscript).read_bytes()))
+                else:
+                    read_rubric()  # Validate the report standard before any paid read.
+                    result = review(
+                        args.manuscript,
+                        mode="intro" if args.intro_only else "full",
+                        transport="codex" if args.backend == "codex" else "sync",
+                        replay=args.replay,
+                        first_read=args.first_read,
+                        progress=progress,
+                    )
+                    if args.first_read and not source:
+                        source = layout_source(args.manuscript)
                 progress.start("Writing reports")
-                save(result, staged)
+                save(result, staged, source=source, pdf=args.layout_pdf)
                 backup = publish(staged, args.out)
     except KeyboardInterrupt:
         print("Review interrupted. Check provider usage before retrying.", file=sys.stderr)
         return 130
     except (ValueError, OSError, ValidationError) as exc:
         detail = exc.message if isinstance(exc, ValidationError) else str(exc)
-        if result is None:
+        if args.render:
+            print(f"Could not rebuild the report. {detail}", file=sys.stderr)
+        elif result is None:
             print(f"Review failed. {detail}", file=sys.stderr)
         else:
             print(f"Could not save the report. {detail}", file=sys.stderr)
@@ -122,6 +158,11 @@ def main(argv=None):
         return 2
     if backup and not args.quiet:
         print(f"Previous report saved in {backup}", file=sys.stderr)
+    if args.render:
+        if not args.quiet:
+            print("Rebuilt from saved readings. No requests submitted. Usage in the report is historical.", file=sys.stderr)
+        print(args.out / "report.html")
+        return 0
     billing = result["quality"]["billing"]
     if billing["receipts"] and (not args.quiet or billing["status"] == "incomplete"):
         print(usage_summary(billing), file=sys.stderr)

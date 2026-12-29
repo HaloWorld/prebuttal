@@ -293,7 +293,8 @@ def resolved(path):
 
 
 class Manuscript:
-    def __init__(self, root, limit):
+    def __init__(self, root, limit, layout=None):
+        self.layout = layout
         self.root = root
         self.remaining = limit
         self.files = 0
@@ -595,6 +596,8 @@ class Manuscript:
             elif name in DEFINITIONS:
                 # Never mistake text following a macro-generated section for introduction prose.
                 definition = COMMENT.sub(r"\1", n.latex_verbatim())
+                if self.layout is not None and preamble:
+                    self.layout.definition(definition)
                 declared = re.match(
                     r"\\[A-Za-z@]+\*?\s*\{?\s*\\([A-Za-z@]+)", definition
                 )
@@ -614,6 +617,11 @@ class Manuscript:
                 and getattr(n, "environmentname", "") not in OPAQUE
             ):
                 self.render_group(n.nodelist, chain, preamble=True)
+            elif self.layout is not None and name == "graphicspath":
+                self.layout.directories(literal(argument(n)))
+            elif (self.layout is not None and name == "includegraphics"
+                  and self.in_figure and self.intro_depth and not preamble):
+                self.layout.graphic(chain[-1].parent, literal(argument(n)))
             elif preamble or isinstance(n, lw.LatexCommentNode) or name in DROP:
                 continue
             elif name in CITES:
@@ -664,6 +672,8 @@ class Manuscript:
                 out.append(content)
                 # Record structure separately. Never add delimiters to scoring text.
                 env = n.environmentname.rstrip("*")
+                if self.layout is not None and self.intro_depth and env in ("figure", "table"):
+                    self.layout.float_block(env, content.strip(), n.latex_verbatim())
                 if self.intro_depth and content.strip() and not math:
                     if env in ("figure", "table"):
                         self.reading_blocks.append((env, content.strip()))
@@ -719,8 +729,8 @@ class Manuscript:
         return "".join(out)
 
 
-def latex_paper(path, mode, limit):
-    reader = Manuscript(resolved(path.parent), limit)
+def latex_paper(path, mode, limit, *, layout=None):
+    reader = Manuscript(resolved(path.parent), limit, layout)
     try:
         text = reader.read(resolved(path))
         reader.check_group_end()

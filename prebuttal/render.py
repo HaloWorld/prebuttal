@@ -1255,25 +1255,26 @@ def _markdown(r, profiles, accepted, records, rubric):
     return "\n\n".join(out) + "\n"
 
 
-def html_report(report):
-    return _html(*layout(report))
+def html_report(report, *, source=None, pdf=None):
+    return _html(*layout(report), source=source, pdf=pdf)
 
 
-def _html(r, profiles, accepted, records, rubric):
+def _html(r, profiles, accepted, records, rubric, *, source=None, pdf=None):
     tabs = panel_html = css = script = ""
     if first := r.get("first_read"):
         from .first_read_report import panel
 
-        tabs, panel_html = panel(first)
+        tabs, panel_html = panel(first, source, pdf)
         css = (ASSETS / "first_read.css").read_text(encoding="utf-8")
         script = (ASSETS / "first_read.js").read_text(encoding="utf-8")
+    image_policy = "img-src data:; " if '<img class="fr-illustration"' in panel_html else ""
     nav = [("overview", "Review"), ("intro-heading", "Intro")]
     if r["body"]["status"] != "not_requested":
         nav.append(("body-heading", "Body"))
     nav.append(("audit", "Audit"))
     return "".join([
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
-        "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">",
+        f"<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; {image_policy}style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">",
         f'<title>Manuscript review · {esc(r["source_id"][:8])}</title><style>',
         (ASSETS / "report.css").read_text(encoding="utf-8"), css, "</style></head><body><main>",
         f'<header class="mast"><div><h1>Prebuttal</h1><p class="caption">{esc(metadata(r))}</p></div>',
@@ -1290,13 +1291,14 @@ def _html(r, profiles, accepted, records, rubric):
     ])
 
 
-def save(report, out):
+def save(report, out, *, source=None, pdf=None):
+    """Write the original data and optionally typeset the HTML from matching local files."""
     out = Path(out)
     view = layout(report)
     files = {
         "report.json": json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
         "report.md": _markdown(*view),
-        "report.html": _html(*view),
+        "report.html": _html(*view, source=source, pdf=pdf),
     }
     for name, raw in files.items():
         write_bytes(out / name, raw.encode("utf-8"))

@@ -5,8 +5,8 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from html import escape
 
-from .report_math import math_text
-from .sentences import MATH
+from .report_layout import Layout, pipe_table, table_rows
+from .report_math import render_range
 
 TABS = """
 <div class="fr-bar">
@@ -70,20 +70,19 @@ def _counts(records):
                 changes=count("changes", "update"))
 
 
-def _spans(text, notes):
+def _spans(text, notes, formulas):
     """Share ink, never merge observations. Keep delimited math intact."""
-    math = list(MATH.finditer(text))
     spans = []
     for note in notes:
         if not note.quote:
             continue
         start = text.index(note.quote)
         end = start + len(note.quote)
-        for match in math:
-            if match.start() < start < match.end():
-                start = match.start()
-            if match.start() < end < match.end():
-                end = match.end()
+        for a, b, _ in formulas:
+            if a < start < b:
+                start = a
+            if a < end < b:
+                end = b
         if spans and start < spans[-1][1]:
             left, right, group = spans[-1]
             group.append(note)
@@ -93,21 +92,29 @@ def _spans(text, notes):
     return spans
 
 
-def _mark(text, group):
+def _mark(text, group, formulas, left, right, parts=None):
     first = group[0]
     refs = " ".join(f"note-{n.label}" for n in group)
+    opening = (f'<mark class="read-mark {first.kind}" id="source-{first.label}" data-id="{first.key}" '
+               f'data-number="{first.label}" aria-describedby="{refs}">')
+    if parts:
+        before, middle, after, display = parts
+        block = " fr-display" if display else ""
+        return (f'<span class="fr-equation {first.kind}{block}">{before}{opening}{middle}</mark>{after}'
+                f'<span class="pin" data-badge="{first.label}"></span></span>')
     # Keep a short final word with its number without breaking a math expression.
-    word = re.search(r"\b\w{1,24}$", text)
-    split = word.start() if word else len(text)
+    word = re.search(r"\b\w{1,24}$", text[left:right])
+    split = left + word.start() if word else right
+    if any(a < split < b for a, b, _ in formulas):
+        split = right
     pins = "".join(
-        f'<span class="pin {n.kind}" data-badge="{n.label}">{escape(text[split:]) if i == 0 else ""}</span>'
+        f'<span class="pin {n.kind}" data-badge="{n.label}">{escape(text[split:right]) if i == 0 else ""}</span>'
         for i, n in enumerate(group)
     )
-    return (f'<mark class="read-mark {first.kind}" id="source-{first.label}" data-id="{first.key}" '
-            f'data-number="{first.label}" aria-describedby="{refs}">{math_text(text[:split])}{pins}</mark>')
+    return f"{opening}{render_range(text, formulas, left, split)}{pins}</mark>"
 
 
-def _aside(unit, note, show_quote):
+def _aside(unit, note, show_quote, math_text):
     label = note.label
     number = f'<span class="number">{label}</span>' if note.quote else ""
     related = f'<span class="related">Related to {note.related}</span>' if note.related else ""
@@ -128,20 +135,114 @@ def _aside(unit, note, show_quote):
     return "".join(out) + "</aside>"
 
 
-def _pair(record, notes):
+def _table(text, rows, paint):
+    """Keep every original separator in the text layer for copy and evidence offsets."""
+    caption, cursor = "", 0
+    start = text.rfind("\n", 0, rows[0][0][0]) + 1
+    if start:
+        for line in re.finditer(r"[^\n]*\n", text[:start]):
+            raw = line[0].strip()
+            control = re.fullmatch(r"(?:\\(?:toprule|centering|small|footnotesize)\s*)*"
+                                   r"(?:\\setlength\{\\\w+\}\{[^{}]*\})?", raw)
+            rendered = paint(*line.span())
+            caption += f'<span class="sr">{rendered}</span>' if control and "<" not in rendered else rendered
+        cursor = start
+    parts = [caption, '<div class="fr-grid"><table><thead>']
+    for i, row in enumerate(rows):
+        parts.append("<tr>")
+        for j, (a, b) in enumerate(row):
+            tag = "th" if i == 0 else "td"
+            h, k = rows[0][j]
+            attr = 'scope="col"' if not i else f'data-heading="{escape(text[h:k].strip())}"'
+            parts.append(f'<{tag} {attr}><span class="sr">{escape(text[cursor:a])}</span>'
+                         f'<span>{paint(a, b)}</span></{tag}>')
+            cursor = b
+        parts.append("</tr>")
+        if i == 0:
+            parts.append("</thead><tbody>")
+    parts.append(f'</tbody></table></div><span class="sr">{escape(text[cursor:])}</span>')
+    return "".join(parts)
+
+
+def _body(record, notes, layout):
     unit, text, kind = record["id"], record["text"], record["kind"]
-    tag = "h3" if kind == "heading" else "p"
-    out = [f'<div class="fr-pair" id="{unit}"><{tag} class="fr-unit fr-{kind}" data-unit="{unit}">']
-    cursor, clarify = 0, set()
-    for left, right, group in _spans(text, notes):
-        fragment = text[left:right]
-        out.extend([math_text(text[cursor:left]), _mark(fragment, group)])
-        clarify.update(n.key for n in group if len(group) > 1 or n.quote != fragment)
-        cursor = right
-    out.extend([math_text(text[cursor:]), f"</{tag}>"])
+    formulas = list(layout.math.spans(text))
+    if crop := layout.equations.get(unit):
+        a, b = crop.span
+        if not any(x < b and a < y for x, y, _ in formulas):
+            image = (f'<span class="fr-scan"><img class="fr-illustration" src="data:image/png;base64,{crop.data}" '
+                     f'alt=""><span class="sr">{escape(text[a:b])}</span></span>')
+            formulas.append((a, b, image))
+            formulas.sort()
+    marks = _spans(text, notes, formulas)
+    pieces = {a: layout.math.quote_parts(text[a:b], group[0].quote)
+              for a, b, group in marks if len(group) == 1 and text[a:b] != group[0].quote}
+    clarify = {n.key for a, b, group in marks for n in group
+               if len(group) > 1 or (n.quote != text[a:b] and not pieces.get(a))}
+
+    def paint(start, end):
+        out, cursor = [], start
+        for left, right, group in marks:
+            if start <= left and right <= end:
+                out.append(render_range(text, formulas, cursor, left))
+                out.append(_mark(text, group, formulas, left, right, pieces.get(left)))
+                cursor = right
+        return "".join(out) + render_range(text, formulas, cursor, end)
+
+    def clear(boundary):
+        return not any(a < boundary < b for a, b, _ in marks + formulas)
+
+    images = layout.images.get(unit, [])
+    content = None
+    if kind == "table" or pipe_table(text):
+        rows = table_rows(text, layout.separators.get(unit), formulas)
+        if rows:
+            start = text.rfind("\n", 0, rows[0][0][0]) + 1
+            # A quote spanning cells needs a single continuous highlight.
+            if all((b <= start and "\n" not in text[a:b]) or any(x <= a and b <= y for row in rows for x, y in row)
+                   for a, b, _ in marks + formulas):
+                content = _table(text, rows, paint)
+                images = []
+        if content is None and not images:
+            layout.warn("A table could not be separated into cells reliably. Its transcript is shown.")
+    if content is None:
+        cuts = []
+        if kind == "theorem":
+            title = re.match(r"^[^\s.]+(?:\s+[A-Z0-9]+(?:\.\d+)*)?\.?(?:\s+\([^()\n]{1,180}\))?", text)
+            if title:
+                cuts.append((*title.span(), "fr-result"))
+            cuts.extend((*m.span(), "fr-case") for m in re.finditer(r"(?<!\S)\([a-z]\)\s+\([^()\n]{1,90}\)", text))
+        elif kind == "figure" and images:
+            control = re.match(r"^(?:\\(?:centering|small|footnotesize)\s*)+", text)
+            if control:
+                cuts.append((0, control.end(), "sr"))
+            elif "\n" in text and re.match(r"\([a-z]\)", text.split("\n", 1)[1]):
+                cuts.append((text.index("\n"), len(text), "fr-labels"))
+        elif kind == "paragraph":
+            heading = re.match(r"\d+(?:\.\d+)+\.?\s+[^\n]{1,100}\n", text)
+            if heading:
+                cuts.append((*heading.span(), "fr-subhead"))
+        parts, cursor = [], 0
+        for a, b, style in cuts:
+            if style == "sr" and any(x < b for x, _, _ in marks):
+                continue
+            if a >= cursor and clear(a) and clear(b):
+                parts.extend([paint(cursor, a), f'<span class="{style}">{paint(a, b)}</span>'])
+                cursor = b
+        content = "".join(parts) + paint(cursor, len(text))
+    visuals = "".join(f'<img class="fr-illustration" alt="Source illustration for {unit}" '
+                      f'src="data:image/png;base64,{data}">' for data in images)
+    return visuals + content, clarify
+
+
+def _pair(record, notes, layout):
+    unit, kind = record["id"], record["kind"]
+    tag = "h3" if kind == "heading" else "div"
+    body, clarify = _body(record, notes, layout)
+    out = [f'<div class="fr-pair" id="{unit}"><{tag} class="fr-unit fr-{kind}" data-unit="{unit}">{body}</{tag}>']
     if notes:
         out.append('<div class="margin-notes">')
-        out.extend(_aside(unit, note, note.key in clarify) for note in notes)
+        out.extend(_aside(unit, note, note.key in clarify, layout.math) for note in notes)
         out.append("</div>")
     return "".join(out) + "</div>"
 
@@ -160,18 +261,25 @@ def _coverage(first):
     return f'{done} of {total} unit{"s" if total != 1 else ""} read in sequence'
 
 
-def panel(first):
+def panel(first, source=None, pdf=None):
     records = first["records"]
+    layout = Layout(records, source, pdf)
     grouped = _notes(records)
     out = ['</div><section role="tabpanel" id="first-read" aria-labelledby="read-tab" hidden>']
     if message := _status(first, grouped):
         out.append(f'<p class="fr-status">{escape(message)}</p>')
     if records:
+        mode = " · Text only" if layout.images or layout.equations else ""
         out.append('<div class="fr-paper"><div class="read-head"><h2>Introduction</h2>'
-                   f'<div class="reader-meta"><strong>One reader</strong> · {_coverage(first)}</div></div>')
-        out.extend(_pair(record, grouped.get(record["id"], [])) for record in records)
+                   f'<div class="reader-meta"><strong>One reader</strong>{mode} · {_coverage(first)}</div></div>')
+        out.extend(_pair(record, grouped.get(record["id"], []), layout) for record in records)
         out.append("</div>")
-    out.extend(f'<p class="fr-limit">{escape(note)}</p>' for note in first["limitations"])
+    if layout.images or layout.equations:
+        out.append('<p class="fr-context">Source images are for reference. The reader received only the screened text.</p>')
+    if layout.math.skipped:
+        layout.warn("Some formulas are shown in source notation.")
+    out.extend(f'<p class="fr-limit">Reader input · {escape(note)}</p>' for note in first["limitations"])
+    out.extend(f'<p class="fr-limit">{escape(note)}</p>' for note in layout.notes)
     legend = LEGEND.format(**_counts(records)) if records else ""
     return TABS.format(legend=legend), "".join(out) + "</section>"
 

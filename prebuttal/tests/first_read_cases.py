@@ -65,3 +65,41 @@ def first_batch(notes=None, requests=None):
         return results
 
     return run
+
+
+def picture(path):
+    from PIL import Image, PngImagePlugin
+
+    data = PngImagePlugin.PngInfo()
+    data.add_text("Author", "Unscreened author")
+    Image.new("RGB", (36, 16), (19, 142, 82)).save(path, pnginfo=data)
+
+
+def tex_source(path):
+    path.write_text(r"""\documentclass{article}
+\newcommand{\vB}{\mathbf{B}}
+\graphicspath{{plots/}}
+\begin{document}
+\section{Introduction}
+""" + PARAGRAPHS[0] + r"""
+The error on the unseen panel obeys $\vB \le x_i^2$.
+
+\begin{figure}
+\includegraphics{private-plot}
+\caption{Errors for the two listening panels.}
+\end{figure}
+
+\begin{theorem}The same inequality holds for all microphones.\end{theorem}
+
+\begin{table}
+\caption{Errors by device.}
+\begin{tabular}{cc}
+Device \& setting & Error\\
+Headset & $x_i^2$\\
+Speaker & $y_i^2$\\
+\end{tabular}
+\end{table}
+\section{Results}Never show this passage.
+\end{document}""")
+    (path.parent / "plots").mkdir()
+    picture(path.parent / "plots" / "private-plot.png")

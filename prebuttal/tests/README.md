@@ -75,6 +75,8 @@ Follow the assumption in P02 about equal numbers of judgments. P03 says each sit
 
 The introduction-only replay in `intro-reading/` reuses the entire transcript. In `partial/` the fifth receipt is missing. The report shows four units, all three notes and only the P03 correction. The score survives. The prefix tests in `test_first_read.py` compare serialized requests across opposite continuations, verify receipt writes before advancing and check the same order with a local Codex executable. They also exercise failed writes, damaged caches, overlapping quotations and changes to earlier interpretations.
 
+Open `illustrated/` and follow question 01 to the headset row of the table. The device label alone says nothing about the scope of the bound in P01. The illustration belongs to P02 and the reader received only the caption. Check that the formulas in the text and note render, the literal ampersand stays in the first heading and narrow screens repeat the column labels beside the values. The locally rebuilt `rebuilt/` files should match byte for byte. The synthetic cases in `test_report_layout.py` also cover ambiguous PDF regions, images outside the manuscript directory and quotations spanning cells.
+
 ## Before releasing
 
 Record the package version, platform, scenario, observed outcome and remaining limits. Review at least one unfamiliar manuscript independently of the fixtures. Record whether you used a local report, a replay or a new model response. Obtain consent before sending manuscript data or incurring charges. A successful replay establishes rendering and recovery for that input. It cannot establish how often the model makes a sound judgment. Verify the published artifact separately if a release is requested.

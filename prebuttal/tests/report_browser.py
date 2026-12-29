@@ -236,6 +236,24 @@ def check_first_read(page):
     expect(page.locator(".fr-legend span")).to_have_text(["2 questions", "1 assumption", "1 update"])
 
 
+def check_layout(page):
+    page.goto(Path("illustrated/report.html").resolve().as_uri() + "#first-read")
+    image = page.locator("#P02 .fr-illustration")
+    expect(image).to_be_visible()
+    assert image.evaluate("el => el.complete && el.naturalWidth === 36")
+    expect(page.locator("#first-read math")).to_have_count(4)
+    expect(page.locator("#P03 .fr-result")).to_be_visible()
+    expect(page.locator("#P04 th").first).to_contain_text("Device & setting")
+    expect(page.locator("#P04 tbody tr")).to_have_count(2)
+    expect(page.locator("#P04 td")).to_have_count(4)
+    expect(page.locator("#P04 td #source-01")).to_have_text("Headset")
+    if page.viewport_size["width"] <= 375:
+        expect(page.locator("#P04 td").first).to_have_css("display", "grid")
+    records = json.loads(Path("illustrated/report.json").read_bytes())["first_read"]["records"]
+    assert page.locator(".fr-unit").all_text_contents() == [r["text"] for r in records]
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
 def check_long_notes(page):
     page.goto(Path("long-notes/report.html").resolve().as_uri() + "#first-read")
     expect(page.locator(".reader-meta")).to_contain_text("5 of 5 units")
@@ -268,6 +286,7 @@ def main():
             check_report(page)
             check_read_comparison(page)
             check_first_read(page)
+            check_layout(page)
             check_long_notes(page)
             assert not errors, errors
             print(f"Passed at {width}x{height}. Checked navigation, read comparisons, evidence, First Read notes, costs and recovery.")

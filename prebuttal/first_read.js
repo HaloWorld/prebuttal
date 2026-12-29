@@ -50,7 +50,10 @@
       }
       used += height + gap;
     }
-    const room = Math.max(0, box.height - used + gap);
+    // Allow notes on the caption to start below the figure, even in a crowded margin.
+    const illustration = unit.querySelector(".fr-illustration");
+    const spare = Math.max(0, box.height - used + gap);
+    const room = Math.max(spare, illustration ? illustration.offsetHeight * .7 : 0);
     const offsets = [];
     let previous = 0;
     for (const { sum, size } of blocks) {
