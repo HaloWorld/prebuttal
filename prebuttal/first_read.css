@@ -13,9 +13,7 @@ main.fr-active { max-width: 80rem; padding-inline: clamp(2rem, 4vw, 3.25rem); }
 .fr-range, .fr-legend span:first-child {
   text-decoration: underline solid #cf9032 1.4px; text-underline-offset: .18em;
 }
-.fr-legend span:not(:first-child) { padding-inline: .3rem; border-radius: .2rem; }
-.fr-legend span:nth-child(2) { background: #ffedbb; color: #704312; }
-.fr-legend span:last-child { background: #d6efe6; color: #095f53; }
+.fr-legend span:last-child { padding-inline: .3rem; border-radius: .2rem; background: #ffedbb; color: #704312; }
 .fr-status { margin-top: 1.5rem; font-size: 1.05rem; font-weight: 550; }
 .fr-limit { margin: .8rem 0 0; font-size: .83rem; color: var(--muted); }
 .fr-paper {

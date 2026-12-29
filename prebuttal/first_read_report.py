@@ -14,7 +14,7 @@ TABS = """
     <button type="button" id="read-tab" role="tab" aria-selected="false" aria-controls="first-read" tabindex="-1">First Read</button>
   </div>
   <div class="fr-legend" aria-label="Annotation key" hidden>
-    <span>Edit range</span><span>Flagged text</span><span>New wording</span>
+    <span>Edit range</span><span>Flagged text</span>
   </div>
 </div>
 <div role="tabpanel" id="score-page" aria-labelledby="score-tab">
