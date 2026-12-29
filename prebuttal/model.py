@@ -15,6 +15,7 @@ from .sentences import protect_math, sentence_ends
 SCHEMA_PATH = Path(__file__).with_name("report.schema.json")
 SCHEMA_VERSION = "2.1.0"
 CODEX_SCHEMA_VERSION = "2.2.0"
+FIRST_READ_SCHEMA_VERSION = "2.4.0"
 INTRO_PROTOCOL = "en-v1"
 REPLAY_PROTOCOLS = (INTRO_PROTOCOL, "v1-author", "v1")
 _SCHEMA = Draft202012Validator(
@@ -92,6 +93,10 @@ def report_view(report):
     _SCHEMA.validate(report)
     if (report["mode"] == "intro") != (report["body"]["status"] == "not_requested"):
         raise ValueError("The body status does not match the review mode.")
+    if "first_read" in report:
+        from .first_read import verify_first_read
+
+        verify_first_read(report)
     return {**report, "intro": introduction(report)}
 
 

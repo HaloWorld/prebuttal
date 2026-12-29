@@ -25,6 +25,8 @@ prebuttal main.tex -o revision-2
 prebuttal intro.txt --intro-only
 ```
 
+Add [First Read](docs/README.md#first-read) with `prebuttal paper.pdf --first-read` to follow one reader through the introduction. The report shows every question, assumption and later change in understanding the reader recorded. This optional pass adds one request per uncached reading unit. It leaves the score unchanged. The offline HTML can show formulas, tables and figures from a matching local manuscript. You can [rebuild a saved report](docs/README.md#typeset-a-saved-reading) without another model call.
+
 To use your ChatGPT account's Codex allowance, check `codex login status` for a ChatGPT login and run `prebuttal paper.pdf --backend codex`. The [Codex CLI reader](docs/README.md#use-codex-cli) has separate cache keys and reports token usage. Prebuttal never switches backends automatically.
 
 The command prints the path to `prebuttal-report/report.html`. Progress, warnings and estimated API cost or Codex usage go to standard error. Use `-q` to hide routine updates. The CLI keeps the previous report in `history/` before replacing it, even when a review is incomplete. Reports, history and caches can contain private text.

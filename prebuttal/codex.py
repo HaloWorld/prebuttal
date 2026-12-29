@@ -139,7 +139,8 @@ def _turn(req, folder, env):
 class Codex:
     """Check login lazily. Stop launching processes after a transport failure."""
 
-    def __init__(self):
+    def __init__(self, *, isolated=False):
+        self.isolated = isolated
         self.env = None
         self.stopped = None
 
@@ -149,6 +150,20 @@ class Codex:
         try:
             with TemporaryDirectory(prefix="prebuttal-") as temp:
                 folder = Path(temp)
+                if self.isolated:
+                    # A global AGENTS.md can survive --ignore-user-config. Give
+                    # this turn a fresh home with only the CLI's login available.
+                    home = folder / "home"
+                    home.mkdir()
+                    work = folder / "work"
+                    work.mkdir()
+                    env = {key: os.environ[key] for key in _ENV if key in os.environ}
+                    login = Path(env.get("CODEX_HOME", Path.home() / ".codex")) / "auth.json"
+                    if login.is_file():
+                        (home / "auth.json").symlink_to(login.absolute())
+                    env.update(HOME=str(home), USERPROFILE=str(home), CODEX_HOME=str(home))
+                    _check_login(work, env)
+                    return _turn(req, work, env)
                 if self.env is None:
                     env = {key: os.environ[key] for key in _ENV if key in os.environ}
                     _check_login(folder, env)

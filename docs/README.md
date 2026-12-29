@@ -2,7 +2,7 @@
 
 Choose a claim, check how the reader understood it and trace each suggested revision back to the paper. You can start with a [sample report](examples/6a0e7009/report.md) without sharing a manuscript or using an API key.
 
-[Review a manuscript](#review-a-manuscript) · [Check the PDF](#check-a-pdf-before-sending-it) · [Read the report](#read-the-report) · [Cost and recovery](#cost-and-recovery) · [Python](#python-and-saved-reports) · [Examples](#examples)
+[Review a manuscript](#review-a-manuscript) · [Check the PDF](#check-a-pdf-before-sending-it) · [Read the report](#read-the-report) · [First Read](#first-read) · [Cost and recovery](#cost-and-recovery) · [Python](#python-and-saved-reports) · [Examples](#examples)
 
 ## Review a manuscript
 
@@ -71,9 +71,67 @@ Open **Scoring criteria (0–4)** under a recommendation to compare the cited pa
 
 The introduction score averages at least three valid reads out of four. Each read scores advance, mechanism, evidence and impact from 0 to 4. The body check leaves the total out of 16 unchanged. Open the score for reference groups. The historical papers had one read each. Their scores cannot establish your acceptance probability. The [confirmation study](../evaluation/evidence.md#independent-confirmation-on-200-manuscripts) used earlier reader instructions. **Score equivalence between the English prompt and earlier protocols has not been tested.** A score change across protocols could reflect the change in instructions. Use the same protocol when comparing revisions.
 
+## First Read
+
+Add `--first-read` to see how one reader’s understanding changes through the introduction. The check is optional. It leaves the four scores, the body review and their cache keys unchanged.
+
+```sh
+prebuttal paper.pdf --first-read
+prebuttal main.tex --first-read --backend codex
+prebuttal intro.md --intro-only --first-read
+prebuttal paper.pdf --first-read --replay en-v1
+```
+
+```python
+from prebuttal import review, save
+
+report = review("paper.pdf", mode="full", first_read=True)
+save(report, "draft-review", source="paper.pdf")
+```
+
+A fresh read of 12 units adds 12 requests. Each request includes all prior units and answers, so long introductions can consume substantially more input tokens and time. The audit lists usage alongside the scoring requests. The last CLI example replays local receipts only. Use the same backend as the first run.
+
+### Read the margin
+
+Open **First Read** beside **Introduction score**. The header counts every question, assumption and later update the reader recorded. Yellow marks a question. Green marks an assumption the reader supplied. Match the numbers to the notes beside the passage, or beneath it on a phone. If two notes share a highlight, each note quotes its own trigger. The Markdown report follows the same order.
+
+Updates appear under the original reaction. For example, a question in P02 might be partly resolved in P04 and reopened in P06. Both changes appear under the P02 question. A revision to a whole passage appears under **Original understanding**. **Related to** connects a new observation to earlier ones. A later definition alone cannot tell us when the reader understood it. Prebuttal only reports changes the reader recorded.
+
+Use the coverage line to check how far the reader got. A passage can have no notes. A question can reflect ordinary curiosity or a reader mistake. You decide which passages merit revision.
+
+### What the reader sees
+
+One reader receives the next screened introduction unit, all earlier units and its own earlier replies. Each reply must be verified and saved before the next request. The application sends no abstract, body, manuscript path, summary, tools or scores in these calls. Full reviews check the body separately. Codex uses an ephemeral working directory and a fresh home for each First Read call. Only its existing file login is linked into that home. If the CLI cannot verify ChatGPT login there, the check stops.
+
+The reader receives text only. Blank lines usually separate paragraphs. Check the extracted reading order, especially PDF columns, math and LaTeX floats. For difficult layouts supply corrected Markdown with blank lines between units.
+
+### Typeset a saved reading
+
+With a local TeX, Markdown or PDF manuscript, `--first-read` automatically uses it to format the HTML after the reading. To see the same notes with a better source, use `--render` with the saved JSON and a separate output directory.
+
+```sh
+prebuttal --render draft-review/report.json --layout-source main.tex -o typeset
+```
+
+Open `typeset/report.html` and choose **First Read**. No model, API key or response cache is needed. Usage figures describe the original review. The score, reading order, source quotations and audit stay intact. Only the HTML gains illustrations and typesetting. The Markdown and JSON retain the original notation.
+
+- **TeX** gives the best results. Prebuttal renders delimited math in passages and notes as MathML, supports simple letter macros, styles theorem statements and separates regular tables into cells. It can match transcribed notation to a unique expression in the introduction. It never runs TeX. Keep the compiled PDF beside the source with the same base name or supply `--layout-pdf build/main.pdf` for figures drawn during compilation.
+- **Markdown** supports delimited math, pipe tables and inline image links. TeX graphics and Markdown images must be local PNG, JPEG, WebP or single-page PDF files inside the manuscript directory. Prebuttal embeds the pixels in the HTML. It never fetches remote images.
+- **PDF** can supply a crop when a unique caption and adjacent drawing or table rules identify the region. A uniquely located mathematical line can also be shown as an image. Check the crop against the paper, especially for columns or composite figures. Scans without a text layer and complex layouts can lack a usable match.
+
+Use a trusted source from the same revision. Text matching cannot detect every change to a picture. If the layout is uncertain, the report keeps the recorded text. Unsupported formulas can remain in source notation. A quotation across cells keeps the table in transcript form so the entire quotation stays visible. Images are for the author and can contain identifying details. Keep the HTML private.
+
+### Recovery and audit
+
+A missing or invalid step stops the sequence. A partial report shows the reason, the verified notes so far and any completed score. Check unconfirmed usage before retrying. Rerun the same command to reuse the verified prefix. Editing P10 invalidates that request and all later ones. Changing only the body leaves the entire sequential read reusable. A changed scoring input can still require new scoring calls. Inspect or restore a damaged receipt before reuse.
+
+In `report.json`, `first_read.records` contains each unit, request fingerprint and original answer. Follow IDs such as `P03-Q1` and `P03-A1` through `related_to` and `changes[].target`. A target of `P03` refers to the understanding of the entire unit. Each change retains its exact source quotation. A completed read has a transcript digest in `seal_sha256`. Reopening a 2.3.0 report with `save` displays the recorded readings and keeps the historical audit intact.
+
+Treat reports, receipts and the sealed transcript as private. The reader’s judgments have not been validated against human readers.
+
 ## Cost and recovery
 
-A first full review uses up to six reader calls. By default, four introduction reads run alongside claim selection, then a separate reader checks the body. Codex runs the reads one at a time. An introduction-only run uses up to four. A rerun can reuse cached responses and request one additional citation check when a body quotation fails. The first normal run after the switch to English can trigger four new introduction requests even if all earlier reads are cached. The body check can reuse matching responses from the previous author version.
+A first full review with the default options uses up to six reader calls. By default, four introduction reads run alongside claim selection, then a separate reader checks the body. Codex runs the reads one at a time. An introduction-only run uses up to four. A rerun can reuse cached responses and request one additional citation check when a body quotation fails. The first normal run after the switch to English can trigger four new introduction requests even if all earlier reads are cached. The body check can reuse matching responses from the previous author version.
 
 Use `PREBUTTAL_CACHE` to choose the storage directory. API and Codex responses have distinct keys, so changing backends can trigger a full set of new reads. A complete API replay costs $0.00 in new model charges. If a charge is unconfirmed, check provider usage before retrying. Check the audit for missing reads, source failures and costs.
 
@@ -119,7 +177,7 @@ else:
 
 `save` writes HTML, Markdown and JSON directly to the chosen directory. Use a fresh directory to keep earlier files. To reopen a report, load `report.json` with `json.load` and call `prebuttal.validate(report)`.
 
-**[Report formats](../prebuttal/report.schema.json).** API reviews still use schema 2.1.0. Codex reports use 2.2.0 and set `quality.billing.backend` to `codex`. Their `new_usd` and receipt `usd` fields are always `null` because API rates do not apply. The billing status describes token usage completeness. The receipt model is the requested model and the response ID identifies the ephemeral thread. Both formats identify the scoring instructions in `intro_protocol` (`en-v1`, `v1-author` or `v1`). Older reports have no such field. Leave it unknown when reading those files.
+**[Report formats](../prebuttal/report.schema.json).** Without First Read, API reviews use schema 2.1.0 and Codex reviews use 2.2.0. With First Read, both use 2.4.0. Codex reports set `quality.billing.backend` to `codex`. Their `new_usd` and receipt `usd` fields are always `null` because API rates do not apply. The billing status describes token usage completeness. The receipt model is the requested model and the response ID identifies the ephemeral thread. All three formats identify the scoring instructions in `intro_protocol` (`en-v1`, `v1-author` or `v1`). Older reports have no such field. Leave it unknown when reading those files.
 
 Use `introduction(report)` for the representative claim, dimension means and citations across versions. The raw `intro.total` is still the score, or `null` when withheld. A ready report stores four ordered `intro.reads` with invalid slots set to `null`. Each dimension points to one-based positions in `intro.passages`. A quotation is `text[start:end]` in its screened block. Scope and result positions refer to that read’s selected support passages.
 

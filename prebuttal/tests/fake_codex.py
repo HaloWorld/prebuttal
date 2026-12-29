@@ -45,6 +45,11 @@ def main(executable, *args):
     props = schema["properties"]
     stage = ("v1" if "judgments" in props else "claims" if "claims" in props else
              "risks" if "items" in props else "risk_citations")
+    if "understanding" in props:
+        stage = "first_read"
+        home = Path(os.environ["CODEX_HOME"]).resolve()
+        assert not (home / "AGENTS.md").exists()
+        assert home.parent == Path.cwd().parent and home != Path.cwd()
     instructions = Path("instructions.md").read_text()
     payload = sys.stdin.buffer.read().decode()
     assert payload not in " ".join(args) and payload not in instructions

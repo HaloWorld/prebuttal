@@ -1,5 +1,6 @@
 """Read the installed CLI's synthetic reports in a real browser."""
 
+import json
 import os
 from pathlib import Path
 
@@ -151,17 +152,144 @@ def check_read_comparison(page):
     expect(passage).to_be_visible()
 
 
+def check_first_read(page):
+    page.goto(Path("ordinary/report.html").resolve().as_uri())
+    original = page.locator("#overview").bounding_box()
+    page.goto(Path("reading/report.html").resolve().as_uri())
+    overview = page.locator("#overview").bounding_box()
+    assert (overview["x"], overview["width"]) == (original["x"], original["width"])
+    scores = page.get_by_role("tab", name="Introduction score")
+    reading = page.get_by_role("tab", name="First Read")
+    expect(scores).to_have_attribute("aria-selected", "true")
+
+    def header_layout():
+        return [element.bounding_box() for element in page.locator(
+            ".mast, .mast h1, .mast .caption, [role=tablist], [role=tab]"
+        ).all()]
+
+    initial = header_layout()
+    reading.click()
+    expect(page.locator("#first-read")).to_be_visible()
+    assert header_layout() == initial
+    scores.click()
+    assert header_layout() == initial
+    scores.press("ArrowRight")
+    expect(reading).to_be_focused()
+    assert header_layout() == initial
+    reading.press("ArrowLeft")
+    assert header_layout() == initial
+
+    page.locator("#claims > summary").click()
+    page.locator("#scores summary").click()
+    page.get_by_role("checkbox", name="Accepted", exact=True).uncheck()
+    reading.click()
+    expect(page.locator(".fr-legend span")).to_have_text(["2 questions", "1 assumption", "2 updates"])
+    expect(page.locator("nav")).to_be_hidden()
+    expect(page.locator("#first-read details, #first-read button, [data-preview]")).to_have_count(0)
+    expect(page.locator(".fr-note")).to_have_count(3)
+    expect(page.locator("#note-01 .update")).to_have_count(0)
+    expect(page.locator("#note-02 .update h4")).to_have_text("Corrected in P03")
+    expect(page.locator("#note-03 .related")).to_have_text("Related to 01")
+    expect(page.locator("#note-03 .update h4")).to_have_text("Resolved in P05")
+    records = json.loads(Path("reading/report.json").read_bytes())["first_read"]["records"]
+    assert page.locator(".fr-unit").all_text_contents() == [r["text"] for r in records]
+    width = page.viewport_size["width"]
+    for label, unit, kind, trigger in (
+        ("01", "P01", "question", "unseen recording conditions"),
+        ("02", "P02", "assumption", "balance the panel"),
+        ("03", "P04", "question", "transfer rate"),
+    ):
+        passage = page.locator(f'[data-unit="{unit}"]')
+        note = page.locator(f"#{unit} #note-{label}.{kind}")
+        span = passage.locator(f"#source-{label}.{kind}")
+        expect(note).to_be_visible()
+        expect(span).to_have_text(trigger)
+        expect(span).to_have_attribute("aria-describedby", "note-" + label)
+        expect(span.locator(".pin")).to_have_attribute("data-badge", label)
+        if width <= 830:
+            assert note.bounding_box()["y"] >= passage.bounding_box()["y"] + passage.bounding_box()["height"]
+            assert passage.evaluate("p => p.nextElementSibling.className") == "margin-notes"
+        else:
+            assert note.bounding_box()["x"] >= passage.bounding_box()["x"] + passage.bounding_box()["width"]
+            assert passage.evaluate("p => getComputedStyle(p, '::before').whiteSpace") == "nowrap"
+            note.hover()
+            assert span.evaluate("el => el.classList.contains('focus')")
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    assert page.locator(".fr-unit").all_text_contents() == [r["text"] for r in records]
+    reading.press("ArrowLeft")
+    expect(scores).to_be_focused()
+    expect(page.locator("#claims h3").first).to_be_visible()
+    expect(page.locator("#note-accepted")).to_be_hidden()
+    page.get_by_role("button", name="Rubric and evidence").click()
+    expect(page.get_by_role("dialog")).to_be_visible()
+    page.keyboard.press("Escape")
+    page.get_by_role("link", name="Audit", exact=True).click()
+    expect(page.locator("#audit")).to_contain_text("First Read P05")
+    expect(page.locator("#audit")).not_to_contain_text("Editorial review")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    page.goto(Path("partial/report.html").resolve().as_uri())
+    page.get_by_role("tab", name="First Read").click()
+    expect(page.locator(".fr-status")).to_contain_text("First Read incomplete")
+    expect(page.locator(".reader-meta")).to_contain_text("4 of 5 units")
+    expect(page.locator(".fr-note")).to_have_count(3)
+    expect(page.locator("#note-03 .update")).to_have_count(0)
+    expect(page.locator(".fr-legend span")).to_have_text(["2 questions", "1 assumption", "1 update"])
+
+
+def check_layout(page):
+    page.goto(Path("illustrated/report.html").resolve().as_uri() + "#first-read")
+    image = page.locator("#P02 .fr-illustration")
+    expect(image).to_be_visible()
+    assert image.evaluate("el => el.complete && el.naturalWidth === 36")
+    expect(page.locator("#first-read math")).to_have_count(4)
+    expect(page.locator("#P03 .fr-result")).to_be_visible()
+    expect(page.locator("#P04 th").first).to_contain_text("Device & setting")
+    expect(page.locator("#P04 tbody tr")).to_have_count(2)
+    expect(page.locator("#P04 td")).to_have_count(4)
+    expect(page.locator("#P04 td #source-01")).to_have_text("Headset")
+    if page.viewport_size["width"] <= 375:
+        expect(page.locator("#P04 td").first).to_have_css("display", "grid")
+    records = json.loads(Path("illustrated/report.json").read_bytes())["first_read"]["records"]
+    assert page.locator(".fr-unit").all_text_contents() == [r["text"] for r in records]
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
+def check_long_notes(page):
+    page.goto(Path("long-notes/report.html").resolve().as_uri() + "#first-read")
+    expect(page.locator(".reader-meta")).to_contain_text("5 of 5 units")
+    expect(page.locator("#first-read")).to_be_visible()
+    expect(page.locator("#note-02 math msup")).to_have_count(1)
+    expect(page.locator("#source-04 math mfrac")).to_have_count(1)
+    assert r"$r_i=\frac{m_i}{n_i}$" in page.locator("#source-04").text_content()
+    expect(page.locator("#P03 .understanding")).to_contain_text("Revised in P05")
+    expect(page.locator("#P02 .fr-note")).to_have_count(2)
+    for label in ("02", "03"):
+        note = page.locator("#note-" + label)
+        text = page.locator("#source-" + label)
+        note.evaluate("el => el.scrollIntoView({block: 'center'})")
+        if page.viewport_size["width"] > 830:
+            expect(text).to_be_in_viewport()
+            y = text.bounding_box()["y"] + text.bounding_box()["height"] / 2
+            assert abs(y - page.viewport_size["height"] / 2) < page.viewport_size["height"] / 3
+    boxes = [note.bounding_box() for note in page.locator(".fr-note").all()]
+    assert all(a["y"] + a["height"] <= b["y"] for a, b in zip(boxes, boxes[1:]))
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
 def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL"))
-        for width, height in [(1600, 950), (1280, 900), (768, 1024), (375, 812), (320, 640)]:
+        for width, height in [(1600, 950), (1280, 900), (831, 740), (768, 1024), (375, 812), (320, 640)]:
             page = browser.new_page(viewport={"width": width, "height": height}, offline=True)
             errors = []
             page.on("pageerror", lambda error, log=errors: log.append(str(error)))
             check_report(page)
             check_read_comparison(page)
+            check_first_read(page)
+            check_layout(page)
+            check_long_notes(page)
             assert not errors, errors
-            print(f"Passed at {width}x{height}. Checked navigation, read comparisons, evidence, costs and recovery.")
+            print(f"Passed at {width}x{height}. Checked navigation, read comparisons, evidence, First Read notes, costs and recovery.")
             page.close()
         browser.close()
 

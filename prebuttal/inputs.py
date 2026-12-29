@@ -276,6 +276,26 @@ def pdf_text(pages, bookmarks=()):
     return "\n".join(text), "\n".join(dict.fromkeys(removed))
 
 
+def _pdf_breaks(pages, introduction):
+    """Keep layout hints as line numbers only, before identity masking."""
+    if not any(re.search(r"\n[ \t]*\n", page) for page in pages):
+        return set()
+    raw = [line.strip().replace("\u00ad", "") for page in pages for line in page.splitlines()]
+    cursor = 0
+    breaks = set()
+    for index, line in enumerate(introduction.splitlines()):
+        if not line.strip() or line.startswith("#"):
+            continue
+        try:
+            match = raw.index(line.strip(), cursor)
+        except ValueError:
+            continue
+        if match and not raw[match - 1]:
+            breaks.add(index)
+        cursor = match + 1
+    return breaks
+
+
 def pdf_paper(raw, mode):
     try:
         pdf = PdfReader(io.BytesIO(raw), strict=False)
@@ -301,6 +321,9 @@ def pdf_paper(raw, mode):
         raise ValueError("The PDF has no readable text layer. Run OCR or provide text.")
     text, removed = pdf_text(pages, bookmarks)
     paper = sectioned_text(text.replace("\u00ad", ""), mode, require_intro=True)
+    # Preserve line breaks for the optional paragraph reader. The score still
+    # uses exactly the original, compact extraction above.
+    paper.pdf_breaks = _pdf_breaks(pages, paper["introduction"])
     paper["front"] = paper.get("front", "") + "\n" + removed
     author = getattr(metadata, "author", None)
     if (

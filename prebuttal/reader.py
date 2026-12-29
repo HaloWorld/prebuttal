@@ -98,6 +98,10 @@ def author_request(stage, payload, *, protocol=INTRO_PROTOCOL):
     """Build exactly the same request for submission, cache lookup and offline replay."""
     if protocol not in REPLAY_PROTOCOLS:
         raise ValueError("Unknown introduction scoring protocol.")
+    if stage == "first_read":
+        from .first_read import contract
+
+        return structured_request(stage, payload, *contract())
     if stage == "v1":
         schema = deepcopy(rubric.SCORE_SCHEMA)
         indexed_item = obj(
@@ -144,6 +148,10 @@ def author_request(stage, payload, *, protocol=INTRO_PROTOCOL):
             "field names also require English values. Copy every source quotation "
             "verbatim in its original language, including whitespace and line breaks."
         )
+    return structured_request(stage, payload, prompt, schema, limit)
+
+
+def structured_request(stage, payload, prompt, schema, limit):
     body = {
         "model": batch.MODEL,
         "store": False,
@@ -268,11 +276,12 @@ def single_request(req, path, codex):
     """Keep confirmed API receipts as before. Only cache successful Codex answers."""
     if codex is not None:
         record = codex(req)
-        if record["status"] == "completed":
+        if path is not None and record["status"] == "completed":
             dump(path, record)
         return record, "codex"
     record = sync_request(req)
-    dump(path, record)
+    if path is not None:
+        dump(path, record)
     return record, "sync"
 
 
@@ -346,10 +355,11 @@ class Reader:
                 origin = "not_submitted"
             self.receipts.append(receipt(stage, failed, origin))
             raise Unavailable(str(exc)) from None
-        dump(path, record)
+        if path is not None:
+            dump(path, record)
         return record, origin
 
-    def read(self, stage, payload):
+    def read(self, stage, payload, *, verify=None):
         req = self.request(stage, payload)
         key = req["custom_id"]
         folder = self.cache / "answers" / key
@@ -367,7 +377,27 @@ class Reader:
             else:
                 if self.offline:
                     raise Unavailable("No matching response in the offline cache.")
-                record, origin = self.submit(stage, req, path)
+                # Sequential reads need local evidence checks before a result
+                # can become a checkpoint. Keep normal scoring writes unchanged.
+                record, origin = self.submit(stage, req, path if verify is None else None)
+            answer = self._accounted_answer(stage, req, record, origin)
+            if verify is None:
+                return answer
+            if record.get("model") != batch.MODEL:
+                raise Unavailable("Unexpected model on the reading receipt.")
+            answer_hash = sha(canonical(answer))
+            if origin == "cache" and record.get("answer_sha256") != answer_hash:
+                raise Unavailable(f"Check the saved response under answers/{key}. Its content has changed.")
+            response_id = record.get("response_id")
+            if not response_id or any(r["response_id"] == response_id for r in self.receipts[:-1]):
+                raise Unavailable("Missing or repeated response ID in the reading session.")
+            checked = verify(answer)
+            if origin != "cache":
+                dump(path, {**record, "answer_sha256": answer_hash})
+            return checked
+
+    def _accounted_answer(self, stage, req, record, origin):
+        key = req["custom_id"]
         if not isinstance(record, dict) or record.get("fingerprint") != key:
             raise Unavailable("The cached response does not match this request.")
         try:
