@@ -152,10 +152,32 @@ def check_read_comparison(page):
 
 
 def check_first_read(page):
+    page.goto(Path("ordinary/report.html").resolve().as_uri())
+    original = page.locator("#overview").bounding_box()
     page.goto(Path("reading/report.html").resolve().as_uri())
+    overview = page.locator("#overview").bounding_box()
+    assert (overview["x"], overview["width"]) == (original["x"], original["width"])
     scores = page.get_by_role("tab", name="Introduction score")
     reading = page.get_by_role("tab", name="First Read")
     expect(scores).to_have_attribute("aria-selected", "true")
+
+    def header_layout():
+        return [element.bounding_box() for element in page.locator(
+            ".mast, .mast h1, .mast .caption, [role=tablist], [role=tab]"
+        ).all()]
+
+    initial = header_layout()
+    reading.click()
+    expect(page.locator("#first-read")).to_be_visible()
+    assert header_layout() == initial
+    scores.click()
+    assert header_layout() == initial
+    scores.press("ArrowRight")
+    expect(reading).to_be_focused()
+    assert header_layout() == initial
+    reading.press("ArrowLeft")
+    assert header_layout() == initial
+
     page.locator("#claims > summary").click()
     page.locator("#scores summary").click()
     page.get_by_role("checkbox", name="Accepted", exact=True).uncheck()

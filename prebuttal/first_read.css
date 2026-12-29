@@ -1,11 +1,17 @@
-/* The score keeps the original report width, typography and sticky navigation. */
-main.fr-active { max-width: 80rem; padding-inline: clamp(2rem, 4vw, 3.25rem); }
-.fr-active .mast .info { display: none; }
-.fr-bar { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--rule); }
-.fr-active .fr-bar { border-bottom: 1px solid var(--rule); }
+/* Keep the header and tabs stationary. Only the panels have different reading widths. */
+@media screen {
+  main { max-width: 80rem; }
+  #score-page { max-width: 52rem; margin-inline: auto; }
+}
+@media screen and (min-width: 60rem) {
+  main { padding-inline: clamp(2.7rem, 4vw, 3.25rem); }
+}
+.fr-active .mast .info { visibility: hidden; }
+.fr-bar { display: flex; justify-content: space-between; align-items: center; border-block: 1px solid var(--rule); }
+#score-page .section-nav { border-top: 0; }
 .fr-bar [role="tablist"] { display: flex; gap: 1.7rem; }
-.fr-bar button { color: #51646a; position: relative; padding: .8rem 0; font-weight: 500; }
-.fr-bar button[aria-selected="true"] { color: var(--link); font-weight: 650; }
+.fr-bar button { color: #51646a; position: relative; padding: .8rem 0; font-weight: 600; }
+.fr-bar button:hover, .fr-bar button[aria-selected="true"] { color: var(--link); text-decoration: none; }
 .fr-bar button[aria-selected="true"]::after {
   content: ""; position: absolute; inset: auto 0 -1px; height: 2.5px; background: #006663;
 }
@@ -75,11 +81,7 @@ main.fr-active { max-width: 80rem; padding-inline: clamp(2rem, 4vw, 3.25rem); }
   .fr-paper { font-size: 1.14rem; --margin: 35%; --space: 2.65rem; }
   .fr-note h3 { font-size: 1rem; }
 }
-@media (min-width: 831px) and (max-width: 1024px) {
-  main.fr-active { padding-left: 2.7rem; }
-}
 @media (max-width: 830px), print {
-  main.fr-active { max-width: 44rem; padding-inline: clamp(1rem, 4vw, 1.5rem); }
   .fr-paper { padding: 1.5rem 0; min-height: 0 !important; }
   .fr-paper::after { display: none; }
   .fr-note {
