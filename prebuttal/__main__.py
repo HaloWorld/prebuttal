@@ -60,6 +60,10 @@ def main(argv=None):
         "manuscript",
         help="file path, paper URL, arXiv or OpenReview ID, or introduction text",
     )
+    p.add_argument(
+        "--first-read", action="store_true",
+        help="add a sequential introduction read and editorial review (one extra request per unit plus one)",
+    )
     p.add_argument("--intro-only", action="store_true", help="skip the body check")
     p.add_argument(
         "--backend", choices=("api", "codex"), default="api",
@@ -98,6 +102,7 @@ def main(argv=None):
                     mode="intro" if args.intro_only else "full",
                     transport="codex" if args.backend == "codex" else "sync",
                     replay=args.replay,
+                    first_read=args.first_read,
                     progress=progress,
                 )
                 progress.start("Writing reports")
@@ -124,6 +129,10 @@ def main(argv=None):
     for module, name in (("intro", "Introduction score"), ("body", "Body review")):
         if result[module]["status"] == "withheld":
             print(f"{name} withheld. {result[module]['reason']}", file=sys.stderr)
+    first = result.get("first_read")
+    if first and first["status"] == "withheld":
+        print(f"First Read withheld. {first['reason']}", file=sys.stderr)
+        return 1
     return (
         0
         if result["intro"]["status"] == "ready"

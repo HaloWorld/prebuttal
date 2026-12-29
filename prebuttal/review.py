@@ -417,6 +417,7 @@ def review(
     offline=False,
     replay=None,
     progress=None,
+    first_read=False,
 ):
     """Review a local path (including a LaTeX main file), public URL/ID, text or dict.
 
@@ -425,6 +426,7 @@ def review(
     replay="v1" or "v1-author" selects a historical protocol and implies offline mode.
     transport="codex" uses the local Codex CLI with ChatGPT login and a separate cache key.
     Repeating a cached full review can make one request for failed body citations.
+    first_read=True adds one sequential introduction reader and a separate editor.
     An optional progress(message) callback receives the stages that actually run.
     """
     if mode not in ("intro", "full") or anonymity not in ("author", "strict"):
@@ -439,4 +441,10 @@ def review(
     paper = load_input(manuscript, mode, directory, reader.offline)
     notify.start("Checking and numbering passages")
     source = prepare(paper, mode, anonymity)
-    return run_source(source, mode, reader, notify)
+    result = run_source(source, mode, reader, notify)
+    if first_read:
+        from .first_read import add_first_read
+
+        add_first_read(result, source, paper, reader.branch(), notify)
+        validate(result)
+    return result

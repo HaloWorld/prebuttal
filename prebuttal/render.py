@@ -21,7 +21,10 @@ CHECK_LABEL = {
     "blocked": "Failed",
     "not_requested": "Not checked",
 }
-STAGE = {"v1": "Introduction", "claims": "Claim selection", "risks": "Body review"}
+STAGE = {
+    "v1": "Introduction", "claims": "Claim selection", "risks": "Body review",
+    "first_read": "First Read", "editorial": "Editorial review",
+}
 ORIGIN = {
     "archive": "Archived receipt",
     "batch": "New batch",
@@ -713,7 +716,12 @@ def receipt_rows(billing):
 
     codex = billing.get("backend") == "codex"
     new_read = new_written = 0
+    unit = 0
     for receipt in billing["receipts"]:
+        stage = STAGE[receipt["stage"]]
+        if receipt["stage"] == "first_read":
+            unit += 1
+            stage += f" P{unit:02d}"
         usage = receipt["usage"]
         in_tokens = out_tokens = "Usage unconfirmed"
         if codex and receipt["origin"] == "not_submitted":
@@ -726,7 +734,7 @@ def receipt_rows(billing):
                 new_read += read
                 new_written += written
         row = (
-            STAGE[receipt["stage"]] + (f" read {receipt['replicate']}" if "replicate" in receipt else ""),
+            stage + (f" read {receipt['replicate']}" if "replicate" in receipt else ""),
             ORIGIN[receipt["origin"]] + " · " + receipt.get("transport", "batch").title(),
             receipt["model"] + " / medium", in_tokens, out_tokens,
         )
@@ -762,6 +770,12 @@ def audit(report, *, md=False):
     for module in (report["intro"], report["body"]):
         if module["status"] == "withheld":
             paragraph("Reason for withholding — " + module["reason"])
+    if first := report.get("first_read"):
+        paragraph(f"First Read · {first['protocol']} · {len(first['records'])}/{first['unit_count']} units saved. "
+                  "The citation totals below cover scoring and the body check. "
+                  "See report.json for the reading order, exact responses, source spans and request fingerprints.")
+        if first["reason"]:
+            paragraph(first["reason"])
     cs = quality["citations"]
     paragraph(
         f"Verified {cs['text_verified']} text citations and {cs['figure_verified']} figure citations by block and file hash. "
@@ -1231,6 +1245,10 @@ def _markdown(r, profiles, accepted, records, rubric):
     out = ["# Manuscript review", metadata(r), overview(r, profiles, accepted, records, md=True)]
     out.extend(md_intro(intro, accepted, rubric))
     out.extend(md_body(body, records))
+    if first := r.get("first_read"):
+        from .first_read_report import markdown as first_markdown
+
+        out.extend(first_markdown(first, md_safe))
     out.extend(["<details><summary>Technical audit and receipts</summary>", audit(r, md=True), "</details>",
                 standards(profiles, accepted, rubric=rubric, md=True, legacy="aggregation" not in intro,
                           protocol=r.get("intro_protocol"))])
@@ -1242,6 +1260,14 @@ def html_report(report):
 
 
 def _html(r, profiles, accepted, records, rubric):
+    tabs = panel_html = css = script = ""
+    if first := r.get("first_read"):
+        from .first_read_report import TABS, panel
+
+        tabs = TABS
+        panel_html = panel(first)
+        css = (ASSETS / "first_read.css").read_text(encoding="utf-8")
+        script = (ASSETS / "first_read.js").read_text(encoding="utf-8")
     nav = [("overview", "Review"), ("intro-heading", "Intro")]
     if r["body"]["status"] != "not_requested":
         nav.append(("body-heading", "Body"))
@@ -1250,18 +1276,18 @@ def _html(r, profiles, accepted, records, rubric):
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">",
         f'<title>Manuscript review · {esc(r["source_id"][:8])}</title><style>',
-        (ASSETS / "report.css").read_text(encoding="utf-8"), "</style></head><body><main>",
+        (ASSETS / "report.css").read_text(encoding="utf-8"), css, "</style></head><body><main>",
         f'<header class="mast"><div><h1>Prebuttal</h1><p class="caption">{esc(metadata(r))}</p></div>',
-        open_standards("Rubric and evidence", "info"), "</header>",
+        open_standards("Rubric and evidence", "info"), "</header>", tabs,
         '<nav class="section-nav" aria-label="Report sections"><div class="nav-links">',
         "".join(f'<a href="#{anchor}">{label}</a>' for anchor, label in nav),
         '</div><button type="button" data-expand aria-expanded="false">Expand evidence</button></nav>',
         overview(r, profiles, accepted, records, md=False),
         intro_section(r["intro"], accepted, rubric), body_section(r["body"], records),
-        '<details class="audit" id="audit"><summary>Technical audit and receipts</summary>', audit(r), "</details></main>",
+        '<details class="audit" id="audit"><summary>Technical audit and receipts</summary>', audit(r), "</details>", panel_html, "</main>",
         standards(profiles, accepted, rubric=rubric, legacy="aggregation" not in r["intro"],
                   protocol=r.get("intro_protocol")), '<script type="text/javascript">',
-        (ASSETS / "report.js").read_text(encoding="utf-8"), "</script></body></html>\n",
+        (ASSETS / "report.js").read_text(encoding="utf-8"), script, "</script></body></html>\n",
     ])
 
 

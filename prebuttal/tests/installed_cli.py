@@ -21,6 +21,7 @@ from author_cases import (
 )
 from fake_codex import calls, install
 from filelock import FileLock
+from first_read_cases import DRAFT, first_batch
 
 import prebuttal
 
@@ -91,6 +92,32 @@ def check_read_comparison():
         text = Path(path).read_text()
         assert "211 of 254 accepted papers scored below this mean" in text and "0 tied" not in text
         assert "Noisy rooms were excluded." in text and "Two rooms give limited coverage." in text
+
+
+def check_first_read():
+    doc = Path("listening.md")
+    text = "# Introduction\n" + DRAFT["introduction"] + "\n\n"
+    text += "\n".join(f"# {row['section']}\n{row['text']}" for row in DRAFT["body"])
+    doc.write_text(text)
+    with patch("prebuttal.reader.batch.run", side_effect=first_batch()):
+        seeded = prebuttal.review(doc, mode="full", cache="cache", transport="batch", first_read=True)
+    assert seeded["first_read"]["status"] == "ready"
+    proc = run(doc, "--first-read", "--replay", "en-v1", "-o", "reading")
+    assert proc.stdout == "reading/report.html\n"
+    assert "First Read · P03 (3/5)" in proc.stderr and "Editorial review" in proc.stderr
+    assert "0 new · 12 cached · Estimated new cost $0.00" in proc.stderr
+    report = prebuttal.validate(json.loads(Path("reading/report.json").read_bytes()))
+    assert report["first_read"] == seeded["first_read"]
+    assert "across microphones" in Path("reading/report.md").read_text()
+    ordinary = run(doc, "--replay", "en-v1", "-o", "ordinary")
+    assert "0 new · 6 cached" in ordinary.stderr
+    assert "First Read" not in Path("ordinary/report.html").read_text()
+    assert json.loads(Path("ordinary/report.json").read_bytes())["intro"] == report["intro"]
+    missing = run(doc, "--first-read", "--intro-only", "--replay", "en-v1", "-q", "-o", "partial", code=1)
+    assert "First Read withheld" in missing.stderr and "offline cache" in missing.stderr
+    partial = prebuttal.validate(json.loads(Path("partial/report.json").read_bytes()))
+    assert partial["intro"] == report["intro"] and partial["first_read"]["seal_sha256"]
+    assert partial["first_read"]["status"] == "withheld" and doc.read_text() == text
 
 
 def check_codex(doc):
@@ -188,8 +215,9 @@ def main():
     check_nested_introduction()
     check_read_comparison()
     check_codex(tex)
+    check_first_read()
     print("Installed CLI passed. Verified historical counts, read comparisons, nested TeX, masked claims, "
-          "wrapped PDF, two live terminal rows, costs, missing key, recovery and Codex CLI with a local stub.")
+          "wrapped PDF, two live terminal rows, costs, missing key, recovery, First Read, editorial cache misses and Codex CLI with a local stub.")
 
 
 if __name__ == "__main__":

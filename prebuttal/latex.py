@@ -307,6 +307,7 @@ class Manuscript:
         self.in_figure = False
         self.structural_macros = set()
         self.theorems = THEOREMS.copy()
+        self.reading_blocks = []
         # Each frame holds its explicit closing command (if any) and switch values.
         self.switch_scopes = [(None, {"iftrue": True, "iffalse": False})]
         self.inline = LatexNodes2Text(math_mode="verbatim")
@@ -659,7 +660,15 @@ class Manuscript:
                     else literal(arg)
                 )
             elif isinstance(n, lw.LatexEnvironmentNode):
-                out.append(self.environment(n, chain, math))
+                content = self.environment(n, chain, math)
+                out.append(content)
+                # Record structure separately. Never add delimiters to scoring text.
+                env = n.environmentname.rstrip("*")
+                if self.intro_depth and content.strip() and not math:
+                    if env in ("figure", "table"):
+                        self.reading_blocks.append((env, content.strip()))
+                    elif env in self.theorems:
+                        self.reading_blocks.append(("theorem", content.strip()))
             elif isinstance(n, lw.LatexGroupNode):
                 out.append(
                     n.delimiters[0]
@@ -724,6 +733,7 @@ def latex_paper(path, mode, limit):
             r"Use \section{Introduction} in the main .tex project or supply a PDF."
         )
     paper = markdown(text, mode)
+    paper.reading_blocks = reader.reading_blocks
     paper["front"] = "\n".join([*reader.front, paper.get("front", "")])
     paper["known_identities"] = list(dict.fromkeys(reader.identities))
     return paper

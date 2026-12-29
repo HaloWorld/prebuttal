@@ -67,6 +67,14 @@ Open the score for the historical comparison. The mean is 9.125, displayed as 9.
 
 At widths of 1600, 1280, 768, 375 and 320 CSS pixels, follow an issue to its source, open the rubric, toggle a reference group, expand and collapse the evidence and inspect cost and recovery. At 320 pixels, check that the navigation fits on one line and the target appears below it.
 
+## First Read walkthrough
+
+The installed check uses a synthetic listening study. Compare `ordinary/` and `reading/`. The six ordinary receipts and the introduction score agree. In `reading/` another five receipts follow the introduction in order and one covers the independent editor. Open **First Read**, try both previews and restore the original. At phone widths each note should follow its passage. Return to the score to check the open disclosures, reference profile and rubric. In `partial/` the introduction-only editorial receipt is missing. The saved score and sequential notes survive. No editorial finding may appear.
+
+Trace the first note from the phrase about unseen conditions in P01 to Results B0002. The experiment uses one recording environment. The reader never explicitly settles the question about rooms. Mentioning one environment narrows the claim, but the quotation alone does not say which microphones changed. The second suggestion needs separate evidence in P05. These are scripted reactions for testing attribution and rendering.
+
+The prefix tests in `test_first_read.py` compare serialized requests across opposite continuations, verify receipt writes before advancement and check the same order with a local Codex executable. They also exercise failed writes, changed caches, unsupported edits and the distinction between an explanation and a reader’s resolution.
+
 ## Before releasing
 
 Record the package version, platform, scenario, observed outcome and remaining limits. Review at least one unfamiliar manuscript independently of the fixtures. Record whether you used a local report, a replay or a new model response. Obtain consent before sending manuscript data or incurring charges. A successful replay establishes rendering and recovery for that input. It cannot establish how often the model makes a sound judgment. Verify the published artifact separately if a release is requested.
