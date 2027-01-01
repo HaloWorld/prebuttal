@@ -102,6 +102,11 @@ def author_request(stage, payload, *, protocol=INTRO_PROTOCOL):
         from .first_read import contract
 
         return structured_request(stage, payload, *contract())
+    if stage == "translation":
+        from .feedback import INSTRUCTIONS
+
+        schema = obj(translations=obj(**dict.fromkeys(payload["comments"], TEXT)))
+        return structured_request(stage, payload, INSTRUCTIONS, schema, 12000)
     if stage == "v1":
         schema = deepcopy(rubric.SCORE_SCHEMA)
         indexed_item = obj(

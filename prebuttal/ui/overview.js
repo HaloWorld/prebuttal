@@ -26,7 +26,7 @@ function claim() {
     <div class="between"><h2>${t("Main result", "主要主张")}</h2>
       ${reads ? `<small>${t(`Read ${data.representative} of ${reads}`, `第 ${data.representative} / ${reads} 次评读`)}</small>` : ""}
     </div>
-    <blockquote lang="en"><p>${esc(lead)}</p>${cut < 0 ? "" : `<p>${esc(text.slice(cut))}</p>`}</blockquote>
+    <blockquote lang="${feedbackLang()}"><p>${esc(lead)}</p>${cut < 0 ? "" : `<p>${esc(text.slice(cut))}</p>`}</blockquote>
     <div class="row">
       ${$("claims") ? link("claims", t("Compare claims", "对比主张")) : ""}
       ${link("intro-support", t("View sources", "查看引文"))}
@@ -132,7 +132,10 @@ function overview() {
   const status = firstLabel ? `<section class="between">
     ${link(observations ? "read" : "first-read", `<b>${reading()}</b> ${count(observations, "note", "条批注")}`)}
     <a href="#first-read"><small>${coverage()} ${ico("info", 14)}</small></a></section>` : "";
+  const warning = data.feedback === "unavailable" ? `<p role="status">${t(
+    "Chinese feedback unavailable. Showing the original English comments.",
+    "中文评语不可用，当前显示英文评语。")} ${link("audit", t("See why", "查看原因"))}</p>` : "";
   return `<div id="desk" role="main">
-    <div>${checklist()}${claim()}</div><div>${scores()}${status}</div>
+    <div>${warning}${checklist()}${claim()}</div><div>${scores()}${status}</div>
   </div>`;
 }

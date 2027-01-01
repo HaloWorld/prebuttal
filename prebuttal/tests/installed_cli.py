@@ -20,6 +20,7 @@ from author_cases import (
     transfer_batch,
 )
 from fake_codex import calls, install
+from feedback_cases import feedback_batch
 from filelock import FileLock
 from first_read_cases import DRAFT, change, first_batch, note, observation, readings, tex_source
 
@@ -109,6 +110,22 @@ def check_first_read():
     report = prebuttal.validate(json.loads(Path("reading/report.json").read_bytes()))
     assert report["first_read"] == seeded["first_read"]
     assert "across microphones" in Path("reading/report.md").read_text()
+    with patch("prebuttal.reader.batch.run", side_effect=feedback_batch()):
+        translated = prebuttal.review(doc, mode="full", first_read=True, transport="batch",
+                                      cache="cache", language="both")
+    assert translated["quality"]["billing"]["new_input_tokens"] == 300
+    for language in ("both", "zh"):
+        proc = run(doc, "--first-read", "--replay", "en-v1", "--language", language, "-o", language)
+        assert proc.stdout == f"{language}/report.html\n"
+        assert "0 new · 14 cached · Estimated new cost $0.00" in proc.stderr
+        saved = prebuttal.validate(json.loads(Path(language, "report.json").read_bytes()))
+        assert saved["first_read"] == report["first_read"] and saved["intro"] == report["intro"]
+        rendered = Path(language, "report.md").read_text()
+        assert "各地点保持一致的是听众人数。" in rendered
+        assert ("The unit of balance is a person." in rendered) == (language == "both")
+    run("--render", "both/report.json", "-o", "both-rebuilt")
+    for name in ("report.html", "report.json", "report.md"):
+        assert Path("both", name).read_bytes() == Path("both-rebuilt", name).read_bytes()
     ordinary = run(doc, "--replay", "en-v1", "-o", "ordinary")
     assert "0 new · 6 cached" in ordinary.stderr
     assert "First Read" not in Path("ordinary/report.html").read_text()

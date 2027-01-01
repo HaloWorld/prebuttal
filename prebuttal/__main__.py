@@ -10,6 +10,7 @@ from pathlib import Path
 from jsonschema import ValidationError
 
 from . import review, save
+from .feedback import LANGUAGES
 from .model import REPLAY_PROTOCOLS
 from .output import publish, stage_reports
 from .progress import cli_progress
@@ -85,6 +86,11 @@ def main(argv=None):
                    help="matching compiled PDF for First Read figures and tables")
     p.add_argument("--intro-only", action="store_true", help="skip the body check")
     p.add_argument(
+        "--language", choices=LANGUAGES,
+        help="feedback in English (en, default), Chinese (zh) or both. "
+             "Chinese translations may require additional requests",
+    )
+    p.add_argument(
         "--backend", choices=("api", "codex"), default="api",
         help="use the OpenAI API (default) or Codex CLI with a ChatGPT login",
     )
@@ -135,12 +141,14 @@ def main(argv=None):
                         transport="codex" if args.backend == "codex" else "sync",
                         replay=args.replay,
                         first_read=args.first_read,
+                        language=args.language or "en",
                         progress=progress,
                     )
                     if args.first_read and not source:
                         source = layout_source(args.manuscript)
                 progress.start("Writing reports")
-                save(result, staged, source=source, pdf=args.layout_pdf)
+                save(result, staged, source=source, pdf=args.layout_pdf,
+                     language=args.language if args.render else None)
                 backup = publish(staged, args.out)
     except KeyboardInterrupt:
         print("Review interrupted. Check provider usage before retrying.", file=sys.stderr)
@@ -170,6 +178,9 @@ def main(argv=None):
     for module, name in (("intro", "Introduction score"), ("body", "Body review")):
         if result[module]["status"] == "withheld":
             print(f"{name} withheld. {result[module]['reason']}", file=sys.stderr)
+    feedback = result.get("feedback")
+    if feedback and feedback["status"] == "withheld":
+        print(f"Chinese feedback unavailable. {feedback['reason']} English feedback retained.", file=sys.stderr)
     first = result.get("first_read")
     if first and first["status"] == "withheld":
         print(f"First Read withheld. {first['reason']}", file=sys.stderr)
@@ -178,6 +189,7 @@ def main(argv=None):
         0
         if result["intro"]["status"] == "ready"
         and result["body"]["status"] != "withheld"
+        and (not feedback or feedback["status"] == "ready")
         else 1
     )
 

@@ -5,6 +5,7 @@ from collections import defaultdict
 from dataclasses import dataclass, field
 from html import escape
 
+from .feedback_render import html_text
 from .report_layout import Layout, pipe_table, table_rows
 from .report_math import render_range
 
@@ -126,12 +127,12 @@ def _aside(unit, note, show_quote, math_text):
     ]
     if show_quote:
         out.append(f'<p class="trigger">“{math_text(note.quote)}”</p>')
-    out.append(f'<p class="thought">{math_text(note.thought)}</p>')
+    out.append(f'<p class="thought">{html_text(note.thought, math_text)}</p>')
     for at, change in note.updates:
         kind = change["kind"]
         title = kind.replace("_", " ").capitalize()
         out.append(f'<div class="update {kind}" data-target="{note.key}" data-at="{at}">'
-                   f'<h4>{title} <span>in {at}</span></h4><p>{math_text(change["thought"])}</p></div>')
+                   f'<h4>{title} <span>in {at}</span></h4><p>{html_text(change["thought"], math_text)}</p></div>')
     return "".join(out) + "</aside>"
 
 

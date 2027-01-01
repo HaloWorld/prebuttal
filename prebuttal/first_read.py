@@ -109,7 +109,7 @@ def _verify_legacy(report, pending):
 def verify_first_read(report):
     first = report["first_read"]
     records = first["records"]
-    receipts = report["quality"]["billing"]["receipts"]
+    receipts = [r for r in report["quality"]["billing"]["receipts"] if r["stage"] != "translation"]
     extra = [r for r in receipts if r["stage"] in ("first_read", "editorial")]
     if len(receipts) - len(extra) > 6 or (extra and extra != receipts[-len(extra):]):
         raise ValueError("Unexpected receipt order.")
