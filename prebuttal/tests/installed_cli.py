@@ -153,6 +153,7 @@ def check_long_notes():
     phrase = "a transfer rate for unseen conditions"
     intro = DRAFT["introduction"].replace(phrase, phrase + equation)
     notes = readings()
+    notes[0]["questions"][0]["quote"] = "test for speech quality"
     notes[0]["questions"][0]["thought"] += " The recordings use different microphones and rooms." * 30
     notes[1]["assumptions"][0]["thought"] += r" I expect the same $\sigma^2$ across sites."
     notes[1]["questions"] = [observation("P02-Q1", "same pairs", "Do all sites share the recordings?")]
@@ -162,6 +163,8 @@ def check_long_notes():
         report = prebuttal.review({**DRAFT, "introduction": intro}, mode="full",
                                   cache="long-cache", transport="batch", first_read=True)
     assert report["first_read"]["status"] == "ready", report["first_read"]["reason"]
+    # Explicit link to a cited claim overlapping the first question.
+    report["body"]["items"]["robustness"][0]["targets"] = [1]
     prebuttal.save(report, "long-notes")
 
 

@@ -261,6 +261,10 @@ def test_cli_and_all_report_formats_use_english(tmp_path, monkeypatch, capsys):
     assert not re.search(r"[\u3400-\u9fff]", help_text + output.err)
     for ext in ("html", "md", "json"):
         text = (out / f"report.{ext}").read_text()
+        if ext == "html":
+            # Only the optional interface strings in the script are bilingual.
+            text, script = text.split('<script type="text/javascript">', 1)
+            assert "切换到中文" in script
         assert not re.search(r"[\u3400-\u9fff]", text)
         assert "Listeners can verify" in text and "Which conditions" in text
     assert '<html lang="en">' in (out / "report.html").read_text()

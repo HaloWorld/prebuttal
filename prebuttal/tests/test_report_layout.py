@@ -16,7 +16,7 @@ from prebuttal.__main__ import main
 from prebuttal.first_read_report import panel
 from prebuttal.inputs import load_input
 from prebuttal.reading_units import reading_units
-from prebuttal.render import html_report
+from prebuttal.render import html_report, reader_index
 from prebuttal.report_layout import Layout, table_rows
 from prebuttal.report_math import Typesetter
 from prebuttal.report_media import pdf_images
@@ -79,6 +79,42 @@ def test_transcription_math_comes_from_the_matching_source(tmp_path):
     path.write_text(r"\section{Introduction}A description of a completely unrelated result. $x_i^2$.")
     unmatched = panel(first, path)[1]
     assert "<math " not in unmatched and "did not match" in unmatched
+
+
+def test_reader_uses_only_unique_explicit_intro_citations():
+    quote = "under </script> two conditions"
+    target = {"citation": {"quote": quote, "block": "I0001"}}
+    record = {"id": "P01", "text": "We measured " + quote}
+    report = {
+        "first_read": {"records": [record]},
+        "intro": {"status": "withheld"},
+        "body": {"targets": [target], "status": "ready"},
+    }
+    finding = {"citations": [{"block": "B0001", "quote": quote}], "level": "minor",
+               "question": "Does I0001 cover this?", "action": "Check the conditions."}
+
+    def links():
+        raw = reader_index(report, [], [("rigor", "risk-rigor-1", finding)])
+        assert "<" not in raw and "We measured" not in raw
+        return json.loads(raw)["locations"]
+
+    assert not links()
+    finding["targets"] = [1]
+    assert links() == {"risk-rigor-1": ["P01", quote]}
+    finding["targets"] = ["I0001"]
+    assert links() == {"risk-rigor-1": ["P01", quote]}
+    report["first_read"]["records"].append({"id": "P02", "text": quote})
+    assert not links()
+    report["first_read"]["records"].pop()
+    record["text"] += " and again " + quote
+    assert not links()
+
+
+def test_sized_braces_keep_formula_and_original_copy_text():
+    raw = r"\[ \min\bigl\{x, y\bigr\} \]"
+    result = Typesetter()(raw)
+    assert "shadowrootmode" in result and ">{</mo>" in result and ">}</mo>" in result
+    assert result.endswith(raw + "</span>")
 
 
 def test_aliases_do_not_invent_or_split_unrecognized_expressions():

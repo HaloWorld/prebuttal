@@ -51,6 +51,8 @@ echo "Reports saved under $work/author"
 )
 ```
 
+In the installed HTML, start with **Overview**. Follow the first body finding to its quotation in **Manuscript**. The browser check exercises both interface languages in light and dark modes, changes the system preference while reading, and switches languages at a selected passage. It also checks the reference overlays, temporary drafts, overlapping annotations, review state and print layout. Use **Full report** for the original checks below.
+
 The installed command reads a local TeX project and a generated PDF with a wrapped quotation. Two cache locks keep both terminal rows active long enough to inspect several timer updates. The check also exercises a missing key, a conflicting output path and a failed review over a previous success. The report under `pdf/` is complete. The report under `tex/` is deliberately incomplete, with the previous result in `tex/history/`.
 
 The same TeX paper runs through `--backend codex` with only a local test executable on PATH. Open `codex/` and follow the first priority to the single recording environment. The audit should show six new turns, 600 input tokens and 150 output tokens, with no dollar estimate. In `codex-replay/` all six rows come from the Codex cache and add zero tokens. The stub simulates login, responses and usage. These checks establish neither model access nor scoring quality.

@@ -184,7 +184,344 @@ dialog::backdrop { background: #17262688; }
   .citation, tr, .dot-plot { break-inside: avoid; }
   .citation, mark, .plot-point { print-color-adjust: exact; }
 }
-</style></head><body><main><header class="mast"><div><h1>Prebuttal</h1><p class="caption">Manuscript 6a0e7009 · Schema v1.0.0 · Full manuscript</p></div><button type="button" class="info" data-standards aria-haspopup="dialog" aria-controls="standards">Rubric and evidence</button></header><nav class="section-nav" aria-label="Report sections"><div class="nav-links"><a href="#overview">Review</a><a href="#intro-heading">Intro</a><a href="#body-heading">Body</a><a href="#audit">Audit</a></div><button type="button" data-expand aria-expanded="false">Expand evidence</button></nav><section id="overview" aria-label="Manuscript overview"><h2>Claim selected for scoring</h2><blockquote class="claim">Some pushforwards of a standard Gaussian through a single-hidden-layer ReLU network resist learning by polynomial-time statistical query (SQ) algorithms in the worst case. This holds even with logarithmically many ReLUs per output coordinate and polynomially bounded weights.</blockquote><div class="claim-tools"><a href="#intro-support">Check intro sources</a><details id="claims" class="targets"><summary>Compare claims</summary><h3>Selected separately for the body check</h3><details id="target-1" class="drawer"><summary>① There is a family of small, one-hidden-layer ReLU Gaussian pushforwards that are a constant total variation distance from a standard Gaussian, yet no efficient statistical query (SQ) algorithm can distinguish all members from that Gaussian.</summary><figure class="citation"><figcaption class="citation-head" title="Characters 387–453"><span class="block" title="Archived introduction block">A009</span></figcaption><blockquote>yet no efficient SQ algorithm can distinguish them from a Gaussian</blockquote></figure></details><details id="target-2" class="drawer"><summary>② The distinguishing lower bound also rules out efficient improper learning in the SQ model: allowing the learner to output a distribution outside the network class does not avoid the lower bound.</summary><figure class="citation"><figcaption class="citation-head" title="Characters 5–72"><span class="block" title="Archived introduction block">A010</span></figcaption><blockquote>this implies hardness even of improperly learning such pushforwards</blockquote></figure></details><details id="target-3" class="drawer"><summary>③ A finite-time ODE perturbation yields a ReLU network with polynomially bounded weights while preserving the low-degree moments of its Gaussian pushforward.</summary><figure class="citation"><figcaption class="citation-head" title="Characters 239–322"><span class="block" title="Archived introduction block">A016</span></figcaption><blockquote>the low-degree moments of the corresponding pushforwards remain unchanged over time</blockquote></figure></details></details></div><section id="priorities"><h2>What to check first</h2><ol class="priorities"><li><a href="#risk-promise_match-1">Does duplicating output coordinates preserve the claimed Gaussian indistinguishability?</a><span>High risk · Evidence for the stated claims</span></li><li><a href="#risk-robustness-1">For which noise scales and moment orders does separation persist after smoothing?</a><span>Minor issue · Robustness and ablations</span></li><li><a href="#risk-rigor-1">The diagonal factors in the rewrite of equation (2) may appear in reverse order. The text only establishes where the issue might arise.</a><span>Minor issue · Rigor of the argument or design</span></li></ol><p class="muted">Body review · 1 high risk · 2 minor.</p></section><details id="scores"><summary><strong class="score">10.5 / 16</strong> Introduction score · Reference groups</summary><p class="standing">Higher than 95.7% of accepted papers (243/254, with 5 tied). This comparison shows where the introduction ranks among accepted papers. It cannot predict acceptance.</p><p></p><svg class="dot-plot" viewBox="0 0 390 162" role="img" aria-labelledby="dot-title dot-desc"><title id="dot-title">Introduction scores and reference means</title><desc id="dot-desc">Advance — this paper 3, Accepted 2.20, Rejected 1.88, CCF-A 2.15, CCF-B 2.19, CCF-C 2.02, Outside CCF 1.62. Mechanism — this paper 2.5, Accepted 1.87, Rejected 1.62, CCF-A 2.09, CCF-B 1.90, CCF-C 1.93, Outside CCF 1.50. Evidence — this paper 3, Accepted 1.81, Rejected 1.42, CCF-A 2.06, CCF-B 1.55, CCF-C 1.31, Outside CCF 1.14. Impact — this paper 2, Accepted 1.98, Rejected 1.86, CCF-A 1.94, CCF-B 2.07, CCF-C 1.93, Outside CCF 1.89.</desc><path class="plot-grid" d="M98 21V153"/><text x="98" y="14" text-anchor="middle">0</text><path class="plot-grid" d="M157 21V153"/><text x="157" y="14" text-anchor="middle">1</text><path class="plot-grid" d="M216 21V153"/><text x="216" y="14" text-anchor="middle">2</text><path class="plot-grid" d="M275 21V153"/><text x="275" y="14" text-anchor="middle">3</text><path class="plot-grid" d="M334 21V153"/><text x="334" y="14" text-anchor="middle">4</text><path class="plot-track" d="M98 36H334"/><text x="0" y="41">Advance</text><path class="plot-track" d="M98 72H334"/><text x="0" y="77">Mechanism</text><path class="plot-track" d="M98 108H334"/><text x="0" y="113">Evidence</text><path class="plot-track" d="M98 144H334"/><text x="0" y="149">Impact</text><g id="line-accepted" class="ref-layer"><title>Accepted</title><path d="M228.08 36v-10" stroke="#527199" stroke-width="3" stroke-dasharray="7 3"/><path d="M208.33 72v-10" stroke="#527199" stroke-width="3" stroke-dasharray="7 3"/><path d="M204.50 108v-10" stroke="#527199" stroke-width="3" stroke-dasharray="7 3"/><path d="M214.84 144v-10" stroke="#527199" stroke-width="3" stroke-dasharray="7 3"/></g><g id="line-rejected" class="ref-layer"><title>Rejected</title><path d="M209.19 36v10" stroke="#966144" stroke-width="3" stroke-dasharray="2 3"/><path d="M193.31 72v10" stroke="#966144" stroke-width="3" stroke-dasharray="2 3"/><path d="M181.96 108v10" stroke="#966144" stroke-width="3" stroke-dasharray="2 3"/><path d="M207.68 144v10" stroke="#966144" stroke-width="3" stroke-dasharray="2 3"/></g><g id="line-A" class="ref-layer" hidden><title>CCF-A</title><path d="M224.74 36v-10" stroke="#8656a4" stroke-width="3" stroke-dasharray="9 3"/><path d="M221.46 72v-10" stroke="#8656a4" stroke-width="3" stroke-dasharray="9 3"/><path d="M219.28 108v-10" stroke="#8656a4" stroke-width="3" stroke-dasharray="9 3"/><path d="M212.72 144v-10" stroke="#8656a4" stroke-width="3" stroke-dasharray="9 3"/></g><g id="line-B" class="ref-layer" hidden><title>CCF-B</title><path d="M227.19 36v10" stroke="#687d32" stroke-width="3" stroke-dasharray="4 3"/><path d="M209.90 72v10" stroke="#687d32" stroke-width="3" stroke-dasharray="4 3"/><path d="M189.55 108v10" stroke="#687d32" stroke-width="3" stroke-dasharray="4 3"/><path d="M220.07 144v10" stroke="#687d32" stroke-width="3" stroke-dasharray="4 3"/></g><g id="line-C" class="ref-layer" hidden><title>CCF-C</title><path d="M217.02 36v-10" stroke="#b24d68" stroke-width="3" stroke-dasharray="9 3 2 3"/><path d="M211.93 72v-10" stroke="#b24d68" stroke-width="3" stroke-dasharray="9 3 2 3"/><path d="M175.31 108v-10" stroke="#b24d68" stroke-width="3" stroke-dasharray="9 3 2 3"/><path d="M211.93 144v-10" stroke="#b24d68" stroke-width="3" stroke-dasharray="9 3 2 3"/></g><g id="line-outside" class="ref-layer" hidden><title>Outside CCF</title><path d="M193.88 36v10" stroke="#516f77" stroke-width="3" stroke-dasharray="1 4"/><path d="M186.50 72v10" stroke="#516f77" stroke-width="3" stroke-dasharray="1 4"/><path d="M165.43 108v10" stroke="#516f77" stroke-width="3" stroke-dasharray="1 4"/><path d="M209.68 144v10" stroke="#516f77" stroke-width="3" stroke-dasharray="1 4"/></g><circle class="plot-point" cx="275" cy="36" r="4.5"/><text class="point-label" x="283" y="41">3</text><circle class="plot-point" cx="245.5" cy="72" r="4.5"/><text class="point-label" x="253.5" y="77">2.5</text><circle class="plot-point" cx="275" cy="108" r="4.5"/><text class="point-label" x="283" y="113">3</text><circle class="plot-point" cx="216" cy="144" r="4.5"/><text class="point-label" x="224" y="149">2</text></svg><div class="profile-controls"><fieldset><legend class="sr">Reference groups (select any)</legend><div class="switches"><span class="self-key"><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><circle class="plot-point" cx="6" cy="7" r="4"/></svg>This paper</span><label class="switch"><input type="checkbox" data-profile="accepted" aria-controls="line-accepted note-accepted" checked><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1V13" stroke="#527199" stroke-width="3" stroke-dasharray="7 3"/></svg>Accepted</label><label class="switch"><input type="checkbox" data-profile="rejected" aria-controls="line-rejected note-rejected" checked><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1V13" stroke="#966144" stroke-width="3" stroke-dasharray="2 3"/></svg>Rejected</label><label class="switch"><input type="checkbox" data-profile="A" aria-controls="line-A note-A"><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1V13" stroke="#8656a4" stroke-width="3" stroke-dasharray="9 3"/></svg>CCF-A</label><label class="switch"><input type="checkbox" data-profile="B" aria-controls="line-B note-B"><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1V13" stroke="#687d32" stroke-width="3" stroke-dasharray="4 3"/></svg>CCF-B</label><label class="switch"><input type="checkbox" data-profile="C" aria-controls="line-C note-C"><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1V13" stroke="#b24d68" stroke-width="3" stroke-dasharray="9 3 2 3"/></svg>CCF-C</label><label class="switch"><input type="checkbox" data-profile="outside" aria-controls="line-outside note-outside"><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1V13" stroke="#516f77" stroke-width="3" stroke-dasharray="1 4"/></svg>Outside CCF</label></div></fieldset><ul class="source-notes" aria-live="polite" aria-label="Selected groups, sample sizes and means"><li id="note-accepted"><b>Accepted</b> · 254 papers · Means from top to bottom 2.20 / 1.87 / 1.81 / 1.98 · Mean total 7.86. Anonymous ICLR and NeurIPS submissions pooled from two blind evaluations.</li><li id="note-rejected"><b>Rejected</b> · 78 papers · Means from top to bottom 1.88 / 1.62 / 1.42 / 1.86 · Mean total 6.78. Anonymous ICLR and NeurIPS submissions pooled from two blind evaluations.</li><li id="note-A" hidden><b>CCF-A</b> · 27 papers · Means from top to bottom 2.15 / 2.09 / 2.06 / 1.94 · Mean total 8.24. Introductions from papers published in 2023–2025.</li><li id="note-B" hidden><b>CCF-B</b> · 29 papers · Means from top to bottom 2.19 / 1.90 / 1.55 / 2.07 · Mean total 7.71. Introductions from papers published in 2023–2025.</li><li id="note-C" hidden><b>CCF-C</b> · 29 papers · Means from top to bottom 2.02 / 1.93 / 1.31 / 1.93 · Mean total 7.19. Introductions from papers published in 2023–2025.</li><li id="note-outside" hidden><b>Outside CCF</b> · 28 papers · Means from top to bottom 1.62 / 1.50 / 1.14 / 1.89 · Mean total 6.16. Introductions from papers published in 2023–2025.</li></ul><p id="no-comparison" class="muted" hidden>Only this paper is shown.</p></div></details></section><section aria-labelledby="intro-heading"><div class="section-head"><h2 id="intro-heading">Revising the introduction</h2></div><div class="intro-grid"><article class="panel" id="intro-advance" tabindex="-1"><div class="item-head"><h3>① Advance over prior work</h3></div><p class="delta"><b>3 / 4</b> · 0.80 above the accepted mean</p><p><span class="label">Main concern</span>The introduction extends known hard SQ instances to smaller, shallower networks. It leaves open the depth and size at which hardness begins and whether the result extends beyond SQ algorithms.</p><p class="action"><span class="label">Suggested revision</span>Compare the two lower bounds side by side under matching input dimensions, network depths and weight constraints.</p><details class="drawer citations"><summary>Source passages (4)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 0–219"><span class="block" title="Introduction block">I0081</span></figcaption><blockquote>When $x$ is Gaussian, the aforementioned work of [CGKM22] derives hardness for learning two-hidden-layer networks with polynomial size for all SQ algorithms, as well as under cryptographic assumptions (see also [DV21]).</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–125"><span class="block" title="Introduction block">I0082</span></figcaption><blockquote>It is not hard to show (see supplement) that this lower bound immediately implies a lower bound for the unsupervised problem.</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–282"><span class="block" title="Introduction block">I0026</span></figcaption><blockquote>We show there is no polynomial-time statistical query (SQ) algorithm which can learn the distribution of $f\left( g\right)$ , when $g \sim \mathcal{N}\left( {0,\mathrm{{Id}}}\right)$ and each output coordinate of $f$ is a one-hidden-layer neural networks of logarithmic hidden size.</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–223"><span class="block" title="Introduction block">I0034</span></figcaption><blockquote>- Any ${SQ}$ algorithm which can distinguish between ${D}_{f}$ and $\mathcal{N}\left( {0,\mathrm{{Id}}}\right)$ with high probability for all $f \in \mathcal{F}$ requires ${d}^{\omega \left( 1\right) }$ time and/or samples.</blockquote></figure></details><details class="drawer grading"><summary>Scoring criteria (0–4)</summary><ul class="rubric"><li><b>0</b><span>The introduction merely asserts novelty or contradicts its own claim of a new capability.</span></li><li><b>1</b><span>The change is clear, but the closest relevant method or a comparison under matched conditions is missing.</span></li><li><b>2</b><span>The introduction explains a specific change from related work under comparable conditions. Routine refinements, component swaps and local gains in performance or efficiency reach at most this level.</span></li><li class="current" aria-current="true"><b>3</b><span>The passages identify prior work, a hard requirement or fundamental cost it faced (or a task it could not perform), and a comparable result that removes the requirement or cost or achieves that task. A new internal step or better speed or accuracy alone is insufficient.</span></li><li><b>4</b><span>The passages identify a common limit of a class of approaches, the conditions and matched results. Crossing that limit enables a previously infeasible class of capabilities, overturns a general conclusion or changes feasibility by an order of magnitude.</span></li></ul><p class="rubric-note">Half points require evidence beyond the lower level and one specific gap to the next level.</p></details></article><article class="panel" id="intro-mechanism" tabindex="-1"><div class="item-head"><h3>② How the mechanism works</h3></div><p class="delta"><b>2.5 / 4</b> · 0.63 above the accepted mean</p><p><span class="label">Main concern</span>The introduction describes reducing weights while preserving low-order moments. The cited passages leave a gap between one-dimensional moment matching and a high-dimensional hard instance that stays small.</p><p class="action"><span class="label">Suggested revision</span>After the moment-preserving construction, explain how the high-dimensional embedding satisfies the network size limit.</p><details class="drawer citations"><summary>Source passages (4)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 0–239"><span class="block" title="Introduction block">I0049</span></figcaption><blockquote>[DKS17] showed that if $D$ ’s moments match those of $\mathcal{N}\left( {0,1}\right)$ up to some degree $m$ , then under mild conditions, any SQ algorithm for this task requires at least ${d}^{\Omega \left( m\right) }$ queries (Lemma 3.3).</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–115"><span class="block" title="Introduction block">I0061</span></figcaption><blockquote>It is not hard to ensure the existence of such $f$ with essentially infinite weights (Corollary 4.2 and Lemma 4.4).</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–193"><span class="block" title="Introduction block">I0063</span></figcaption><blockquote>We design and analyze a certain ODE which defines a one-parameter family of perturbations to $f$ , such that the low-degree moments of the corresponding pushforwards remain unchanged over time.</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–209"><span class="block" title="Introduction block">I0064</span></figcaption><blockquote>By evolving along this family over an inverse-polynomial time scale, we obtain a network with polynomially bounded weights whose pushforward matches the low-degree moments of $\mathcal{N}\left( {0,1}\right)$ .</blockquote></figure></details><p class="tip">For ②, explain how the evaluation distinguishes competing explanations, which assumptions the theorem needs, or how the observations rule out confounders. Avoid inventing a mechanism to raise the score.</p><details class="drawer grading"><summary>Scoring criteria (0–4)</summary><ul class="rubric"><li><b>0</b><span>It names a component, goal or slogan, or the stated effect runs counter to the claim.</span></li><li><b>1</b><span>The change and expected effect are clear, but the key link between them is missing.</span></li><li><b>2</b><span>The explanation connects the old limitation, the change and its expected effect. A coherent account of a conventional mechanism suffices.</span></li><li class="current" aria-current="true"><b>2.5</b><span>The passages meet level 2 and go further, with one specific requirement left for level 3.</span></li><li><b>3</b><span>The passages explain how the limitation arises, what changed and the effect. They also explain how this avoids a specific central trade-off or give a control that distinguishes the mechanism from a concrete alternative.</span></li><li><b>4</b><span>The level 3 account also explains a departure from conventional expectations. A discriminating result, necessity argument or counterexample shows why this particular step determines the outcome.</span></li></ul><p class="rubric-note">Half points require evidence beyond the lower level and one specific gap to the next level.</p></details></article><article class="panel" id="intro-support" tabindex="-1"><div class="item-head"><h3>③ Evidence for the claim</h3></div><p class="delta"><b>3 / 4</b> · 1.19 above the accepted mean</p><p><span class="label">Main concern</span>The result establishes a worst-case hard family in the SQ model. General computational intractability and a matching upper bound remain open.</p><p class="action"><span class="label">Suggested revision</span>Give the output dimensions and error conditions separately for the learning lower bound and Gaussian testing result. Cite the corresponding theorem numbers.</p><details class="drawer citations"><summary>Source passages (4)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 0–282"><span class="block" title="Introduction block">I0026</span></figcaption><blockquote>We show there is no polynomial-time statistical query (SQ) algorithm which can learn the distribution of $f\left( g\right)$ , when $g \sim \mathcal{N}\left( {0,\mathrm{{Id}}}\right)$ and each output coordinate of $f$ is a one-hidden-layer neural networks of logarithmic hidden size.</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–158"><span class="block" title="Introduction block">I0032</span></figcaption><blockquote>- For all $f \in \mathcal{F},{\mathrm{d}}_{\mathrm{{TV}}}\left( {\mathcal{N}\left( {0,\mathrm{{Id}}}\right) ,{D}_{f}}\right) = \Omega \left( 1\right) ,{}^{1}$</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–119"><span class="block" title="Introduction block">I0033</span></figcaption><blockquote>- Every output coordinate of $f$ is a sum of $O\left( {\log d/\log \log d}\right)$ ReLUs, with poly(d)-bounded weights.</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–223"><span class="block" title="Introduction block">I0034</span></figcaption><blockquote>- Any ${SQ}$ algorithm which can distinguish between ${D}_{f}$ and $\mathcal{N}\left( {0,\mathrm{{Id}}}\right)$ with high probability for all $f \in \mathcal{F}$ requires ${d}^{\omega \left( 1\right) }$ time and/or samples.</blockquote></figure></details><details class="drawer grading"><summary>Scoring criteria (0–4)</summary><ul class="rubric"><li><b>0</b><span>There is no testable finding, or the result directly contradicts the central claim.</span></li><li><b>1</b><span>An observation, number or theorem is named. Missing details about the subject, comparison or conditions prevent a judgment about the claim.</span></li><li><b>2</b><span>A result or proposition supports a routine conclusion in a bounded setting. The main comparison is clear, though controls or generalization remain limited.</span></li><li class="current" aria-current="true"><b>3</b><span>The scope, matching comparison or proposition, and result are explicit. The passages also give a discriminating control for a major confounder, a clear limit on applicability or a counterexample that tests the central conclusion.</span></li><li><b>4</b><span>The explicit scope and limits match evidence that rules out the strongest alternative. This can be a discriminating control plus independent confirmation in a substantially different setting, or a result under explicit assumptions with a tight bound, necessary condition or counterexample.</span></li></ul><p class="rubric-note">Half points require evidence beyond the lower level and one specific gap to the next level.</p></details></article><article class="panel" id="intro-leverage" tabindex="-1"><div class="item-head"><h3>④ Significance and impact</h3></div><p class="delta"><b>2 / 4</b> · 0.02 above the accepted mean</p><p><span class="label">Main concern</span>The SQ obstruction persists even when the learner may output any approximating distribution. The introduction leaves its verifiable downstream implications across different tasks unclear.</p><p class="action"><span class="label">Suggested revision</span>Specify which SQ learners the lower bound rules out, including their tolerance and query budget.</p><details class="drawer citations"><summary>Source passages (4)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 0–132"><span class="block" title="Introduction block">I0009</span></figcaption><blockquote>The learner is given $n$ samples from $D$ , and their goal is to output the description of some distribution which is close to $D$ .</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–282"><span class="block" title="Introduction block">I0026</span></figcaption><blockquote>We show there is no polynomial-time statistical query (SQ) algorithm which can learn the distribution of $f\left( g\right)$ , when $g \sim \mathcal{N}\left( {0,\mathrm{{Id}}}\right)$ and each output coordinate of $f$ is a one-hidden-layer neural networks of logarithmic hidden size.</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–250"><span class="block" title="Introduction block">I0036</span></figcaption><blockquote>Note this implies hardness even of improperly learning such pushforwards: not only is it hard to recover the parameters of the network or output a network close to the underlying distribution ${D}_{f}$ , but it is hard to learn any distribution close</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–14"><span class="block" title="Introduction block">I0037</span></figcaption><blockquote>to ${D}_{f}$ .</blockquote></figure></details><details class="drawer grading"><summary>Scoring criteria (0–4)</summary><ul class="rubric"><li><b>0</b><span>It claims importance, priority or a record score without identifying who faces which constraint.</span></li><li><b>1</b><span>A concrete difficulty is clear. The affected users, the consequences or how the improvement reaches users remain uncertain.</span></li><li class="current" aria-current="true"><b>2</b><span>The introduction connects a specific problem, the people affected and a direct benefit within this task, implementation or a narrow range of conditions.</span></li><li><b>3</b><span>The passages identify distinct problems or users facing the same recurring bottleneck and give a verifiable downstream result or a precise general condition guaranteeing a capability. Lists of uses, expected benefits or better scores on the same task are insufficient.</span></li><li><b>4</b><span>In addition to level 3, the passages specify meaningful downstream work the old constraint prevented and why or when it becomes feasible. They also show success in a substantially different setting or a bounded guarantee that transfers across a class of problems. Field size or the magnitude of a gain alone is insufficient.</span></li></ul><p class="rubric-note">Half points require evidence beyond the lower level and one specific gap to the next level.</p></details></article></div></section><section aria-labelledby="body-heading"><div class="section-head"><h2 id="body-heading">Body review checklist</h2><button type="button" class="quiet" data-standards data-standards-target="why-body-unscored" aria-haspopup="dialog" aria-controls="standards">Why are body findings unscored?</button></div><div class="risk-list"><article class="risk high" id="risk-promise_match-1" data-level="high" tabindex="-1"><div class="heading-meta"><span class="level" title="High risk (could undermine the central claim)">High risk</span><span class="muted">Evidence for the stated claims</span><span class="refs-badges"><span class="block" title="Body block">B0056</span></span></div><h3>Does duplicating output coordinates preserve the claimed Gaussian indistinguishability?</h3><p class="risk-explanation">If increasing dimension this way changes the testing problem, the higher-dimensional claim needs a separate argument.</p><p class="risk-action"><b>What to check</b> State the learning lower bound and high-dimensional Gaussian testing result separately. Check the latter’s assumptions for the joint distribution after duplicating coordinates.</p><details class="drawer citations" open><summary>Source passages (1)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 1549–1611"><span class="block" title="Body block">B0056</span></figcaption><blockquote>by a padding argument (i.e. by duplicating output coordinates)</blockquote></figure></details></article><article class="risk minor" id="risk-robustness-1" data-level="minor" tabindex="-1"><div class="heading-meta"><span class="level" title="Minor issue (clarify the text or correct a typo)">Minor issue</span><span class="muted">Robustness and ablations</span><span class="refs-badges"><span class="block" title="Body block">B0132</span></span></div><h3>For which noise scales and moment orders does separation persist after smoothing?</h3><p class="risk-action"><b>What to check</b> Include the dependence of the noise scale on the moment order in the bound. State the result for fixed noise scales separately.</p><details class="drawer citations"><summary>Source passages (1)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 12–80"><span class="block" title="Body block">B0132</span></figcaption><blockquote>we convolve a suitable scaling of the pushforward by a thin Gaussian</blockquote></figure></details></article><article class="risk minor" id="risk-rigor-1" data-level="minor" tabindex="-1"><div class="heading-meta"><span class="level" title="Minor issue (clarify the text or correct a typo)">Minor issue</span><span class="muted">Rigor of the argument or design</span><span class="refs-badges"><span class="block" title="Body block">B0107</span></span></div><h3>Rigor of the argument or design</h3><p class="risk-explanation">The diagonal factors in the rewrite of equation (2) may appear in reverse order. The text only establishes where the issue might arise.</p><p class="risk-action"><b>What to check</b> Substitute the simplified velocity expression back into the same constraint and check the initial condition. If the order is a typo, correct it and explain why the later bounds still hold.</p><details class="drawer citations"><summary>Source passages (1)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 228–253"><span class="block" title="Body block">B0107</span></figcaption><blockquote>Then (2) is equivalent to</blockquote></figure></details></article><article class="risk external" id="risk-rigor-2" data-level="external" tabindex="-1"><div class="heading-meta"><span class="level" title="Details outside the main text">External detail</span><span class="muted">Rigor of the argument or design</span><span class="refs-badges"><span class="block" title="Body block">B0116</span></span></div><h3>Rigor of the argument or design</h3><p class="risk-explanation">The argument for invertibility and continuity refers to a supplementary proof. The main text omits that step.</p><p class="risk-action"><b>What to check</b> Give the supplementary lemma number and state the assumptions needed to invoke it in the main text.</p><details class="drawer citations"><summary>Source passages (1)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 458–482"><span class="block" title="Body block">B0116</span></figcaption><blockquote>Fact 2.1, see supplement</blockquote></figure></details></article><article class="risk external" id="risk-comparators_cost-1" data-level="external" tabindex="-1"><div class="heading-meta"><span class="level" title="Details outside the main text">External detail</span><span class="muted">Fair comparisons and hidden costs</span><span class="refs-badges"><span class="block" title="Body block">B0030</span></span></div><h3>Fair comparisons and hidden costs</h3><p class="risk-explanation">The comparison to earlier two-hidden-layer results refers to the supplement for the transfer from a supervised to an unsupervised lower bound.</p><p class="risk-action"><b>What to check</b> Locate the reduction and compare network sizes and query tolerances for the two settings side by side.</p><details class="drawer citations"><summary>Source passages (1)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 659–760"><span class="block" title="Body block">B0030</span></figcaption><blockquote>(see supplement) that this lower bound immediately implies a lower bound for the unsupervised problem</blockquote></figure></details></article></div></section><details class="audit" id="audit"><summary>Technical audit and receipts</summary><p class="receipt">Manuscript 6a0e7009973d6159266fffd6</p><p class="receipt">I = Introduction · B = Body · A = Archived introduction</p><div class="table-scroll"><table><thead><tr><th scope="col">Scope</th><th scope="col">Anonymity</th><th scope="col">Completeness</th></tr></thead><tbody><tr><td>Introduction</td><td>Verified archive checks and provenance</td><td>Verified archive checks and provenance</td></tr><tr><td>Body</td><td>Verified archive checks and provenance</td><td>Verified archive checks and provenance</td></tr></tbody></table></div><p class="receipt">Introduction — The archived anonymous manuscript passed the original input checks.</p><p class="receipt">Introduction — This example translates the original scores and reservations and the editor-prepared revision advice and review questions into English.</p><p class="receipt">Body — The corresponding paper and figures passed the archive checks.</p><p class="receipt">Body — The review uses the original body block IDs.</p><p class="receipt">Body — Exact quotation matches and judgment accuracy are assessed separately.</p><p class="receipt">Verified 24 text citations and 0 figure citations by block and file hash. Failed checks — 0. Each use counts separately. Verification checks where a passage appears. You decide whether it supports the reader’s conclusion.</p><p class="receipt">Each row shows the original receipt. The total includes only new usage and charges for this run.</p><div class="table-scroll"><table><thead><tr><th scope="col">Stage</th><th scope="col">Source</th><th scope="col">Model</th><th scope="col">Input tokens</th><th scope="col">Output tokens</th><th scope="col">Cost</th></tr></thead><tbody><tr><td>Introduction</td><td>Archived receipt · Batch</td><td>gpt-6.2-sol / medium</td><td>7624 (cache reads 3729, writes 3892)</td><td>1271</td><td title="$0.01140945">$0.01</td></tr><tr><td>Claim selection</td><td>Archived receipt · Batch</td><td>gpt-6.2-sol / medium</td><td>3978 (cache reads 0, writes 3975)</td><td>491</td><td title="$0.00742675">&lt;$0.01</td></tr><tr><td>Body review</td><td>Archived receipt · Batch</td><td>gpt-6.2-sol / medium</td><td>24317 (cache reads 1658, writes 22656)</td><td>2103</td><td title="$0.0389209">$0.04</td></tr><tr><td>New charges this run</td><td>—</td><td>—</td><td>0 (cache reads 0, writes 0)</td><td>0</td><td title="$0">$0.00</td></tr></tbody></table></div></details></main><dialog id="standards" aria-labelledby="standards-title"><div class="modal-head"><h2 id="standards-title">Rubric and evidence</h2><button type="button" class="modal-close" data-close autofocus aria-label="Close rubric">Close</button></div><div class="modal-body"><h3>1. What the review measures</h3><p>The review examines the scientific claim in the introduction and the evidence in the body. Writing style and formatting do not affect the score.</p><p><strong>Introduction score (0–16)</strong> All four dimensions assess the same central claim using only passages from the introduction.</p><ul class="method-dimensions"><li><p><strong>① Advance</strong> What can the authors do beyond the closest prior work?</p></li><li><p><strong>② Mechanism</strong> Why does this change address the earlier limitation?</p></li><li><p><strong>③ Evidence</strong> Do the reported results support the full scope of the claim?</p></li><li><p><strong>④ Impact</strong> Who faces this constraint, and what becomes possible when it is lifted?</p></li></ul><p>Each read scores four equally weighted dimensions from 0 to 4 in half-point steps. A 2 marks a sound incremental advance. A 3 requires a substantial contribution backed by the cited passages. A 4 is reserved for rare breakthroughs. Four scores of 2 give 8/16. Accepted papers averaged 7.86/16.</p><p>Open “Scoring criteria (0–4)” under each recommendation to compare the evidence with the score levels. Half points require evidence beyond the lower level and one specific gap to the next level.</p><p><strong>Body review (unscored)</strong> The four checks cover Robustness and ablations, Rigor of the argument or design, Fair comparisons and hidden costs, Evidence for the stated claims. Each finding includes a next step and one of four labels High risk / Minor issue / External detail / No clear gap.</p><h3>2. How the review works</h3><ol class="method-steps"><li><p><strong>Screen and number the text</strong> By default, local processing removes front-page names and affiliations, acknowledgments and references, and masks email addresses and project links. The reader receives only screened blocks (I for introduction, B for body). If the reader recognizes the specific paper, it abstains and the read is marked missing.</p></li><li><p><strong>Score the introduction</strong> The default reader uses gpt-6.2-sol with medium reasoning and the frozen V1 rubric without seeing the body. For one central claim it records four reservations, then selects passages, explains each judgment and assigns a score. Claims of priority, SOTA labels and the number of benchmarks earn no credit on their own. From v1.2.0, at least three of four independent reads must be valid to report a mean. The read closest to the four dimension means supplies the default claim and advice. A warning marks scores that straddle 2 or span at least one point. Older reports retain their single-read scores.</p></li><li><p><strong>Check the body independently</strong> A separate step extracts 1–3 claims from the introduction, each linked to a passage. The body reader checks the claims without seeing the introduction score.</p></li><li><p><strong>Verify the evidence</strong> Each quotation must match a unique, verbatim span in a numbered block of the screened text. The report stores its character offsets. Only whole introduction excerpts with substantive text may include redaction markers. Claim and body quotations must avoid them. A joined line break can be restored only from a unique source match. Half points require a one-sentence explanation. Dimension ③ needs a citation for the claim scope and, for a score of 2 or above, a result citation. The program checks the format and excerpt IDs. Each withheld module includes a reason. If the introduction fails input checks, the body cannot be checked.</p></li></ol><h3>3. What the studies found</h3><p>These historical results describe the original review instructions. The English response instructions have not been independently validated.</p><h4 id="why-body-unscored" tabindex="-1">Ranking accepted and rejected submissions</h4><p><strong>Introduction rubric accuracy of 72.3%</strong> Each pair included an accepted and a rejected anonymous submission from the same edition of ICLR or NeurIPS. The same model scored 71.2% reading the full paper directly and 66.9% reading the introduction directly, both below the introduction rubric. Ranking the accepted paper higher earns one point, a tie earns half and chance averages 50%.</p><p>The retired body risk sum ranked 65.4% of pairs correctly. A holistic body score reached 67.1%, both below the introduction rubric. Body findings can include correctable typos. They guide revision and do not reduce the introduction score.</p><figure class="evidence-chart"><figcaption>How often each method ranked the accepted paper higher</figcaption><div class="bars"><div class="bar-row active"><span class="bar-label">Introduction rubric</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="72.3%" height="36%" rx="3"/><line x1="50%" x2="50%" y1="0" y2="100%" class="chance-line"/></svg><span class="bar-value">72.3%</span></div><div class="bar-row"><span class="bar-label">Direct full-paper score</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="71.2%" height="36%" rx="3"/><line x1="50%" x2="50%" y1="0" y2="100%" class="chance-line"/></svg><span class="bar-value">71.2%</span></div><div class="bar-row"><span class="bar-label">Direct introduction score</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="66.9%" height="36%" rx="3"/><line x1="50%" x2="50%" y1="0" y2="100%" class="chance-line"/></svg><span class="bar-value">66.9%</span></div><div class="bar-row"><span class="bar-label">Body risk sum (retired)</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="65.4%" height="36%" rx="3"/><line x1="50%" x2="50%" y1="0" y2="100%" class="chance-line"/></svg><span class="bar-value">65.4%</span></div><div class="bar-row"><span class="chance-label">50% chance</span></div></div><p class="figure-note">All four methods scored 111 anonymous manuscripts, yielding 420 accepted–rejected pairs from the same conference editions.</p></figure><h4>Comparing reference groups</h4><p>With the same model, accepted papers averaged 7.86, above the 6.78 mean for rejected papers. For 2023–2025 published papers, the means decreased across tiers (CCF-A 8.24 → CCF-B 7.71 → CCF-C 7.19 → Outside CCF 6.16). All groups used the same introduction model and rubric. Counts and means include only complete four-dimension scores out of 16.</p><div class="table-scroll"><table><thead><tr><th scope="col">Reference group</th><th scope="col">Scored papers</th><th scope="col">Mean total</th><th scope="col">Source</th></tr></thead><tbody><tr><td>Accepted</td><td>254</td><td>7.86</td><td>Anonymous ICLR and NeurIPS submissions pooled from two blind evaluations.</td></tr><tr><td>Rejected</td><td>78</td><td>6.78</td><td>Anonymous ICLR and NeurIPS submissions pooled from two blind evaluations.</td></tr><tr><td>CCF-A</td><td>27</td><td>8.24</td><td>Introductions from papers published in 2023–2025.</td></tr><tr><td>CCF-B</td><td>29</td><td>7.71</td><td>Introductions from papers published in 2023–2025.</td></tr><tr><td>CCF-C</td><td>29</td><td>7.19</td><td>Introductions from papers published in 2023–2025.</td></tr><tr><td>Outside CCF</td><td>28</td><td>6.16</td><td>Introductions from papers published in 2023–2025.</td></tr></tbody></table></div><ul><li><p><strong>Percentiles and ties</strong> The overview counts accepted papers strictly below your score and reports ties separately. Historical single-read scores use half-point steps. At the 90th percentile (9.5/16), 211 of 254 papers scored lower and 19 tied. A score of 9.5 therefore ranks higher than 83.1% of accepted papers.</p></li><li><p><strong>CCF sample sizes</strong> Each tier started with 30 papers. Means exclude recognized manuscripts and those with invalid text or unverifiable citations. These small, cross-disciplinary samples give only a rough comparison.</p></li></ul><h4>Checking whether citations support judgments</h4><p>The program locates quotations in the source. An independent model separately checked whether the cited passages alone supported each sampled judgment.</p><figure class="evidence-chart"><figcaption>Share of judgments supported by the cited passages</figcaption><div class="bars"><div class="bar-row active"><span class="bar-label">Introduction scores</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="90.6%" height="36%" rx="3"/></svg><span class="bar-value">90.6%</span></div><div class="bar-row active"><span class="bar-label">Body findings</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="89%" height="36%" rx="3"/></svg><span class="bar-value">89.0%</span></div><div class="bar-row"><span class="bar-label">Direct introduction score</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="12.5%" height="36%" rx="3"/></svg><span class="bar-value">12.5%</span></div></div><p class="figure-note">Supported judgments among those checked were 174/192 for individual introduction scores, 170/191 for body findings and 6/48 for direct introduction scores. The samples and denominators differ.</p></figure><p>The passages supported 90.6% of introduction scores and 89.0% of body findings. The direct introduction score had 12.5% support. Roughly one in ten rubric scores and body findings lacked sufficient support. Expand the cited passages to check the reasoning yourself.</p><h3>4. Limits and interpretation</h3><ul><li><p><strong>Read the evidence even after averaging</strong> On 200 held-out manuscripts, the estimated 95% error half-width fell from 1.09 points for one read to 0.47 for four. Differences of at least one point fell from 26.2% to 1.7%. About half of the papers triggered a warning. The three-way revision recommendation changed in 14.2% of paired four-read assessments.</p></li><li><p><strong>Use the score to revise the introduction</strong> On the held-out set, within-edition ranking accuracy was 64.4% for accepted versus rejected papers and 43.0% for Oral versus Poster. Correlation with early human ratings was −0.011. The introduction alone cannot establish experimental strength, proof validity or novelty against outside work.</p></li><li><p><strong>Acceptance probabilities remain unknown</strong> The introduction rubric ranked 72.3% of accepted–rejected pairs correctly. In a separate test of 252 anonymous ICLR 2026 submissions, gpt-6.2-astra used the same rubric and ranked Oral above Poster in 60.8% of pairs. The models and comparison groups differed. Neither study predicts the outcome for an individual paper.</p></li><li><p><strong>Mechanism scores need context</strong> Evaluations, resources and theory papers may score lower on ② because their contribution takes a different form. Review the specific concern before revising.</p></li><li><p><strong>Verify high-risk findings</strong> Notation errors and unclear wording can trigger a high-risk label. Use the cited passage and suggested check to decide whether the issue affects the central claim.</p></li></ul></div></dialog><script type="text/javascript">(() => {
+/* The original report remains the no-script and print layout. */
+@media print {
+  #reader, #reader-sheet { display: none !important; }
+  main[hidden], #score-page[hidden], #first-read[hidden] { display: block !important; }
+}
+@media screen {
+  :root[data-theme] {
+    --page: #fbfaf6; --sheet: #fffefa; --paper: #f5f4ef; --raised: #fffefa;
+    --ink: #292822; --muted: #5c5f55; --link: #15594d; --warn: #a3401a;
+    --rule: #e2e1d9; --track: #e6e6dc; --mid: #84988a;
+    --rust: #944412; --teal: #24624f; --amber: #fff0cd; --mint: #deeee5;
+    --focus-amber: #ffdc91; --focus-mint: #bcded0;
+    --serif: Georgia, "Times New Roman", "Songti SC", "Noto Serif CJK SC", serif;
+    --mast: 3.875rem; --toolbar: 3.25rem;
+    background: var(--page); color-scheme: light; scrollbar-gutter: auto;
+  }
+  :root[data-theme="dark"] {
+    -webkit-font-smoothing: antialiased;
+    --page: #1a1e1c; --sheet: #1c1f1e; --paper: #222624; --raised: #303531;
+    --ink: #ebeae4; --muted: #b7bdb6; --link: #91d2bb; --warn: #ffab7b;
+    --rule: #3b423f; --track: #38403b; --mid: #91a698;
+    --rust: #ffc180; --teal: #8ed1bb; --amber: #3c3223; --mint: #21392f;
+    --focus-amber: #775020; --focus-mint: #315d4e;
+    color-scheme: dark;
+  }
+  :root[data-view="paper"], :root:has(#reader-sheet[open]) { overflow: hidden; }
+  :root[data-view="full"] { scrollbar-gutter: stable; }
+  .section-nav, dialog, dialog .modal-head { background: var(--page, white); }
+  .point-label { stroke: var(--page, white); }
+  :root[data-theme="dark"] :is(main, dialog) mark { background: var(--focus-amber); }
+  :root[data-theme="dark"] :target { box-shadow: -.3rem 0 var(--link); }
+  :root[data-theme="dark"] :is(.fr-paper, .fr-note, .fr-note .update p, .fr-grid td) { color: var(--ink); }
+  :root[data-theme="dark"] :is(.fr-bar button, .reader-meta, .fr-labels, .fr-note .ref, .fr-note .related,
+      .fr-legend span, .fr-unit::before, .fr-grid td::before, .fr-note .update h4) { color: var(--muted); }
+  :root[data-theme="dark"] :is(.fr-note .kind, .fr-bar [aria-selected="true"]) { color: var(--link); }
+  :root[data-theme="dark"] .fr-note { background: var(--paper); }
+  :root[data-theme="dark"] .fr-grid th { background: var(--paper); color: var(--ink); }
+  :root[data-theme="dark"] .fr-unit .read-mark { background: var(--amber); }
+  :root[data-theme="dark"] .fr-unit .read-mark.focus { background: var(--focus-amber); }
+  :root[data-theme="dark"] .fr-unit .read-mark.assumption { background: var(--mint); }
+  :root[data-theme="dark"] .fr-unit .read-mark.assumption.focus { background: var(--focus-mint); }
+}
+:is(#reader, #reader-sheet) {
+  font: 400 .9375rem/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; letter-spacing: -.008em; color: var(--ink);
+}
+:lang(zh-CN):is(#reader, #reader-sheet) { letter-spacing: 0; }
+:is(#reader, #reader-sheet) :is(button, a) {
+  display: inline-flex; align-items: center; gap: .33rem; min-height: 2.2rem;
+  padding-block: .24rem; font: 540 .88rem/1.48 system-ui, sans-serif;
+  text-align: left; text-decoration: none; color: var(--link); letter-spacing: -.01em;
+}
+:is(#reader, #reader-sheet) :is(button, a):hover { text-decoration: underline; }
+:is(#reader, #reader-sheet) svg { vertical-align: middle; flex: none; }
+:is(#reader, #reader-sheet) .square { width: 2.25rem; justify-content: center; border-radius: .3rem; }
+:is(#reader, #reader-sheet) .square:hover { background: var(--track); }
+:is(#reader, #reader-sheet) :is(.row,.between) { display: flex; align-items: center; gap: .6rem; }
+:is(#reader, #reader-sheet) .between { justify-content: space-between; }
+:is(#reader, #reader-sheet) .row { flex-wrap: wrap; }
+:is(#reader, #reader-sheet) small { font: .8125rem/1.5 system-ui, sans-serif; color: var(--muted); }
+:is(#reader, #reader-sheet) h2 { font: bold 1.43rem/1.28 var(--serif); letter-spacing: -.03em; }
+#reader h1 { font: bold 1.9rem/1.22 var(--serif); letter-spacing: -.035em; }
+#reader :is(h1,h2):lang(zh-CN) { font-family: system-ui, sans-serif; font-size: 1.25rem; }
+#reader-head { height: var(--mast); border-bottom: 1px solid var(--rule); }
+#reader-head > div, #desk { width: min(72rem, 92%); margin-inline: auto; }
+#reader-head > div, #reader-head [role="navigation"], #reader-head .tools {
+  display: flex; align-items: center; height: 100%; gap: clamp(.8rem, 2.4vw, 2rem); white-space: nowrap;
+}
+#reader-head .wordmark {
+  font: bold 1.625rem var(--serif); color: var(--ink); letter-spacing: -.055em;
+  margin-right: 2.5vw; text-decoration: none;
+}
+#reader-head [role="navigation"] a {
+  height: 100%; border-block: 2px solid transparent; color: var(--muted); font-weight: 580;
+}
+#reader-head [role="navigation"] a[aria-current] { border-bottom-color: var(--link); color: var(--ink); }
+#reader-head .tools { margin-left: auto; gap: .45rem; }
+#reader-head button { color: var(--muted); min-width: 2rem; justify-content: center; padding: .3rem; }
+#reader-head [data-do="language"] { color: var(--link); font-weight: 650; }
+#reader-head [data-do="theme"] i {
+  width: .95rem; height: .95rem; border: 1px solid; border-radius: 50%;
+  background: linear-gradient(90deg,currentColor 50%,transparent 50%);
+}
+[data-mode="light"] #reader-head [data-do="theme"] i { background: none; }
+[data-mode="dark"] #reader-head [data-do="theme"] i { background: currentColor; }
+#reader-head kbd { padding: .17rem .28rem; border: 1px solid var(--rule); border-radius: .25rem; font-size: .75rem; }
+#reader-head button b { display: none; }
+
+/* On narrow screens the summary and score precede the first action. */
+#desk { display: grid; grid-template-columns: minmax(0, 1fr) min(34%, 24.5rem); margin-block: 2.6rem 5rem; column-gap: 5%; }
+#desk > div { min-width: 0; }
+#desk > div + div { padding-left: 10%; border-left: 1px solid var(--rule); align-self: start; }
+#desk > div + div section + section { border-top: 1px solid var(--rule); padding-top: 1rem; margin-top: 1.15rem; }
+#desk .result { margin-top: 1.6rem; }
+#desk .tasks > .between:first-child { padding-bottom: .8rem; border-bottom: 1px solid var(--mid); }
+#desk .tasks > .between:last-child { margin-top: .5rem; }
+#desk .task {
+  display: grid; grid-template-columns: 1.5rem minmax(0,1fr) auto; width: 100%; gap: .75rem;
+  border-bottom: 1px solid var(--rule); color: var(--ink); font-size: 1rem; font-weight: 490;
+  padding-block: 1rem; text-decoration: none;
+}
+#desk .task b { align-self: start; color: var(--muted); font: bold 1.3rem var(--serif); }
+#desk .task b, #workspace .margin-id { white-space: nowrap; }
+#desk .task strong { font-size: .87rem; font-weight: 560; }
+#desk .task:is(:hover,:focus) span, #desk .task:has(strong) :is(b,strong) { color: var(--link); }
+#desk .task small, #foot small { display: block; margin-top: .22rem; }
+#desk .done { color: var(--muted); }
+#desk .result blockquote { font: 1rem/1.58 var(--serif); color: var(--muted); }
+#desk .result p:first-child { font-size: 1.27rem; line-height: 1.5; color: var(--ink); }
+#desk .result .row { margin-top: .6rem; gap: 1.2rem; }
+#desk .total a { white-space: nowrap; color: var(--muted); }
+#desk .total strong { font: 600 1.65rem/1.2 system-ui,sans-serif; color: var(--ink); letter-spacing: -.03em; }
+#desk .reference > small { display: block; margin-top: .65rem; }
+#desk .criteria h3 { font-size: .95rem; margin: .85rem 0 .25rem; padding-top: .98rem; border-top: 1px solid var(--rule); }
+#desk .criteria > a:last-child { font-size: .94rem; color: var(--ink); font-weight: 410; gap: .8rem; }
+#desk .criteria b, #desk .meter.lowest { color: var(--warn); }
+:is(#reader,#reader-sheet) .meter {
+  display: grid; width: 100%; grid-template-columns: 6.2rem minmax(0,1fr) 3.2rem; gap: .38rem;
+  font-size: .91rem; font-weight: 480; color: var(--ink); min-height: 2rem; align-items: center;
+}
+.meter > span:last-child { text-align: right; }
+.meter > i { height: 4px; background: var(--track); position: relative; }
+.meter > i i { display: block; height: 100%; background: var(--bar, var(--mid)); }
+.current-score { --bar: var(--teal); }
+.lowest { --bar: var(--warn); }
+.group-accepted { --bar: light-dark(#2d61b1,#94b6ff); }
+.group-rejected { --bar: light-dark(#b85624,#f5a175); }
+.group-A { --bar: light-dark(#8656a4,#bb9bf3); }
+.group-B { --bar: light-dark(#687d32,#bbc989); }
+.group-C { --bar: light-dark(#b24d68,#f790ad); }
+.group-outside { --bar: light-dark(#516f77,#94c9d4); }
+/* The document and its margin scroll independently. */
+#workspace {
+  display: grid; grid-template-columns: minmax(0,1fr) clamp(21rem,32vw,31rem);
+  grid-template-rows: var(--toolbar) minmax(0,1fr); background: var(--sheet);
+  height: calc(100vh - var(--mast)); height: calc(100dvh - var(--mast));
+}
+#workspace .toolrow, #rail, #foot { display: flex; align-items: center; border-bottom: 1px solid var(--rule); }
+#workspace .toolrow { padding-inline: 4.5%; gap: 1.25rem; }
+#workspace .toolrow button { color: var(--muted); }
+#workspace:not(.quiet-reading) [data-do="restore"], #workspace.quiet-reading [data-do="notes"].wide { display: none; }
+#workspace .toolrow button:first-child, #rail button:first-child { margin-right: auto; color: var(--ink); }
+#paper-scroll, #stream { overflow: auto; min-height: 0; overflow-anchor: none; overscroll-behavior: contain; }
+#paper-scroll:focus-visible { outline-offset: -3px; }
+#workspace .pages { width: min(100%, 61rem); margin: auto; padding: 2.4rem 9% 28vh 10%; }
+#workspace .paper-title { margin-block: 2.8rem 1.6rem; }
+#workspace .paper-title:first-child { margin-top: 0; }
+#workspace .paper-title a { color: var(--muted); font-size: .81rem; text-align: right; }
+#workspace .paragraph { position: relative; margin-bottom: 1.6rem; }
+#workspace .margin-id {
+  flex-flow: column; gap: 0; position: absolute; top: .07rem; right: calc(100% + .75rem);
+  font: 590 .77rem/1.5 system-ui,sans-serif; color: var(--muted); letter-spacing: .01em;
+}
+#workspace .paragraph:has(.chosen) .margin-id { color: var(--warn); }
+#workspace .passage { font: 1.245rem/1.69 var(--serif); color: var(--ink); }
+#workspace .fr-heading { font-weight: bold; font-size: 1.5rem; }
+#workspace .fr-grid { max-width: 100%; overflow-x: auto; }
+#workspace .ink {
+  color: inherit; cursor: pointer; background: var(--amber); border-radius: .08em;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+#workspace .ink:has(> .fr-display) {
+  display: inline-block; max-width: calc(100% - 3rem); vertical-align: middle; padding-inline: .35em;
+}
+#workspace .ink > .fr-display { display: block; max-width: 100%; overflow-x: auto; }
+#workspace .ink.revision { background: var(--mint); color: var(--ink); }
+#workspace .ink.chosen { background: var(--focus-amber); }
+#workspace .ink.revision.chosen { background: var(--focus-mint); }
+#workspace .ink .revision { box-shadow: inset 0 -2px var(--rust); }
+#workspace .chosen .revision:not(.chosen) { background: var(--focus-amber); box-shadow: inset 0 -2px var(--teal); }
+#workspace .ink:hover { outline: 1px solid var(--rust); }
+#workspace .marker {
+  display: inline; min-height: 0; font: bold .73rem/1.4 system-ui,sans-serif; margin-inline: .12rem;
+  padding: .16rem .19rem; border-radius: .2rem; vertical-align: .16em; white-space: nowrap;
+  user-select: none; color: var(--rust);
+}
+#workspace .marker::after { content: attr(data-badge); }
+:is(#reader, #reader-sheet) :is(.question, .assumption, .understanding) { color: var(--rust); }
+:is(#reader, #reader-sheet) .revision, #workspace .marker.revision { color: var(--teal); }
+#workspace .marker.chosen, #workspace .marker:hover, #reader .badge { color: white; background: #984916; }
+#workspace .marker.revision:is(.chosen,:hover), #reader .revision .badge { background: #316d5b; }
+#feedback {
+  grid-area: 1 / 2 / -1; background: var(--paper); border-left: 1px solid var(--rule);
+  display: grid; grid-template-rows: var(--toolbar) minmax(0,1fr) auto; position: relative;
+}
+#feedback::before {
+  content: ""; position: absolute; top: var(--line,-100vh); right: 100%;
+  width: 4vw; height: 1px; background: var(--tint); pointer-events: none;
+}
+#rail { padding-inline: 1.5rem; }
+#stream { position: relative; padding: 1rem clamp(.8rem,1.5vw,1.55rem) 2rem; }
+:is(#reader, #reader-sheet) .summary-row {
+  display: flex; width: 100%; align-items: center; gap: .75rem; padding: .65rem .85rem;
+  color: var(--ink); font-weight: 400; text-decoration: none;
+}
+:is(#reader, #reader-sheet) .summary-row:hover { background: var(--track); }
+.summary-row b { flex: none; font-size: .8rem; }
+.summary-row span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; flex: 1; }
+#reader .detail {
+  background: var(--raised); border-block: 1px solid var(--rule); padding: .7rem 1rem;
+  color: var(--ink); font-size: .98rem; line-height: 1.54;
+}
+#reader .detail + .detail { border-top: none; }
+#reader .detail .row { font-size: .84rem; gap: .6rem; }
+#reader .detail .row button:last-child:not(.actions button) { margin-left: auto; }
+#reader .detail .badge { padding: .1rem .34rem; font-size: .77rem; border-radius: .25rem; }
+#reader .detail h3 { font-size: 1.05rem; margin-top: .45rem; }
+#reader .detail .more { text-align: right; margin-top: .6rem; }
+#reader .detail .context { font-size: .88rem; color: var(--muted); }
+#reader .update-row { margin-top: .75rem; border-left: 2px solid var(--mid); padding-left: .75rem; }
+#reader .update-row p { margin: 0; }
+#foot:not(:empty) { padding: .85rem 1.5rem; gap: .75rem; justify-content: space-between; border-top: 1px solid var(--rule); }
+#foot label { display: flex; align-items: center; gap: .35rem; cursor: pointer; }
+#foot input, #reader-sheet input { accent-color: var(--teal); width: 1rem; height: 1rem; }
+#reader .primary { background: var(--link); color: var(--page); padding: .55rem 1.5rem; border-radius: .28rem; }
+#workspace.quiet-reading { grid-template-columns: minmax(0,1fr); }
+#workspace.quiet-reading #feedback { display: none; }
+#workspace.tall:not(.quiet-reading) { grid-template-columns: minmax(0,1fr) 43%; }
+
+#reader-sheet {
+  max-height: 85dvh; width: min(40rem,94%); background: var(--sheet); border: 1px solid var(--rule);
+  border-radius: .55rem; box-shadow: 0 1rem 4rem #10191425; overscroll-behavior: contain;
+}
+#reader-sheet > .between { position: sticky; top: 0; background: var(--sheet); z-index: 1; padding: 1rem 1.5rem .55rem; }
+#reader-sheet .sheet-body { padding: .5rem 1.5rem 1.5rem; }
+#reader-sheet .appearance, #reader-sheet .groups { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem 1rem; margin: .6rem 0; }
+#reader-sheet .appearance button { border-bottom: 2px solid transparent; color: var(--muted); }
+#reader-sheet .appearance [aria-pressed="true"] { border-color: var(--link); color: var(--link); }
+#reader-sheet :is(textarea, input[type="search"]) {
+  padding: .65rem; background: var(--page); color: var(--ink); font: inherit; margin-block: .6rem;
+  width: 100%; height: auto; border-radius: .2rem; border: 1px solid var(--mid);
+}
+#reader-sheet .source-view { white-space: pre-wrap; font-family: var(--serif); font-size: 1.15rem; }
+#reader-sheet #matches > * { display: block; width: 100%; padding-block: .65rem; border-bottom: 1px solid var(--rule); color: var(--ink); }
+#reader-sheet #matches b { color: var(--link); }
+#reader-sheet .groups label { display: flex; align-items: center; gap: .3rem; cursor: pointer; min-height: 2.2rem; }
+#reader-sheet .groups input { accent-color: var(--bar); }
+#reader-sheet .meter em, #reader-sheet .meter b {
+  position: absolute; height: 1.05rem; width: 3px; top: 50%; transform: translate(-50%,-50%); background: var(--bar);
+}
+#reader-sheet .meter b { width: .75rem; height: .75rem; border: 1px solid var(--sheet); border-radius: 50%; }
+#reader-sheet h3 { margin: .75rem 0; font-size: .98rem; }
+#reader-sheet .matrix { margin-block: 1rem; font-size: .8rem; overflow-x: auto; }
+.matrix > div {
+  display: grid; grid-template-columns: 6rem repeat(5,minmax(4.5rem,1fr)); text-align: right;
+  gap: .6rem; padding-block: .45rem; border-bottom: 1px solid var(--rule);
+}
+.matrix b { text-align: left; }
+@media (max-width: 960px) {
+  #reader-head .wordmark { margin-right: .3rem; }
+  #reader-head .tools span { display: none; }
+  #desk { column-gap: 3%; grid-template-columns: minmax(0,1fr) minmax(18rem,37%); }
+  #desk > div + div { padding-left: 6%; }
+  #workspace .toolrow { gap: .7rem; }
+  #workspace .pages { padding-left: 12%; }
+}
+@media (max-width: 830px) {
+  #reader-head .wordmark span { display: none; }
+  #reader-head > div { width: 96%; }
+  #desk { display: flex; flex-direction: column; margin-block: 1.3rem 3rem; width: min(92%,39rem); }
+  #desk > div { display: contents; }
+  #desk > div + div .reference { margin-top: 0; }
+  #desk .result { order: -3; padding-bottom: .65rem; margin: 0; }
+  #desk .total { order: -2; border-block: 1px solid var(--rule); padding-block: .7rem; }
+  #desk .tasks { order: -1; padding-block: 1.1rem .65rem; }
+  #desk .task { font-size: .95rem; grid-template-columns: 1.1rem 1fr auto; padding-block: .85rem; gap: .5rem; }
+  #desk .result p:first-child { font-size: 1.15rem; }
+  #desk .result p { font-size: .97rem; }
+  #desk h1, #desk h2 { font-size: 1.3rem; }
+  #desk .total strong { font-size: 1.4rem; }
+}
+@media (max-width: 830px) and (min-height: 481px), (max-width: 559px) {
+  :root[data-theme] { --toolbar: 2.8rem; --mast: 3.65rem; }
+  #workspace, #workspace.tall:not(.quiet-reading) {
+    grid-template-columns: minmax(0,1fr); grid-template-rows: var(--toolbar) minmax(0,1fr) 52%;
+  }
+  #workspace.tall:not(.quiet-reading) { grid-template-rows: var(--toolbar) minmax(0,1fr) 76%; }
+  #workspace.quiet-reading { grid-template-rows: var(--toolbar) minmax(0,1fr) auto; }
+  #workspace.quiet-reading #feedback { display: grid; grid-template-rows: var(--toolbar) 0 0; }
+  #workspace.quiet-reading :is(#stream,#foot) { display: none; }
+  #workspace.quiet-reading [data-do="collapse"] { transform: rotate(180deg); }
+  #feedback { grid-area: 3 / 1; border: 0; border-top: 1px solid var(--rule); }
+  #workspace .pages { padding: 1.7rem 5% 20vh max(3.5rem, 9%); }
+  #workspace .toolrow { gap: .6rem; }
+  #workspace .margin-id { right: calc(100% + .55rem); font-size: .7rem; }
+  #workspace .paper-title { margin-block: 1.8rem 1rem; flex-wrap: wrap; gap: 0; }
+  #workspace h1 { font-size: 1.6rem; }
+  #workspace .passage { font-size: 1.11rem; line-height: 1.73; }
+  #workspace .marker { padding: .22rem .28rem; }
+  #rail { padding-inline: .85rem; }
+  #reader #rail button { min-height: 2.55rem; }
+  #reader .detail { padding: .45rem 1.2rem .75rem; font-size: .935rem; background: none; border-top: 0; }
+  #reader .detail p { margin-top: .45rem; }
+  #stream { padding: 0; }
+  #foot:not(:empty) { padding: .5rem 1rem max(env(safe-area-inset-bottom),.55rem); font-size: .83rem; }
+  #workspace .wide, #workspace [data-do="restore"] { display: none; }
+}
+@media (max-width: 610px) {
+  #reader-head > div { width: 94%; gap: .7rem; }
+  #reader-head .wordmark { margin-right: 0; }
+  #reader-head [role="navigation"] { gap: .75rem; }
+  #reader-head [role="navigation"] a, #reader-head button { font-size: .79rem; letter-spacing: -.015em; }
+  #reader-head .tools { gap: .1rem; }
+  #reader-head button { padding: .25rem; min-height: 2.65rem; }
+  #reader-head [data-do="theme"], #reader-head [data-do="help"] svg { display: none; }
+  #reader-head [data-do="help"] b { display: inline; letter-spacing: .12em; }
+  #desk .result blockquote { line-height: 1.5; }
+  #reader-sheet > .between, #reader-sheet .sheet-body { padding-inline: 1rem; }
+}
+@media (max-width: 405px) {
+  #reader-head .wordmark svg { width: 1.35rem; }
+  #reader-head > div { gap: .4rem; }
+}
+@media (max-width: 370px) {
+  #reader-head .wordmark { display: none; }
+  #reader-head [role="navigation"] { gap: .55rem; }
+  #reader-head > div { gap: .2rem; }
+  #reader-head button { min-width: 1.8rem; }
+  #desk .task strong { font-size: 0; }
+}
+@media (max-width: 350px) {
+  #reader-head [role="navigation"] a { font-size: .74rem; }
+  #reader-head button { padding-inline: .1rem; }
+  #workspace #rail { padding-inline: .42rem; }
+  #reader .square { width: 1.85rem; }
+}
+@media (max-height: 480px) and (min-width: 560px) {
+  :root[data-theme] { --toolbar: 2.3rem; --mast: 2.8rem; }
+  #workspace { grid-template-columns: 56% 44%; }
+  #workspace .wide { display: none; }
+  #workspace .pages { padding: 1rem 1rem 30vh 3.35rem; }
+  #workspace .passage { font-size: 1.06rem; }
+  #reader #rail, #foot:not(:empty) { padding: 0 .4rem; }
+  #reader #rail button, #foot label { font-size: .77rem; }
+  #reader .square { width: 1.6rem; }
+  #reader .primary { padding-inline: .7rem; }
+}
+</style><noscript><style>#first-read[hidden]{display:block!important}.fr-bar,[data-expand],[data-standards]{display:none}</style></noscript></head><body><main><header class="mast"><div><h1>Prebuttal</h1><p class="caption">Manuscript 6a0e7009 · Schema v1.0.0 · Full manuscript</p></div><button type="button" class="info" data-standards aria-haspopup="dialog" aria-controls="standards">Rubric and evidence</button></header><nav class="section-nav" aria-label="Report sections"><div class="nav-links"><a href="#overview">Review</a><a href="#intro-heading">Intro</a><a href="#body-heading">Body</a><a href="#audit">Audit</a></div><button type="button" data-expand aria-expanded="false">Expand evidence</button></nav><section id="overview" aria-label="Manuscript overview"><h2>Claim selected for scoring</h2><blockquote class="claim">Some pushforwards of a standard Gaussian through a single-hidden-layer ReLU network resist learning by polynomial-time statistical query (SQ) algorithms in the worst case. This holds even with logarithmically many ReLUs per output coordinate and polynomially bounded weights.</blockquote><div class="claim-tools"><a href="#intro-support">Check intro sources</a><details id="claims" class="targets"><summary>Compare claims</summary><h3>Selected separately for the body check</h3><details id="target-1" class="drawer"><summary>① There is a family of small, one-hidden-layer ReLU Gaussian pushforwards that are a constant total variation distance from a standard Gaussian, yet no efficient statistical query (SQ) algorithm can distinguish all members from that Gaussian.</summary><figure class="citation"><figcaption class="citation-head" title="Characters 387–453"><span class="block" title="Archived introduction block">A009</span></figcaption><blockquote>yet no efficient SQ algorithm can distinguish them from a Gaussian</blockquote></figure></details><details id="target-2" class="drawer"><summary>② The distinguishing lower bound also rules out efficient improper learning in the SQ model: allowing the learner to output a distribution outside the network class does not avoid the lower bound.</summary><figure class="citation"><figcaption class="citation-head" title="Characters 5–72"><span class="block" title="Archived introduction block">A010</span></figcaption><blockquote>this implies hardness even of improperly learning such pushforwards</blockquote></figure></details><details id="target-3" class="drawer"><summary>③ A finite-time ODE perturbation yields a ReLU network with polynomially bounded weights while preserving the low-degree moments of its Gaussian pushforward.</summary><figure class="citation"><figcaption class="citation-head" title="Characters 239–322"><span class="block" title="Archived introduction block">A016</span></figcaption><blockquote>the low-degree moments of the corresponding pushforwards remain unchanged over time</blockquote></figure></details></details></div><section id="priorities"><h2>What to check first</h2><ol class="priorities"><li><a href="#risk-promise_match-1">Does duplicating output coordinates preserve the claimed Gaussian indistinguishability?</a><span>High risk · Evidence for the stated claims</span></li><li><a href="#risk-robustness-1">For which noise scales and moment orders does separation persist after smoothing?</a><span>Minor issue · Robustness and ablations</span></li><li><a href="#risk-rigor-1">The diagonal factors in the rewrite of equation (2) may appear in reverse order. The text only establishes where the issue might arise.</a><span>Minor issue · Rigor of the argument or design</span></li></ol><p class="muted">Body review · 1 high risk · 2 minor.</p></section><details id="scores"><summary><strong class="score">10.5 / 16</strong> Introduction score · Reference groups</summary><p class="standing">Higher than 95.7% of accepted papers (243/254, with 5 tied). This comparison shows where the introduction ranks among accepted papers. It cannot predict acceptance.</p><p></p><svg class="dot-plot" viewBox="0 0 390 162" role="img" aria-labelledby="dot-title dot-desc"><title id="dot-title">Introduction scores and reference means</title><desc id="dot-desc">Advance — this paper 3, Accepted 2.20, Rejected 1.88, CCF-A 2.15, CCF-B 2.19, CCF-C 2.02, Outside CCF 1.62. Mechanism — this paper 2.5, Accepted 1.87, Rejected 1.62, CCF-A 2.09, CCF-B 1.90, CCF-C 1.93, Outside CCF 1.50. Evidence — this paper 3, Accepted 1.81, Rejected 1.42, CCF-A 2.06, CCF-B 1.55, CCF-C 1.31, Outside CCF 1.14. Impact — this paper 2, Accepted 1.98, Rejected 1.86, CCF-A 1.94, CCF-B 2.07, CCF-C 1.93, Outside CCF 1.89.</desc><path class="plot-grid" d="M98 21V153"/><text x="98" y="14" text-anchor="middle">0</text><path class="plot-grid" d="M157 21V153"/><text x="157" y="14" text-anchor="middle">1</text><path class="plot-grid" d="M216 21V153"/><text x="216" y="14" text-anchor="middle">2</text><path class="plot-grid" d="M275 21V153"/><text x="275" y="14" text-anchor="middle">3</text><path class="plot-grid" d="M334 21V153"/><text x="334" y="14" text-anchor="middle">4</text><path class="plot-track" d="M98 36H334"/><text x="0" y="41">Advance</text><path class="plot-track" d="M98 72H334"/><text x="0" y="77">Mechanism</text><path class="plot-track" d="M98 108H334"/><text x="0" y="113">Evidence</text><path class="plot-track" d="M98 144H334"/><text x="0" y="149">Impact</text><g id="line-accepted" class="ref-layer"><title>Accepted</title><path d="M228.08 36v-10" stroke="#527199" stroke-width="3" stroke-dasharray="7 3"/><path d="M208.33 72v-10" stroke="#527199" stroke-width="3" stroke-dasharray="7 3"/><path d="M204.50 108v-10" stroke="#527199" stroke-width="3" stroke-dasharray="7 3"/><path d="M214.84 144v-10" stroke="#527199" stroke-width="3" stroke-dasharray="7 3"/></g><g id="line-rejected" class="ref-layer"><title>Rejected</title><path d="M209.19 36v10" stroke="#966144" stroke-width="3" stroke-dasharray="2 3"/><path d="M193.31 72v10" stroke="#966144" stroke-width="3" stroke-dasharray="2 3"/><path d="M181.96 108v10" stroke="#966144" stroke-width="3" stroke-dasharray="2 3"/><path d="M207.68 144v10" stroke="#966144" stroke-width="3" stroke-dasharray="2 3"/></g><g id="line-A" class="ref-layer" hidden><title>CCF-A</title><path d="M224.74 36v-10" stroke="#8656a4" stroke-width="3" stroke-dasharray="9 3"/><path d="M221.46 72v-10" stroke="#8656a4" stroke-width="3" stroke-dasharray="9 3"/><path d="M219.28 108v-10" stroke="#8656a4" stroke-width="3" stroke-dasharray="9 3"/><path d="M212.72 144v-10" stroke="#8656a4" stroke-width="3" stroke-dasharray="9 3"/></g><g id="line-B" class="ref-layer" hidden><title>CCF-B</title><path d="M227.19 36v10" stroke="#687d32" stroke-width="3" stroke-dasharray="4 3"/><path d="M209.90 72v10" stroke="#687d32" stroke-width="3" stroke-dasharray="4 3"/><path d="M189.55 108v10" stroke="#687d32" stroke-width="3" stroke-dasharray="4 3"/><path d="M220.07 144v10" stroke="#687d32" stroke-width="3" stroke-dasharray="4 3"/></g><g id="line-C" class="ref-layer" hidden><title>CCF-C</title><path d="M217.02 36v-10" stroke="#b24d68" stroke-width="3" stroke-dasharray="9 3 2 3"/><path d="M211.93 72v-10" stroke="#b24d68" stroke-width="3" stroke-dasharray="9 3 2 3"/><path d="M175.31 108v-10" stroke="#b24d68" stroke-width="3" stroke-dasharray="9 3 2 3"/><path d="M211.93 144v-10" stroke="#b24d68" stroke-width="3" stroke-dasharray="9 3 2 3"/></g><g id="line-outside" class="ref-layer" hidden><title>Outside CCF</title><path d="M193.88 36v10" stroke="#516f77" stroke-width="3" stroke-dasharray="1 4"/><path d="M186.50 72v10" stroke="#516f77" stroke-width="3" stroke-dasharray="1 4"/><path d="M165.43 108v10" stroke="#516f77" stroke-width="3" stroke-dasharray="1 4"/><path d="M209.68 144v10" stroke="#516f77" stroke-width="3" stroke-dasharray="1 4"/></g><circle class="plot-point" cx="275" cy="36" r="4.5"/><text class="point-label" x="283" y="41">3</text><circle class="plot-point" cx="245.5" cy="72" r="4.5"/><text class="point-label" x="253.5" y="77">2.5</text><circle class="plot-point" cx="275" cy="108" r="4.5"/><text class="point-label" x="283" y="113">3</text><circle class="plot-point" cx="216" cy="144" r="4.5"/><text class="point-label" x="224" y="149">2</text></svg><div class="profile-controls"><fieldset><legend class="sr">Reference groups (select any)</legend><div class="switches"><span class="self-key"><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><circle class="plot-point" cx="6" cy="7" r="4"/></svg>This paper</span><label class="switch"><input type="checkbox" data-profile="accepted" aria-controls="line-accepted note-accepted" checked><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1V13" stroke="#527199" stroke-width="3" stroke-dasharray="7 3"/></svg>Accepted</label><label class="switch"><input type="checkbox" data-profile="rejected" aria-controls="line-rejected note-rejected" checked><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1V13" stroke="#966144" stroke-width="3" stroke-dasharray="2 3"/></svg>Rejected</label><label class="switch"><input type="checkbox" data-profile="A" aria-controls="line-A note-A"><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1V13" stroke="#8656a4" stroke-width="3" stroke-dasharray="9 3"/></svg>CCF-A</label><label class="switch"><input type="checkbox" data-profile="B" aria-controls="line-B note-B"><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1V13" stroke="#687d32" stroke-width="3" stroke-dasharray="4 3"/></svg>CCF-B</label><label class="switch"><input type="checkbox" data-profile="C" aria-controls="line-C note-C"><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1V13" stroke="#b24d68" stroke-width="3" stroke-dasharray="9 3 2 3"/></svg>CCF-C</label><label class="switch"><input type="checkbox" data-profile="outside" aria-controls="line-outside note-outside"><svg class="swatch" viewBox="0 0 12 14" aria-hidden="true"><path d="M6 1V13" stroke="#516f77" stroke-width="3" stroke-dasharray="1 4"/></svg>Outside CCF</label></div></fieldset><ul class="source-notes" aria-live="polite" aria-label="Selected groups, sample sizes and means"><li id="note-accepted"><b>Accepted</b> · 254 papers · Means from top to bottom 2.20 / 1.87 / 1.81 / 1.98 · Mean total 7.86. Anonymous ICLR and NeurIPS submissions pooled from two blind evaluations.</li><li id="note-rejected"><b>Rejected</b> · 78 papers · Means from top to bottom 1.88 / 1.62 / 1.42 / 1.86 · Mean total 6.78. Anonymous ICLR and NeurIPS submissions pooled from two blind evaluations.</li><li id="note-A" hidden><b>CCF-A</b> · 27 papers · Means from top to bottom 2.15 / 2.09 / 2.06 / 1.94 · Mean total 8.24. Introductions from papers published in 2023–2025.</li><li id="note-B" hidden><b>CCF-B</b> · 29 papers · Means from top to bottom 2.19 / 1.90 / 1.55 / 2.07 · Mean total 7.71. Introductions from papers published in 2023–2025.</li><li id="note-C" hidden><b>CCF-C</b> · 29 papers · Means from top to bottom 2.02 / 1.93 / 1.31 / 1.93 · Mean total 7.19. Introductions from papers published in 2023–2025.</li><li id="note-outside" hidden><b>Outside CCF</b> · 28 papers · Means from top to bottom 1.62 / 1.50 / 1.14 / 1.89 · Mean total 6.16. Introductions from papers published in 2023–2025.</li></ul><p id="no-comparison" class="muted" hidden>Only this paper is shown.</p></div></details></section><section aria-labelledby="intro-heading"><div class="section-head"><h2 id="intro-heading">Revising the introduction</h2></div><div class="intro-grid"><article class="panel" id="intro-advance" tabindex="-1"><div class="item-head"><h3>① Advance over prior work</h3></div><p class="delta"><b>3 / 4</b> · 0.80 above the accepted mean</p><p><span class="label">Main concern</span>The introduction extends known hard SQ instances to smaller, shallower networks. It leaves open the depth and size at which hardness begins and whether the result extends beyond SQ algorithms.</p><p class="action"><span class="label">Suggested revision</span>Compare the two lower bounds side by side under matching input dimensions, network depths and weight constraints.</p><details class="drawer citations"><summary>Source passages (4)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 0–219"><span class="block" title="Introduction block">I0081</span></figcaption><blockquote>When <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>x</mi></mrow></math></template>$x$</span> is Gaussian, the aforementioned work of [CGKM22] derives hardness for learning two-hidden-layer networks with polynomial size for all SQ algorithms, as well as under cryptographic assumptions (see also [DV21]).</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–125"><span class="block" title="Introduction block">I0082</span></figcaption><blockquote>It is not hard to show (see supplement) that this lower bound immediately implies a lower bound for the unsupervised problem.</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–282"><span class="block" title="Introduction block">I0026</span></figcaption><blockquote>We show there is no polynomial-time statistical query (SQ) algorithm which can learn the distribution of <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mi>g</mi><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></math></template>$f\left( g\right)$</span> , when <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi><mo>∼</mo><mi>𝒩</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mrow><mn>0</mn><mo>,</mo><mrow><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">d</mi></mrow></mrow></mrow><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></math></template>$g \sim \mathcal{N}\left( {0,\mathrm{{Id}}}\right)$</span> and each output coordinate of <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></template>$f$</span> is a one-hidden-layer neural networks of logarithmic hidden size.</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–223"><span class="block" title="Introduction block">I0034</span></figcaption><blockquote>- Any <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi>S</mi><mi>Q</mi></mrow></mrow></math></template>${SQ}$</span> algorithm which can distinguish between <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi>D</mi></mrow><mrow><mi>f</mi></mrow></msub></mrow></math></template>${D}_{f}$</span> and <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>𝒩</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mrow><mn>0</mn><mo>,</mo><mrow><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">d</mi></mrow></mrow></mrow><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></math></template>$\mathcal{N}\left( {0,\mathrm{{Id}}}\right)$</span> with high probability for all <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo>∈</mo><mi>ℱ</mi></mrow></math></template>$f \in \mathcal{F}$</span> requires <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>d</mi></mrow><mrow><mi>ω</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mn>1</mn><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></msup></mrow></math></template>${d}^{\omega \left( 1\right) }$</span> time and/or samples.</blockquote></figure></details><details class="drawer grading"><summary>Scoring criteria (0–4)</summary><ul class="rubric"><li><b>0</b><span>The introduction merely asserts novelty or contradicts its own claim of a new capability.</span></li><li><b>1</b><span>The change is clear, but the closest relevant method or a comparison under matched conditions is missing.</span></li><li><b>2</b><span>The introduction explains a specific change from related work under comparable conditions. Routine refinements, component swaps and local gains in performance or efficiency reach at most this level.</span></li><li class="current" aria-current="true"><b>3</b><span>The passages identify prior work, a hard requirement or fundamental cost it faced (or a task it could not perform), and a comparable result that removes the requirement or cost or achieves that task. A new internal step or better speed or accuracy alone is insufficient.</span></li><li><b>4</b><span>The passages identify a common limit of a class of approaches, the conditions and matched results. Crossing that limit enables a previously infeasible class of capabilities, overturns a general conclusion or changes feasibility by an order of magnitude.</span></li></ul><p class="rubric-note">Half points require evidence beyond the lower level and one specific gap to the next level.</p></details></article><article class="panel" id="intro-mechanism" tabindex="-1"><div class="item-head"><h3>② How the mechanism works</h3></div><p class="delta"><b>2.5 / 4</b> · 0.63 above the accepted mean</p><p><span class="label">Main concern</span>The introduction describes reducing weights while preserving low-order moments. The cited passages leave a gap between one-dimensional moment matching and a high-dimensional hard instance that stays small.</p><p class="action"><span class="label">Suggested revision</span>After the moment-preserving construction, explain how the high-dimensional embedding satisfies the network size limit.</p><details class="drawer citations"><summary>Source passages (4)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 0–239"><span class="block" title="Introduction block">I0049</span></figcaption><blockquote>[DKS17] showed that if <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>D</mi></mrow></math></template>$D$</span> ’s moments match those of <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>𝒩</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mrow><mn>0</mn><mo>,</mo><mn>1</mn></mrow><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></math></template>$\mathcal{N}\left( {0,1}\right)$</span> up to some degree <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>m</mi></mrow></math></template>$m$</span> , then under mild conditions, any SQ algorithm for this task requires at least <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>d</mi></mrow><mrow><mi>Ω</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mi>m</mi><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></msup></mrow></math></template>${d}^{\Omega \left( m\right) }$</span> queries (Lemma 3.3).</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–115"><span class="block" title="Introduction block">I0061</span></figcaption><blockquote>It is not hard to ensure the existence of such <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></template>$f$</span> with essentially infinite weights (Corollary 4.2 and Lemma 4.4).</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–193"><span class="block" title="Introduction block">I0063</span></figcaption><blockquote>We design and analyze a certain ODE which defines a one-parameter family of perturbations to <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></template>$f$</span> , such that the low-degree moments of the corresponding pushforwards remain unchanged over time.</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–209"><span class="block" title="Introduction block">I0064</span></figcaption><blockquote>By evolving along this family over an inverse-polynomial time scale, we obtain a network with polynomially bounded weights whose pushforward matches the low-degree moments of <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>𝒩</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mrow><mn>0</mn><mo>,</mo><mn>1</mn></mrow><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></math></template>$\mathcal{N}\left( {0,1}\right)$</span> .</blockquote></figure></details><p class="tip">For ②, explain how the evaluation distinguishes competing explanations, which assumptions the theorem needs, or how the observations rule out confounders. Avoid inventing a mechanism to raise the score.</p><details class="drawer grading"><summary>Scoring criteria (0–4)</summary><ul class="rubric"><li><b>0</b><span>It names a component, goal or slogan, or the stated effect runs counter to the claim.</span></li><li><b>1</b><span>The change and expected effect are clear, but the key link between them is missing.</span></li><li><b>2</b><span>The explanation connects the old limitation, the change and its expected effect. A coherent account of a conventional mechanism suffices.</span></li><li class="current" aria-current="true"><b>2.5</b><span>The passages meet level 2 and go further, with one specific requirement left for level 3.</span></li><li><b>3</b><span>The passages explain how the limitation arises, what changed and the effect. They also explain how this avoids a specific central trade-off or give a control that distinguishes the mechanism from a concrete alternative.</span></li><li><b>4</b><span>The level 3 account also explains a departure from conventional expectations. A discriminating result, necessity argument or counterexample shows why this particular step determines the outcome.</span></li></ul><p class="rubric-note">Half points require evidence beyond the lower level and one specific gap to the next level.</p></details></article><article class="panel" id="intro-support" tabindex="-1"><div class="item-head"><h3>③ Evidence for the claim</h3></div><p class="delta"><b>3 / 4</b> · 1.19 above the accepted mean</p><p><span class="label">Main concern</span>The result establishes a worst-case hard family in the SQ model. General computational intractability and a matching upper bound remain open.</p><p class="action"><span class="label">Suggested revision</span>Give the output dimensions and error conditions separately for the learning lower bound and Gaussian testing result. Cite the corresponding theorem numbers.</p><details class="drawer citations"><summary>Source passages (4)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 0–282"><span class="block" title="Introduction block">I0026</span></figcaption><blockquote>We show there is no polynomial-time statistical query (SQ) algorithm which can learn the distribution of <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mi>g</mi><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></math></template>$f\left( g\right)$</span> , when <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi><mo>∼</mo><mi>𝒩</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mrow><mn>0</mn><mo>,</mo><mrow><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">d</mi></mrow></mrow></mrow><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></math></template>$g \sim \mathcal{N}\left( {0,\mathrm{{Id}}}\right)$</span> and each output coordinate of <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></template>$f$</span> is a one-hidden-layer neural networks of logarithmic hidden size.</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–158"><span class="block" title="Introduction block">I0032</span></figcaption><blockquote>- For all <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo>∈</mo><mi>ℱ</mi><mo>,</mo><msub><mrow><mi>d</mi></mrow><mrow><mrow><mrow><mi mathvariant="normal">T</mi><mi mathvariant="normal">V</mi></mrow></mrow></mrow></msub><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mrow><mi>𝒩</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mrow><mn>0</mn><mo>,</mo><mrow><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">d</mi></mrow></mrow></mrow><mo stretchy="true" fence="true" form="postfix">)</mo></mrow><mo>,</mo><msub><mrow><mi>D</mi></mrow><mrow><mi>f</mi></mrow></msub></mrow><mo stretchy="true" fence="true" form="postfix">)</mo></mrow><mo>=</mo><mi>Ω</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mn>1</mn><mo stretchy="true" fence="true" form="postfix">)</mo></mrow><mo>,</mo><msup><mrow></mrow><mrow><mn>1</mn></mrow></msup></mrow></math></template>$f \in \mathcal{F},{\mathrm{d}}_{\mathrm{{TV}}}\left( {\mathcal{N}\left( {0,\mathrm{{Id}}}\right) ,{D}_{f}}\right) = \Omega \left( 1\right) ,{}^{1}$</span></blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–119"><span class="block" title="Introduction block">I0033</span></figcaption><blockquote>- Every output coordinate of <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></template>$f$</span> is a sum of <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>O</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mrow><mi>log</mi><mi>d</mi><mo>/</mo><mi>log</mi><mi>log</mi><mi>d</mi></mrow><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></math></template>$O\left( {\log d/\log \log d}\right)$</span> ReLUs, with poly(d)-bounded weights.</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–223"><span class="block" title="Introduction block">I0034</span></figcaption><blockquote>- Any <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mrow><mi>S</mi><mi>Q</mi></mrow></mrow></math></template>${SQ}$</span> algorithm which can distinguish between <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi>D</mi></mrow><mrow><mi>f</mi></mrow></msub></mrow></math></template>${D}_{f}$</span> and <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>𝒩</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mrow><mn>0</mn><mo>,</mo><mrow><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">d</mi></mrow></mrow></mrow><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></math></template>$\mathcal{N}\left( {0,\mathrm{{Id}}}\right)$</span> with high probability for all <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mo>∈</mo><mi>ℱ</mi></mrow></math></template>$f \in \mathcal{F}$</span> requires <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msup><mrow><mi>d</mi></mrow><mrow><mi>ω</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mn>1</mn><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></msup></mrow></math></template>${d}^{\omega \left( 1\right) }$</span> time and/or samples.</blockquote></figure></details><details class="drawer grading"><summary>Scoring criteria (0–4)</summary><ul class="rubric"><li><b>0</b><span>There is no testable finding, or the result directly contradicts the central claim.</span></li><li><b>1</b><span>An observation, number or theorem is named. Missing details about the subject, comparison or conditions prevent a judgment about the claim.</span></li><li><b>2</b><span>A result or proposition supports a routine conclusion in a bounded setting. The main comparison is clear, though controls or generalization remain limited.</span></li><li class="current" aria-current="true"><b>3</b><span>The scope, matching comparison or proposition, and result are explicit. The passages also give a discriminating control for a major confounder, a clear limit on applicability or a counterexample that tests the central conclusion.</span></li><li><b>4</b><span>The explicit scope and limits match evidence that rules out the strongest alternative. This can be a discriminating control plus independent confirmation in a substantially different setting, or a result under explicit assumptions with a tight bound, necessary condition or counterexample.</span></li></ul><p class="rubric-note">Half points require evidence beyond the lower level and one specific gap to the next level.</p></details></article><article class="panel" id="intro-leverage" tabindex="-1"><div class="item-head"><h3>④ Significance and impact</h3></div><p class="delta"><b>2 / 4</b> · 0.02 above the accepted mean</p><p><span class="label">Main concern</span>The SQ obstruction persists even when the learner may output any approximating distribution. The introduction leaves its verifiable downstream implications across different tasks unclear.</p><p class="action"><span class="label">Suggested revision</span>Specify which SQ learners the lower bound rules out, including their tolerance and query budget.</p><details class="drawer citations"><summary>Source passages (4)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 0–132"><span class="block" title="Introduction block">I0009</span></figcaption><blockquote>The learner is given <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>n</mi></mrow></math></template>$n$</span> samples from <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>D</mi></mrow></math></template>$D$</span> , and their goal is to output the description of some distribution which is close to <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>D</mi></mrow></math></template>$D$</span> .</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–282"><span class="block" title="Introduction block">I0026</span></figcaption><blockquote>We show there is no polynomial-time statistical query (SQ) algorithm which can learn the distribution of <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mi>g</mi><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></math></template>$f\left( g\right)$</span> , when <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>g</mi><mo>∼</mo><mi>𝒩</mi><mrow><mo stretchy="true" fence="true" form="prefix">(</mo><mrow><mn>0</mn><mo>,</mo><mrow><mrow><mi mathvariant="normal">I</mi><mi mathvariant="normal">d</mi></mrow></mrow></mrow><mo stretchy="true" fence="true" form="postfix">)</mo></mrow></mrow></math></template>$g \sim \mathcal{N}\left( {0,\mathrm{{Id}}}\right)$</span> and each output coordinate of <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><mi>f</mi></mrow></math></template>$f$</span> is a one-hidden-layer neural networks of logarithmic hidden size.</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–250"><span class="block" title="Introduction block">I0036</span></figcaption><blockquote>Note this implies hardness even of improperly learning such pushforwards: not only is it hard to recover the parameters of the network or output a network close to the underlying distribution <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi>D</mi></mrow><mrow><mi>f</mi></mrow></msub></mrow></math></template>${D}_{f}$</span> , but it is hard to learn any distribution close</blockquote></figure><figure class="citation"><figcaption class="citation-head" title="Characters 0–14"><span class="block" title="Introduction block">I0037</span></figcaption><blockquote>to <span class="fr-math"><template shadowrootmode="open"><math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><mrow><msub><mrow><mi>D</mi></mrow><mrow><mi>f</mi></mrow></msub></mrow></math></template>${D}_{f}$</span> .</blockquote></figure></details><details class="drawer grading"><summary>Scoring criteria (0–4)</summary><ul class="rubric"><li><b>0</b><span>It claims importance, priority or a record score without identifying who faces which constraint.</span></li><li><b>1</b><span>A concrete difficulty is clear. The affected users, the consequences or how the improvement reaches users remain uncertain.</span></li><li class="current" aria-current="true"><b>2</b><span>The introduction connects a specific problem, the people affected and a direct benefit within this task, implementation or a narrow range of conditions.</span></li><li><b>3</b><span>The passages identify distinct problems or users facing the same recurring bottleneck and give a verifiable downstream result or a precise general condition guaranteeing a capability. Lists of uses, expected benefits or better scores on the same task are insufficient.</span></li><li><b>4</b><span>In addition to level 3, the passages specify meaningful downstream work the old constraint prevented and why or when it becomes feasible. They also show success in a substantially different setting or a bounded guarantee that transfers across a class of problems. Field size or the magnitude of a gain alone is insufficient.</span></li></ul><p class="rubric-note">Half points require evidence beyond the lower level and one specific gap to the next level.</p></details></article></div></section><section aria-labelledby="body-heading"><div class="section-head"><h2 id="body-heading">Body review checklist</h2><button type="button" class="quiet" data-standards data-standards-target="why-body-unscored" aria-haspopup="dialog" aria-controls="standards">Why are body findings unscored?</button></div><div class="risk-list"><article class="risk high" id="risk-promise_match-1" data-level="high" tabindex="-1"><div class="heading-meta"><span class="level" title="High risk (could undermine the central claim)">High risk</span><span class="muted">Evidence for the stated claims</span><span class="refs-badges"><span class="block" title="Body block">B0056</span></span></div><h3>Does duplicating output coordinates preserve the claimed Gaussian indistinguishability?</h3><p class="risk-explanation">If increasing dimension this way changes the testing problem, the higher-dimensional claim needs a separate argument.</p><p class="risk-action"><b>What to check</b> State the learning lower bound and high-dimensional Gaussian testing result separately. Check the latter’s assumptions for the joint distribution after duplicating coordinates.</p><details class="drawer citations" open><summary>Source passages (1)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 1549–1611"><span class="block" title="Body block">B0056</span></figcaption><blockquote>by a padding argument (i.e. by duplicating output coordinates)</blockquote></figure></details></article><article class="risk minor" id="risk-robustness-1" data-level="minor" tabindex="-1"><div class="heading-meta"><span class="level" title="Minor issue (clarify the text or correct a typo)">Minor issue</span><span class="muted">Robustness and ablations</span><span class="refs-badges"><span class="block" title="Body block">B0132</span></span></div><h3>For which noise scales and moment orders does separation persist after smoothing?</h3><p class="risk-action"><b>What to check</b> Include the dependence of the noise scale on the moment order in the bound. State the result for fixed noise scales separately.</p><details class="drawer citations"><summary>Source passages (1)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 12–80"><span class="block" title="Body block">B0132</span></figcaption><blockquote>we convolve a suitable scaling of the pushforward by a thin Gaussian</blockquote></figure></details></article><article class="risk minor" id="risk-rigor-1" data-level="minor" tabindex="-1"><div class="heading-meta"><span class="level" title="Minor issue (clarify the text or correct a typo)">Minor issue</span><span class="muted">Rigor of the argument or design</span><span class="refs-badges"><span class="block" title="Body block">B0107</span></span></div><h3>Rigor of the argument or design</h3><p class="risk-explanation">The diagonal factors in the rewrite of equation (2) may appear in reverse order. The text only establishes where the issue might arise.</p><p class="risk-action"><b>What to check</b> Substitute the simplified velocity expression back into the same constraint and check the initial condition. If the order is a typo, correct it and explain why the later bounds still hold.</p><details class="drawer citations"><summary>Source passages (1)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 228–253"><span class="block" title="Body block">B0107</span></figcaption><blockquote>Then (2) is equivalent to</blockquote></figure></details></article><article class="risk external" id="risk-rigor-2" data-level="external" tabindex="-1"><div class="heading-meta"><span class="level" title="Details outside the main text">External detail</span><span class="muted">Rigor of the argument or design</span><span class="refs-badges"><span class="block" title="Body block">B0116</span></span></div><h3>Rigor of the argument or design</h3><p class="risk-explanation">The argument for invertibility and continuity refers to a supplementary proof. The main text omits that step.</p><p class="risk-action"><b>What to check</b> Give the supplementary lemma number and state the assumptions needed to invoke it in the main text.</p><details class="drawer citations"><summary>Source passages (1)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 458–482"><span class="block" title="Body block">B0116</span></figcaption><blockquote>Fact 2.1, see supplement</blockquote></figure></details></article><article class="risk external" id="risk-comparators_cost-1" data-level="external" tabindex="-1"><div class="heading-meta"><span class="level" title="Details outside the main text">External detail</span><span class="muted">Fair comparisons and hidden costs</span><span class="refs-badges"><span class="block" title="Body block">B0030</span></span></div><h3>Fair comparisons and hidden costs</h3><p class="risk-explanation">The comparison to earlier two-hidden-layer results refers to the supplement for the transfer from a supervised to an unsupervised lower bound.</p><p class="risk-action"><b>What to check</b> Locate the reduction and compare network sizes and query tolerances for the two settings side by side.</p><details class="drawer citations"><summary>Source passages (1)</summary><figure class="citation"><figcaption class="citation-head" title="Characters 659–760"><span class="block" title="Body block">B0030</span></figcaption><blockquote>(see supplement) that this lower bound immediately implies a lower bound for the unsupervised problem</blockquote></figure></details></article></div></section><details class="audit" id="audit"><summary>Technical audit and receipts</summary><p class="receipt">Manuscript 6a0e7009973d6159266fffd6</p><p class="receipt">I = Introduction · B = Body · A = Archived introduction</p><div class="table-scroll"><table><thead><tr><th scope="col">Scope</th><th scope="col">Anonymity</th><th scope="col">Completeness</th></tr></thead><tbody><tr><td>Introduction</td><td>Verified archive checks and provenance</td><td>Verified archive checks and provenance</td></tr><tr><td>Body</td><td>Verified archive checks and provenance</td><td>Verified archive checks and provenance</td></tr></tbody></table></div><p class="receipt">Introduction — The archived anonymous manuscript passed the original input checks.</p><p class="receipt">Introduction — This example translates the original scores and reservations and the editor-prepared revision advice and review questions into English.</p><p class="receipt">Body — The corresponding paper and figures passed the archive checks.</p><p class="receipt">Body — The review uses the original body block IDs.</p><p class="receipt">Body — Exact quotation matches and judgment accuracy are assessed separately.</p><p class="receipt">Verified 24 text citations and 0 figure citations by block and file hash. Failed checks — 0. Each use counts separately. Verification checks where a passage appears. You decide whether it supports the reader’s conclusion.</p><p class="receipt">Each row shows the original receipt. The total includes only new usage and charges for this run.</p><div class="table-scroll"><table><thead><tr><th scope="col">Stage</th><th scope="col">Source</th><th scope="col">Model</th><th scope="col">Input tokens</th><th scope="col">Output tokens</th><th scope="col">Cost</th></tr></thead><tbody><tr><td>Introduction</td><td>Archived receipt · Batch</td><td>gpt-6.2-sol / medium</td><td>7624 (cache reads 3729, writes 3892)</td><td>1271</td><td title="$0.01140945">$0.01</td></tr><tr><td>Claim selection</td><td>Archived receipt · Batch</td><td>gpt-6.2-sol / medium</td><td>3978 (cache reads 0, writes 3975)</td><td>491</td><td title="$0.00742675">&lt;$0.01</td></tr><tr><td>Body review</td><td>Archived receipt · Batch</td><td>gpt-6.2-sol / medium</td><td>24317 (cache reads 1658, writes 22656)</td><td>2103</td><td title="$0.0389209">$0.04</td></tr><tr><td>New charges this run</td><td>—</td><td>—</td><td>0 (cache reads 0, writes 0)</td><td>0</td><td title="$0">$0.00</td></tr></tbody></table></div></details></main><dialog id="standards" aria-labelledby="standards-title"><div class="modal-head"><h2 id="standards-title">Rubric and evidence</h2><button type="button" class="modal-close" data-close autofocus aria-label="Close rubric">Close</button></div><div class="modal-body"><h3>1. What the review measures</h3><p>The review examines the scientific claim in the introduction and the evidence in the body. Writing style and formatting do not affect the score.</p><p><strong>Introduction score (0–16)</strong> All four dimensions assess the same central claim using only passages from the introduction.</p><ul class="method-dimensions"><li><p><strong>① Advance</strong> What can the authors do beyond the closest prior work?</p></li><li><p><strong>② Mechanism</strong> Why does this change address the earlier limitation?</p></li><li><p><strong>③ Evidence</strong> Do the reported results support the full scope of the claim?</p></li><li><p><strong>④ Impact</strong> Who faces this constraint, and what becomes possible when it is lifted?</p></li></ul><p>Each read scores four equally weighted dimensions from 0 to 4 in half-point steps. A 2 marks a sound incremental advance. A 3 requires a substantial contribution backed by the cited passages. A 4 is reserved for rare breakthroughs. Four scores of 2 give 8/16. Accepted papers averaged 7.86/16.</p><p>Open “Scoring criteria (0–4)” under each recommendation to compare the evidence with the score levels. Half points require evidence beyond the lower level and one specific gap to the next level.</p><p><strong>Body review (unscored)</strong> The four checks cover Robustness and ablations, Rigor of the argument or design, Fair comparisons and hidden costs, Evidence for the stated claims. Each finding includes a next step and one of four labels High risk / Minor issue / External detail / No clear gap.</p><h3>2. How the review works</h3><ol class="method-steps"><li><p><strong>Screen and number the text</strong> By default, local processing removes front-page names and affiliations, acknowledgments and references, and masks email addresses and project links. The reader receives only screened blocks (I for introduction, B for body). If the reader recognizes the specific paper, it abstains and the read is marked missing.</p></li><li><p><strong>Score the introduction</strong> The default reader uses gpt-6.2-sol with medium reasoning and the frozen V1 rubric without seeing the body. For one central claim it records four reservations, then selects passages, explains each judgment and assigns a score. Claims of priority, SOTA labels and the number of benchmarks earn no credit on their own. From v1.2.0, at least three of four independent reads must be valid to report a mean. The read closest to the four dimension means supplies the default claim and advice. A warning marks scores that straddle 2 or span at least one point. Older reports retain their single-read scores.</p></li><li><p><strong>Check the body independently</strong> A separate step extracts 1–3 claims from the introduction, each linked to a passage. The body reader checks the claims without seeing the introduction score.</p></li><li><p><strong>Verify the evidence</strong> Each quotation must match a unique, verbatim span in a numbered block of the screened text. The report stores its character offsets. Only whole introduction excerpts with substantive text may include redaction markers. Claim and body quotations must avoid them. A joined line break can be restored only from a unique source match. Half points require a one-sentence explanation. Dimension ③ needs a citation for the claim scope and, for a score of 2 or above, a result citation. The program checks the format and excerpt IDs. Each withheld module includes a reason. If the introduction fails input checks, the body cannot be checked.</p></li></ol><h3>3. What the studies found</h3><p>These historical results describe the original review instructions. The English response instructions have not been independently validated.</p><h4 id="why-body-unscored" tabindex="-1">Ranking accepted and rejected submissions</h4><p><strong>Introduction rubric accuracy of 72.3%</strong> Each pair included an accepted and a rejected anonymous submission from the same edition of ICLR or NeurIPS. The same model scored 71.2% reading the full paper directly and 66.9% reading the introduction directly, both below the introduction rubric. Ranking the accepted paper higher earns one point, a tie earns half and chance averages 50%.</p><p>The retired body risk sum ranked 65.4% of pairs correctly. A holistic body score reached 67.1%, both below the introduction rubric. Body findings can include correctable typos. They guide revision and do not reduce the introduction score.</p><figure class="evidence-chart"><figcaption>How often each method ranked the accepted paper higher</figcaption><div class="bars"><div class="bar-row active"><span class="bar-label">Introduction rubric</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="72.3%" height="36%" rx="3"/><line x1="50%" x2="50%" y1="0" y2="100%" class="chance-line"/></svg><span class="bar-value">72.3%</span></div><div class="bar-row"><span class="bar-label">Direct full-paper score</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="71.2%" height="36%" rx="3"/><line x1="50%" x2="50%" y1="0" y2="100%" class="chance-line"/></svg><span class="bar-value">71.2%</span></div><div class="bar-row"><span class="bar-label">Direct introduction score</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="66.9%" height="36%" rx="3"/><line x1="50%" x2="50%" y1="0" y2="100%" class="chance-line"/></svg><span class="bar-value">66.9%</span></div><div class="bar-row"><span class="bar-label">Body risk sum (retired)</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="65.4%" height="36%" rx="3"/><line x1="50%" x2="50%" y1="0" y2="100%" class="chance-line"/></svg><span class="bar-value">65.4%</span></div><div class="bar-row"><span class="chance-label">50% chance</span></div></div><p class="figure-note">All four methods scored 111 anonymous manuscripts, yielding 420 accepted–rejected pairs from the same conference editions.</p></figure><h4>Comparing reference groups</h4><p>With the same model, accepted papers averaged 7.86, above the 6.78 mean for rejected papers. For 2023–2025 published papers, the means decreased across tiers (CCF-A 8.24 → CCF-B 7.71 → CCF-C 7.19 → Outside CCF 6.16). All groups used the same introduction model and rubric. Counts and means include only complete four-dimension scores out of 16.</p><div class="table-scroll"><table><thead><tr><th scope="col">Reference group</th><th scope="col">Scored papers</th><th scope="col">Mean total</th><th scope="col">Source</th></tr></thead><tbody><tr><td>Accepted</td><td>254</td><td>7.86</td><td>Anonymous ICLR and NeurIPS submissions pooled from two blind evaluations.</td></tr><tr><td>Rejected</td><td>78</td><td>6.78</td><td>Anonymous ICLR and NeurIPS submissions pooled from two blind evaluations.</td></tr><tr><td>CCF-A</td><td>27</td><td>8.24</td><td>Introductions from papers published in 2023–2025.</td></tr><tr><td>CCF-B</td><td>29</td><td>7.71</td><td>Introductions from papers published in 2023–2025.</td></tr><tr><td>CCF-C</td><td>29</td><td>7.19</td><td>Introductions from papers published in 2023–2025.</td></tr><tr><td>Outside CCF</td><td>28</td><td>6.16</td><td>Introductions from papers published in 2023–2025.</td></tr></tbody></table></div><ul><li><p><strong>Percentiles and ties</strong> The overview counts accepted papers strictly below your score and reports ties separately. Historical single-read scores use half-point steps. At the 90th percentile (9.5/16), 211 of 254 papers scored lower and 19 tied. A score of 9.5 therefore ranks higher than 83.1% of accepted papers.</p></li><li><p><strong>CCF sample sizes</strong> Each tier started with 30 papers. Means exclude recognized manuscripts and those with invalid text or unverifiable citations. These small, cross-disciplinary samples give only a rough comparison.</p></li></ul><h4>Checking whether citations support judgments</h4><p>The program locates quotations in the source. An independent model separately checked whether the cited passages alone supported each sampled judgment.</p><figure class="evidence-chart"><figcaption>Share of judgments supported by the cited passages</figcaption><div class="bars"><div class="bar-row active"><span class="bar-label">Introduction scores</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="90.6%" height="36%" rx="3"/></svg><span class="bar-value">90.6%</span></div><div class="bar-row active"><span class="bar-label">Body findings</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="89%" height="36%" rx="3"/></svg><span class="bar-value">89.0%</span></div><div class="bar-row"><span class="bar-label">Direct introduction score</span><svg class="bar-track" aria-hidden="true" focusable="false"><rect class="bar-bg" y="32%" width="100%" height="36%" rx="3"/><rect class="bar-fill" y="32%" width="12.5%" height="36%" rx="3"/></svg><span class="bar-value">12.5%</span></div></div><p class="figure-note">Supported judgments among those checked were 174/192 for individual introduction scores, 170/191 for body findings and 6/48 for direct introduction scores. The samples and denominators differ.</p></figure><p>The passages supported 90.6% of introduction scores and 89.0% of body findings. The direct introduction score had 12.5% support. Roughly one in ten rubric scores and body findings lacked sufficient support. Expand the cited passages to check the reasoning yourself.</p><h3>4. Limits and interpretation</h3><ul><li><p><strong>Read the evidence even after averaging</strong> On 200 held-out manuscripts, the estimated 95% error half-width fell from 1.09 points for one read to 0.47 for four. Differences of at least one point fell from 26.2% to 1.7%. About half of the papers triggered a warning. The three-way revision recommendation changed in 14.2% of paired four-read assessments.</p></li><li><p><strong>Use the score to revise the introduction</strong> On the held-out set, within-edition ranking accuracy was 64.4% for accepted versus rejected papers and 43.0% for Oral versus Poster. Correlation with early human ratings was −0.011. The introduction alone cannot establish experimental strength, proof validity or novelty against outside work.</p></li><li><p><strong>Acceptance probabilities remain unknown</strong> The introduction rubric ranked 72.3% of accepted–rejected pairs correctly. In a separate test of 252 anonymous ICLR 2026 submissions, gpt-6.2-astra used the same rubric and ranked Oral above Poster in 60.8% of pairs. The models and comparison groups differed. Neither study predicts the outcome for an individual paper.</p></li><li><p><strong>Mechanism scores need context</strong> Evaluations, resources and theory papers may score lower on ② because their contribution takes a different form. Review the specific concern before revising.</p></li><li><p><strong>Verify high-risk findings</strong> Notation errors and unclear wording can trigger a high-risk label. Use the cited passage and suggested check to decide whether the issue affects the central claim.</p></li></ul></div></dialog><script type="text/javascript">(() => {
   // Navigation wraps differently with narrow windows and larger system fonts.
   const nav = document.querySelector(".section-nav");
   const measureNav = () => {
@@ -213,8 +550,10 @@ dialog::backdrop { background: #17262688; }
   const expand = document.querySelector("[data-expand]");
   function updateExpand() {
     const allOpen = drawers.length > 0 && drawers.every(d => d.open);
-    expand.textContent = allOpen ? "− Evidence" : "+ Evidence";
-    expand.setAttribute("aria-label", allOpen ? "Collapse evidence" : "Expand evidence");
+    const zh = document.documentElement.lang === "zh-CN";
+    expand.textContent = (allOpen ? "− " : "+ ") + (zh ? "证据" : "Evidence");
+    expand.setAttribute("aria-label", zh ? (allOpen ? "收起证据" : "展开证据") :
+      (allOpen ? "Collapse evidence" : "Expand evidence"));
     expand.setAttribute("aria-expanded", String(allOpen));
     expand.disabled = !drawers.length;
   }
@@ -224,6 +563,7 @@ dialog::backdrop { background: #17262688; }
     updateExpand();
   });
   drawers.forEach(d => d.addEventListener("toggle", updateExpand));
+  expand.addEventListener("language", updateExpand);
   updateExpand();
 
   // Open enclosing disclosures before the browser scrolls to a linked promise.
@@ -289,4 +629,912 @@ dialog::backdrop { background: #17262688; }
     }
   });
 })();
-</script></body></html>
+</script><script type="application/json" id="reader-data">{"key":"7e068d60dd7cf0bf24cb62ac","body":"ready","units":null,"partial":false,"locations":{},"total":10.5,"dimensions":{"advance":3,"mechanism":2.5,"support":3,"leverage":2},"reads":[],"representative":null,"profiles":[{"id":"accepted","label":"Accepted","n":254,"total_mean":7.860236,"dims":[2.204724,1.870079,1.805118,1.980315]},{"id":"rejected","label":"Rejected","n":78,"total_mean":6.782051,"dims":[1.884615,1.615385,1.423077,1.858974]},{"id":"A","label":"CCF-A","n":27,"total_mean":8.240741,"dims":[2.148148,2.092593,2.055556,1.944444]},{"id":"B","label":"CCF-B","n":29,"total_mean":7.706897,"dims":[2.189655,1.896552,1.551724,2.068966]},{"id":"C","label":"CCF-C","n":29,"total_mean":7.189655,"dims":[2.017241,1.931034,1.310345,1.931034]},{"id":"outside","label":"Outside CCF","n":28,"total_mean":6.160714,"dims":[1.625,1.5,1.142857,1.892857]}]}</script><script type="text/javascript">(() => {
+"use strict";
+// The original HTML owns the text, citations, math and long-form disclosures.
+// All reader scripts share a single closure in the self-contained document.
+const $ = id => document.getElementById(id);
+const all = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+  "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+})[c]);
+const full = document.querySelector("main");
+const data = JSON.parse($("reader-data").textContent);
+const app = document.createElement("div");
+const sheet = document.createElement("dialog");
+app.id = "reader";
+sheet.id = "reader-sheet";
+sheet.setAttribute("aria-labelledby", "sheet-title");
+const firstLabel = $("read-tab")?.textContent;
+const prefs = "prebuttal.display";
+const reviewKey = "prebuttal.review." + data.key;
+function read(key) {
+  try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }
+}
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; }
+}
+const system = matchMedia("(prefers-color-scheme: dark)");
+const saved = read(prefs);
+let zh = ["zh", "en"].includes(saved?.lang) ? saved.lang === "zh" : /^zh\b/i.test(navigator.language);
+let mode = ["dark", "light"].includes(saved?.mode) ? saved.mode : "auto";
+const t = (en, cn) => zh ? cn : en;
+const reading = () => t(firstLabel, "初读");
+const fmt = n => Number(n).toLocaleString("en", {maximumFractionDigits: 2});
+const count = (n, noun, cn) => t(n + " " + noun + (n === 1 ? "" : "s"), n + " " + cn);
+const stored = read(reviewKey);
+const reviewed = new Set(Array.isArray(stored) ? stored : []);
+const drafts = new Map();
+const logo = '<svg viewBox="0 0 32 32" width="29" height="29" fill="none" aria-hidden="true"><path d="M2.5 5C8 4 12 5 15 8V28C12 25 8.5 24.3 2.5 25Z" fill="#B34E2E"/><path d="M17 8C20 5 24 4 29.5 5V25C23.5 24.3 20 25 17 28Z" fill="#CA6540"/><path d="M7 10.5q2.2 0 5 1.4M7 15q2.2 0 5 1.4m8-4.5q2.8-1.4 5-1.4M20 16.4q2.8-1.4 5-1.4" stroke="#fff8eb" stroke-width="1.7" stroke-linecap="round"/></svg>';
+const icons = {
+  find: "M17.5 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M15.4 15.4l6 6",
+  help: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4.4 2.65Q12 12.3 12 14m0 3v.1",
+  arrow: "M4 12h16m-6-6 6 6-6 6",
+  back: "M20 12H4m6-6-6 6 6 6",
+  right: "m9 6 6 6-6 6",
+  left: "m15 6-6 6 6 6",
+  down: "m6 9 6 6 6-6",
+  check: "m4.5 12.5 5 5 10-11",
+  x: "m6 6 12 12M6 18 18 6",
+  info: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 11v6m0-10v.15",
+  list: "M8 6h13M8 12h13M8 18h13M3 6h.1M3 12h.1M3 18h.1",
+  book: "M12 6c-3-2-6-2-10-2v15c4 0 7 0 10 2 3-2 6-2 10-2V4c-4 0-7 0-10 2zm0 0v15",
+  copy: "M9 9h12v12H9zM5 15H3V3h12v2",
+  source: "m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16",
+  note: "M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-6 4V5a1 1 0 0 1 1-1zm4 5h8m-8 4h5",
+  edit: "m4 16 12-12a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3L8 20l-5 1zm10-10 4 4M13 20h8",
+  expand: "M15 4h5v5M9 20H4v-5M4 9V4h5m6 16h5v-5",
+};
+const ico = (name, size = 17) =>
+  `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[name]}"/></svg>`;
+const button = (action, content, label = "", cls = "") =>
+  `<button type="button" class="${cls}" data-do="${esc(action)}"
+   ${label ? `title="${esc(label)}" aria-label="${esc(label)}"` : ""}>${content}</button>`;
+const iconButton = (action, name, label) => button(action, ico(name), label, "square");
+const link = (anchor, label) => `<a href="#${esc(anchor)}">${label} ${ico("right", 14)}</a>`;
+const afterLabel = node => node?.lastChild?.textContent.trim() || "";
+
+// Read each rendered annotation once. An excerpt remains an excerpt even when
+// there is no separate sequential reading in the saved report.
+const units = [];
+const notes = [];
+const revisions = [];
+function unit(label, source, kind) {
+  const item = {id: units.length, label, source, kind, text: source.textContent, entries: []};
+  units.push(item);
+  return item;
+}
+function annotate(place, item) {
+  const entry = {updates: [], ...item, place, id: notes.length};
+  place.entries.push(entry);
+  notes.push(entry);
+  return entry;
+}
+for (const source of all(".fr-unit", full)) {
+  const place = unit(source.dataset.unit, source, "intro");
+  for (const node of all(".fr-note", source.parentNode)) {
+    const number = node.dataset.number;
+    const mark = source.querySelector(`[aria-describedby~="${node.id}"]`);
+    annotate(place, {
+      number, anchor: node.id, node, text: node.querySelector(".thought").textContent,
+      type: node.classList[1], quote: mark?.textContent || "", updates: all(".update", node),
+    });
+  }
+}
+const paragraphs = units.length;
+const observations = notes.length;
+function passage(figure, kind) {
+  const label = figure.querySelector(".block").textContent;
+  const source = figure.querySelector("blockquote");
+  return units.find(u => u.kind === kind && u.label === label && u.text === source.textContent)
+    || unit(label, source, kind);
+}
+if (!paragraphs) {
+  for (const figure of all(".intro-grid .citations .citation", full)) passage(figure, "excerpt");
+}
+for (const node of all("article.risk", full)) {
+  const evidence = all(".citation", node);
+  const [label, quote] = data.locations[node.id] || [];
+  const match = units.find(u => u.kind === "intro" && u.label === label && u.text.includes(quote));
+  const place = match || (evidence.length && passage(evidence[0], "body"));
+  if (!place) continue;
+  const title = node.querySelector("h3").textContent;
+  const question = node.querySelector(".risk-explanation")?.textContent;
+  const cited = evidence[0]?.querySelector("mark");
+  let offset = 0;
+  if (cited && !match) {
+    // A second occurrence in a context must not jump to the first.
+    const range = document.createRange();
+    range.setStart(cited.parentElement, 0);
+    range.setEndBefore(cited);
+    offset = range.toString().length;
+  }
+  revisions.push(annotate(place, {
+    number: revisions.length + 1, anchor: node.id, node, title, question,
+    text: afterLabel(node.querySelector(".risk-action")), type: "revision", level: node.dataset.level,
+    evidence, quote: match ? quote : cited?.textContent || place.text,
+    offset: match ? place.text.indexOf(quote) : offset,
+  }));
+}
+for (const u of units) {
+  u.entries.sort((a, b) => u.text.indexOf(a.quote) - u.text.indexOf(b.quote));
+}
+const order = units.flatMap(u => u.entries);
+const isEdit = n => n.type === "revision";
+const labels = () => ({
+  revision: t("Revision", "修订"), question: t("Question", "疑问"),
+  assumption: t("Assumption", "假设"), understanding: t("Understanding", "理解"),
+  high: t("High risk", "高风险"), minor: t("Minor issue", "轻微"),
+  external: t("External detail", "外部细节"),
+  intro: t("Introduction", "引言"), body: t("Body evidence", "正文证据"),
+  excerpt: t("Introduction excerpts", "引言摘录"),
+});
+const noteName = n => labels()[n.type] + " " + n.number;
+const locationName = u => labels()[u.kind] + " · " + u.label;
+const progress = () => {
+  const done = revisions.filter(n => reviewed.has(n.anchor)).length;
+  return t(`${done} of ${revisions.length} reviewed`, `已读 ${done} / ${revisions.length} 条`);
+};
+const coverage = () => (data.partial ? t("Partial · ", "部分完成 · ") : "") +
+  t(`${paragraphs} of ${data.units} units`, `${paragraphs} / ${data.units} 个单元`);
+const dimensionNames = () => ({
+  advance: t("Advance", "创新性"), mechanism: t("Mechanism", "机制"),
+  support: t("Evidence", "证据"), leverage: t("Impact", "影响力"),
+});
+const groupName = p => esc(t(p.label, {
+  accepted: "已录用", rejected: "未录用", outside: "非 CCF",
+}[p.id] || p.label));
+const toggles = all("input[data-profile]", full);
+const selected = () => data.profiles.filter((p, i) => toggles[i].checked);
+const comparisonKey = "prebuttal.groups." + data.key;
+const previousGroups = read(comparisonKey);
+for (const toggle of toggles) {
+  if (Array.isArray(previousGroups)) toggle.checked = previousGroups.includes(toggle.dataset.profile);
+  toggle.addEventListener("change", () => save(comparisonKey, selected().map(p => p.id)));
+}
+if (Array.isArray(previousGroups)) toggles[0]?.dispatchEvent(new Event("change"));
+const scoreLabel = () => t("Introduction score", "引言评分");
+
+function claim() {
+  const text = full.querySelector("#overview .claim")?.textContent;
+  if (!text) return "";
+  const reads = data.reads.length;
+  const cut = text.search(/(?<=[。！？])|(?<=[.!?])\s+(?=[A-Z“"])/);
+  const lead = cut < 0 ? text : text.slice(0, cut);
+  return `<section class="result">
+    <div class="between"><h2>${t("Main result", "主要主张")}</h2>
+      ${reads ? `<small>${t(`Read ${data.representative} of ${reads}`, `第 ${data.representative} / ${reads} 次评读`)}</small>` : ""}
+    </div>
+    <blockquote lang="en"><p>${esc(lead)}</p>${cut < 0 ? "" : `<p>${esc(text.slice(cut))}</p>`}</blockquote>
+    <div class="row">
+      ${$("claims") ? link("claims", t("Compare claims", "对比主张")) : ""}
+      ${link("intro-support", t("View sources", "查看引文"))}
+    </div>
+  </section>`;
+}
+
+function checklist() {
+  const ready = data.body === "ready";
+  const body = data.body !== "not_requested";
+  const first = revisions.find(n => !reviewed.has(n.anchor));
+  const empty = !body ? t("Body review was not requested.", "未请求正文检查。")
+    : ready ? t("No body findings to review.", "正文检查未发现待处理问题。")
+    : t("Body review incomplete.", "正文检查未完成。");
+  const rows = revisions.map(n => {
+    const done = reviewed.has(n.anchor);
+    const title = n.title === n.node.querySelector(".heading-meta .muted").textContent && n.question
+      ? n.question : n.title;
+    return `<a class="task ${done ? "done" : ""}" href="#priority-${n.number}">
+      <b>${done ? ico("check") : n.number + "."}</b>
+      <span>${esc(title)}<small>${esc(locationName(n.place))} · ${labels()[n.level]}</small></span>
+      ${n === first ? `<strong>${t("Start", "开始")} ${ico("arrow")}</strong>` : ico("right")}</a>`;
+  }).join("");
+  return `<section class="tasks">
+    <div class="between"><h1>${t("Where to revise", "从哪里改起")}</h1>
+      ${rows ? `<small>${progress()}</small>` : ""}</div>
+    ${rows || `<p>${empty}</p>`}
+    <div class="between">
+      ${body ? link("body-heading", ready ? t("All body checks", "全部正文检查") : t("See why", "查看原因")) : ""}
+      ${link("priorities", t("Review priorities", "检查优先级"))}
+    </div>
+  </section>`;
+}
+
+function scorebar(label, n, max, id, href) {
+  const row = `<span>${label}</span><i><i style="width:${100 * n / max}%"></i></i><span>${fmt(n)}</span>`;
+  return href ? `<a href="#${href}" class="meter ${id}">${row}</a>` :
+    `<div class="meter ${id}">${row}</div>`;
+}
+function scores() {
+  if (data.total == null) return `<section class="total">
+    <h2>${t("Introduction score unavailable", "引言暂无评分")}</h2>
+    <p>${esc(full.querySelector("#overview .no-data")?.textContent)}</p>
+    ${link("audit", t("Check the audit", "查看检查记录"))}</section>`;
+  const valid = data.reads.filter(n => n != null);
+  const dims = Object.entries(data.dimensions);
+  const floor = Math.min(...Object.values(data.dimensions));
+  const tied = dims.filter(([, score]) => score === floor);
+  const low = tied.length === 1 ? tied[0][0] : null;
+  const names = dimensionNames();
+  const hint = low && afterLabel($("intro-" + low).querySelector(".action"));
+  const caveat = full.querySelector("#overview > .muted");
+  const warning = caveat ? t(caveat.textContent, "英文评分提示词与历史 V1 评分的可比性尚未验证。" +
+    (caveat.textContent.includes("Codex") ? "Codex CLI 和 API 的评分等价性也尚未验证。" : ""))
+    : t("Historical scores give context only. They cannot predict acceptance.", "历史分数仅供参考，无法预测是否录用。");
+  return `<section class="total">
+    <div class="between"><h2>${scoreLabel()}</h2>
+      <a href="#scores"><strong>${fmt(data.total)}</strong> / 16</a></div>
+    ${valid.length ? `<div class="between"><small>${t(`Mean of ${valid.length} reads`, `${valid.length} 次有效评读的均分`)}</small>
+      <small>${t("Range", "范围")} ${fmt(Math.min(...valid))}–${fmt(Math.max(...valid))}</small></div>` : ""}
+  </section>
+  <section class="reference">
+    <div class="between"><small>${t("Mean scores", "平均分")} / 16</small>
+      ${button("compare", t("Compare scores", "分数组间对比") + ico("right", 14))}</div>
+    <div id="means">${means()}</div>
+    <small>${esc(warning)}</small>
+  </section>
+  <section class="criteria">
+    <div class="between"><small>${t("Criteria", "评分维度")}</small><small>${t("Out of 4", "满分 4 分")}</small></div>
+    ${dims.map(([key, n]) => scorebar(names[key], n, 4, key === low ? "lowest" : "", "intro-" + key)).join("")}
+    <h3>${t("Introduction feedback", "引言修改建议")}</h3>
+    ${low ? link("intro-" + low, `<span><b>${names[low]} · </b>${esc(hint)}</span>`)
+      : link("intro-heading", t("See feedback for all four criteria", "查看四个维度的建议"))}
+  </section>`;
+}
+function means() {
+  return scorebar(t("This paper", "本文"), data.total, 16, "current-score") +
+    selected().map(p => scorebar(groupName(p), p.total_mean, 16, "group-" + p.id)).join("");
+}
+function comparison() {
+  const choices = data.profiles.map((p, i) =>
+    `<label class="group-${p.id}"><input type="checkbox" data-group="${i}" ${toggles[i].checked ? "checked" : ""}>
+      ${groupName(p)} <small>(${p.n})</small></label>`).join("");
+  show(t("Compare scores", "分数组间对比"), `<div class="groups">${choices}</div>
+    <div id="plot"></div>${link("scores", t("Group sources and limitations", "各组来源与局限"))}`);
+  plot();
+}
+function plot() {
+  const groups = selected();
+  const label = t("This paper", "本文");
+  const rows = Object.entries(data.dimensions).map(([key, value], i) =>
+    `<div class="meter current-score"><span>${dimensionNames()[key]}</span><i>
+      ${groups.map(p => `<em class="group-${p.id}" style="left:${25 * p.dims[i]}%"></em>`).join("")}
+      <b style="left:${25 * value}%"></b></i><span>${fmt(value)}</span></div>`).join("");
+  const values = (title, nums) => `<div><b>${title}</b>${nums.map(n => `<span>${esc(n)}</span>`).join("")}</div>`;
+  $("plot").innerHTML = `<h3>${label} · ${t("Scores out of 4", "各项满分 4 分")}</h3>${rows}
+    <div class="matrix">
+    ${values("", [...Object.values(dimensionNames()), t("Total", "合计")])}
+    ${values(label, [...Object.values(data.dimensions), data.total].map(fmt))}
+    ${groups.map(p => values(groupName(p), [...p.dims, p.total_mean].map(fmt))).join("")}</div>`;
+}
+function overview() {
+  const status = firstLabel ? `<section class="between">
+    ${link(observations ? "read" : "first-read", `<b>${reading()}</b> ${count(observations, "note", "条批注")}`)}
+    <a href="#first-read"><small>${coverage()} ${ico("info", 14)}</small></a></section>` : "";
+  return `<div id="desk" role="main">
+    <div>${checklist()}${claim()}</div><div>${scores()}${status}</div>
+  </div>`;
+}
+const small = matchMedia("(max-width: 830px) and (min-height: 481px), (max-width: 559px)");
+let active = [], priority = false, locked = false, current, frame;
+const sequence = () => priority ? revisions : order;
+const pin = n => isEdit(n) ? ico("edit", 12) + n.number : (n.type === "question" ? "? " :
+  n.type === "assumption" ? "A " : "") + n.number;
+const currentNote = () => active[0];
+const marker = n => $("pin-" + n.id);
+const placeNode = u => $("unit-" + u.id);
+const target = n => marker(n)?.previousElementSibling?.closest(".ink") || marker(n) || placeNode(n.place);
+
+// Preserve the existing formula layout, including its plain text copy layer.
+// cloneNode does not copy the declarative shadow roots used for MathML.
+function copySource(source) {
+  const copy = source.cloneNode(true);
+  const formulas = all(".fr-math", source);
+  all(".fr-math", copy).forEach((span, i) => {
+    const root = formulas[i].shadowRoot;
+    if (root && !span.shadowRoot) {
+      const shadow = span.attachShadow({mode: "open"});
+      for (const node of root.childNodes) shadow.append(node.cloneNode(true));
+    }
+  });
+  return copy;
+}
+
+function addPin(n, where) {
+  const el = document.createElement("button");
+  el.id = "pin-" + n.id;
+  el.dataset.pick = n.id;
+  el.dataset.badge = isEdit(n) ? "✎ " + n.number :
+    (n.type === "question" ? "? " : n.type === "assumption" ? "A " : "") + n.number;
+  el.className = "marker " + n.type;
+  el.title = noteName(n);
+  el.setAttribute("aria-label", el.title);
+  where.after(el);
+}
+
+// Split text nodes only at the edges of a citation. Keep equations atomic.
+// A shared span opens every associated note. Its individual pins stay separate.
+function markRevision(copy, n) {
+  const start = n.offset;
+  if (start < 0 || !n.quote) return;
+  const end = start + n.quote.length;
+  const walker = document.createTreeWalker(copy, NodeFilter.SHOW_TEXT);
+  let at = 0, last;
+  const parts = [];
+  for (let text = walker.nextNode(); text && at < end; text = walker.nextNode()) {
+    const offset = at;
+    at += text.length;
+    if (at > start && !text.parentElement.closest(".sr")) parts.push({text, offset});
+  }
+  for (const {text, offset} of parts) {
+    const math = text.parentElement.closest(".fr-math, .fr-scan");
+    let piece = math || text;
+    if (!math) {
+      if (end < offset + text.length) text.splitText(end - offset);
+      if (start > offset) piece = text.splitText(start - offset);
+    }
+    const mark = document.createElement("span");
+    mark.dataset.ink = n.id;
+    mark.className = "ink revision";
+    piece.replaceWith(mark);
+    mark.append(piece);
+    last = mark;
+  }
+  if (last) addPin(n, last);
+}
+
+function paintUnit(u) {
+  const copy = copySource(u.source);
+  copy.removeAttribute("data-unit");
+  copy.classList.remove("fr-unit");
+  copy.classList.add("passage");
+  for (const el of all("[id]", copy)) el.removeAttribute("id");
+  for (const p of all(".pin", copy)) p.replaceWith(...p.childNodes);
+  for (const mark of all("mark", copy)) {
+    const refs = mark.getAttribute("aria-describedby")?.split(" ") || [];
+    const hits = u.entries.filter(n => refs.includes(n.anchor));
+    if (!hits.length) {
+      mark.replaceWith(...mark.childNodes);
+      continue;
+    }
+    mark.removeAttribute("aria-describedby");
+    mark.className = "ink";
+    mark.dataset.ink = hits.map(n => n.id).join(" ");
+    for (const n of hits.reverse()) addPin(n, mark);
+  }
+  copy.normalize();
+  for (const n of u.entries.filter(isEdit)) markRevision(copy, n);
+  for (const n of u.entries) {
+    if (!copy.querySelector("#pin-" + n.id)) {
+      const end = document.createElement("span");
+      copy.append(end);
+      addPin(n, end);
+    }
+  }
+  placeNode(u).append(copy);
+}
+
+function manuscript() {
+  const rows = units.map((u, i) => {
+    const heading = u.kind === units[i - 1]?.kind ? "" :
+      `<div class="between paper-title"><h1>${labels()[u.kind]}</h1>
+        ${u.kind === "intro" ? link("first-read", reading() + " · " + coverage()) : ""}</div>`;
+    return `${heading}<div class="paragraph" id="unit-${i}">
+      ${button("source-" + i, esc(u.label) + ico(u.entries.length ? "note" : "book", 12),
+        locationName(u), "margin-id")}</div>`;
+  }).join("");
+  return `<div id="workspace" role="main" class="${notes.length ? "" : "quiet-reading"}">
+    <div class="toolrow">
+      ${button("contents", ico("list") + `<b id="place"></b>` + ico("down", 13), t("Passages", "段落目录"))}
+      ${button("follow", ico("back") + t("Follow text", "跟随原文"))}
+      ${button("guide", ico("info") + t("Key", "标注说明"), "", "wide")}
+      ${notes.length ? button("notes", ico("note") + t("All notes", "全部批注"), "", "wide") +
+        button("restore", ico("note") + t("Show notes", "显示批注")) : ""}
+      ${button("source", ico("source") + `<span class="wide">${t("Source", "源文本")}</span>`, t("Source text", "源文本"))}
+    </div>
+    <div id="paper-scroll" tabindex="0" role="region" aria-label="${t("Manuscript", "原文")}">
+      <div class="pages">${rows}</div></div>
+    ${notes.length ? `<div id="feedback" role="complementary" aria-label="${t("Feedback", "反馈")}">
+      <div id="rail"></div><div id="stream"></div><div id="foot"></div></div>` : ""}
+  </div>`;
+}
+function visibleNotes() {
+  const pane = $("paper-scroll").getBoundingClientRect();
+  const line = pane.top + pane.height * .32;
+  let closest = Infinity;
+  for (const u of units) {
+    const r = placeNode(u).getBoundingClientRect();
+    const distance = Math.max(r.top - line, line - r.bottom, 0);
+    if (distance < closest) { current = u; closest = distance; }
+  }
+  if (locked && currentNote()) current = currentNote().place;
+  $("place").textContent = current.label;
+  const visible = order.filter(n => {
+    const r = target(n).getBoundingClientRect();
+    return r.bottom > pane.top && r.top < pane.bottom;
+  });
+  const nearest = visible.reduce((a, n) => {
+    const distance = item => Math.abs(marker(item).getBoundingClientRect().top - line);
+    return !a || distance(n) < distance(a) ? n : a;
+  }, null);
+  return {visible, nearest};
+}
+function followText() {
+  cancelAnimationFrame(frame);
+  frame = requestAnimationFrame(() => {
+    if (!$("paper-scroll")) return;
+    const {visible, nearest} = visibleNotes();
+    if (!notes.length) return;
+    if (!visible.includes(currentNote())) locked = false;
+    if (!locked) {
+      active = nearest ? [nearest] : [];
+      priority = false;
+    }
+    renderFeedback(visible);
+  });
+}
+
+function selectNotes(items, byPriority = false, scroll = true) {
+  if (!items.length) return;
+  active = items;
+  locked = true;
+  priority = byPriority;
+  const n = currentNote();
+  $("workspace").classList.remove("quiet-reading");
+  const pane = $("paper-scroll");
+  if (scroll) {
+    const paragraph = placeNode(n.place).getBoundingClientRect();
+    const fits = paragraph.height + 32 <= pane.clientHeight;
+    const start = fits ? paragraph.top - 16 : target(n).getBoundingClientRect().top - pane.clientHeight * .25;
+    pane.scrollTop += start - pane.getBoundingClientRect().top;
+  }
+  const {visible} = visibleNotes();
+  renderFeedback(visible);
+}
+function jump(u) {
+  const pane = $("paper-scroll");
+  pane.scrollTop += placeNode(u).getBoundingClientRect().top - pane.getBoundingClientRect().top - 20;
+  locked = false;
+  followText();
+}
+function step(delta) {
+  const list = sequence();
+  const n = list[list.indexOf(currentNote()) + delta];
+  if (!n) return;
+  const fromRail = $("rail").contains(document.activeElement);
+  selectNotes([n], priority);
+  if (fromRail) {
+    const action = delta > 0 ? "next" : "prev";
+    const button = $("rail").querySelector(`[data-do="${action}"]`) || $("rail").querySelector("button");
+    button.focus({preventScroll: true});
+  }
+}
+function bindPaper() {
+  for (const u of units) paintUnit(u);
+  $("paper-scroll").addEventListener("scroll", followText, {passive: true});
+  $("paper-scroll").addEventListener("click", event => {
+    if (event.target.closest("button") || !getSelection().isCollapsed) return;
+    const hits = new Set();
+    for (let el = event.target; el; el = el.parentElement) {
+      if (el.dataset?.ink) el.dataset.ink.split(" ").forEach(id => hits.add(notes[id]));
+    }
+    if (hits.size) selectNotes([...hits], false, false);
+  });
+}
+function summaryRow(n) {
+  return button("pick-" + n.id, `<b class="${n.type}">${pin(n)}</b>
+    <span>${esc(n.text)}</span><small>${esc(n.place.label)}</small>`, noteName(n) + " · " + n.text, "summary-row");
+}
+function detail(n, compact) {
+  const edit = isEdit(n);
+  const same = n.place.entries.filter(other => !isEdit(other));
+  const related = n.node.querySelector(".related")?.textContent;
+  const actions = edit ? button("evidence-" + n.id, ico("book", 14) +
+    t("Evidence", "证据") + " (" + n.evidence.length + ")") +
+    (same.length ? button("related-" + n.id, ico("note", 14) + reading() + " (" + same.length + ")", "", "question") : "") : "";
+  const title = edit ? esc(n.title) : "";
+  return `<section class="detail ${n.type}" data-detail="${n.id}">
+    <div class="row"><b class="badge">${pin(n)}</b><b>${labels()[n.type]}</b>
+      ${edit ? `<small>${labels()[n.level]}</small>` : ""}
+      ${compact ? button("pick-" + n.id, (edit ? t("View revision", "查看修订") : t("View note", "查看批注")) + ico("right", 14))
+        : button("locate-" + n.id, esc(n.place.label) + ico("right", 14))}</div>
+    ${actions && !compact ? `<div class="row actions">${actions}</div>` : ""}
+    ${title && !compact ? `<h3>${title}</h3>` : ""}
+    <p class="thought">${esc(n.text)}</p>
+    ${!compact && n.question ? `<p class="context">${esc(n.question)}</p>` : ""}
+    ${compact ? "" : (related ? `<small>${esc(related)}</small>` : "") + n.updates.map(update =>
+      `<div class="update-row">${button("jump-" + units.findIndex(u => u.label === update.dataset.at),
+        esc(update.querySelector("h4").textContent) + ico("arrow", 14))}
+        <p>${esc(update.querySelector("p").textContent)}</p></div>`).join("") +
+      `<div class="more">${link(n.anchor, t("Full report", "完整报告"))}</div>`}
+  </section>`;
+}
+function rail(n) {
+  const index = sequence().indexOf(n);
+  const text = priority ? t("Revisions", "修订") : t("Notes", "批注");
+  const title = active.length > 1 ? n.place.label + " · " + count(active.length, "note", "条批注") :
+    text + (n ? ` · ${index + 1} / ${sequence().length}` : "");
+  return button("notes", title + ico("down", 14)) +
+    (index > 0 ? iconButton("prev", "left", t("Previous", "上一条")) : "") +
+    (index + 1 < sequence().length ? iconButton("next", "right", t("Next", "下一条")) : "") +
+    iconButton("expand", "expand", t("Resize feedback", "调整反馈高度")) +
+    iconButton("collapse", "down", t("Hide feedback", "收起反馈"));
+}
+function reviewFooter(n) {
+  if (!n || !isEdit(n) || active.length > 1) return "";
+  return `<label><input type="checkbox" id="reviewed" ${reviewed.has(n.anchor) ? "checked" : ""}>
+    <span>${t("Mark reviewed", "标为已读")}<small>${progress()}</small></span></label>
+    ${button("draft", ico("edit") + t("Try edit", "试改"), "", "primary")}`;
+}
+function renderFeedback(visible) {
+  const note = currentNote();
+  const list = active.length > 1 || small.matches || priority ? active :
+    order.filter(n => visible.includes(n) || active.includes(n));
+  const stream = $("stream");
+  const signature = [priority, locked, ...active.map(n => n.id), "/", ...list.map(n => n.id)].join(",");
+  if (stream.dataset.key !== signature) {
+    stream.dataset.key = signature;
+    for (const el of all("[data-ink], [data-pick]", $("paper-scroll"))) {
+      const ids = (el.dataset.ink ?? el.dataset.pick).split(" ");
+      const on = active.some(n => ids.includes(String(n.id)));
+      el.classList.toggle("chosen", on);
+      if (el.matches("button")) el.setAttribute("aria-pressed", String(on));
+    }
+    $("rail").innerHTML = rail(note);
+    $("foot").innerHTML = reviewFooter(note);
+    stream.style.removeProperty("padding-top");
+    stream.innerHTML = list.map(n => active.includes(n) ? detail(n, !locked || active.length > 1) :
+      summaryRow(n)).join("") || button("notes", t("No notes here · All notes", "此处没有批注 · 查看全部"));
+    for (const section of all(".detail", stream)) {
+      const n = notes[section.dataset.detail];
+      if (!isEdit(n)) section.querySelector(".thought").replaceWith(copySource(n.node.querySelector(".thought")));
+    }
+    const chosen = stream.querySelector(".detail");
+    stream.scrollTop = chosen ? chosen.offsetTop - Math.max(0, (stream.clientHeight - chosen.offsetHeight) / 2) : 0;
+  }
+  app.querySelector('[data-do="follow"]').hidden = !locked;
+  syncLine();
+}
+function syncLine() {
+  const line = $("feedback");
+  const n = currentNote();
+  if (!line || !n || active.length > 1 || small.matches || !line.offsetWidth) {
+    line?.style.removeProperty("--line");
+    $("stream")?.style.removeProperty("padding-top");
+    return;
+  }
+  const rect = marker(n).getBoundingClientRect();
+  const y = rect.top + rect.height / 2 - line.getBoundingClientRect().top;
+  line.style.setProperty("--line", y + "px");
+  line.style.setProperty("--tint", isEdit(n) ? "var(--teal)" : "var(--rust)");
+  const stream = $("stream");
+  const card = stream.querySelector(".detail");
+  if (card) {
+    // Align the active response only in spare space. Never push another
+    // summary offscreen or scroll a long response while it is being read.
+    const top = parseFloat(getComputedStyle(stream).paddingTop);
+    const last = stream.lastElementChild;
+    const available = stream.clientHeight - (last.offsetTop + last.offsetHeight - top) - 16;
+    const shift = rect.top - stream.getBoundingClientRect().top - card.offsetHeight / 2 - (card.offsetTop - top);
+    stream.style.paddingTop = Math.max(16, Math.min(available, shift)) + "px";
+  }
+}
+const root = document.documentElement;
+let view, position = 0, homeY = 0;
+const titles = () => ({
+  home: t("Overview", "总览"), paper: t("Manuscript", "原文"), full: t("Full report", "完整报告"),
+});
+const modes = () => ({
+  auto: t("System", "跟随系统"), light: t("Light", "浅色"), dark: t("Dark", "深色"),
+});
+function theme() {
+  root.dataset.theme = mode === "auto" ? (system.matches ? "dark" : "light") : mode;
+  root.dataset.mode = mode;
+}
+function display() {
+  root.lang = t("en", "zh-CN");
+  theme();
+  // Only translate interface elements. Never replace arbitrary text in a report.
+  for (const [selector, cn] of [
+    ['a[href="#overview"]', "概览"], ['a[href="#intro-heading"]', "引言"],
+    ['.nav-links a[href="#body-heading"]', "正文"], ['.nav-links a[href="#audit"]', "审计"],
+    [".mast .info", "评分标准与证据"], ["#score-tab", "引言评分"], ["#read-tab", "初读"],
+    ["#intro-heading", "引言修改建议"], ["#body-heading", "正文检查清单"],
+    ["#priorities h2", "优先检查"], ["#audit > summary", "技术审计和记录"],
+    [".read-head h2", "引言"], [".action > .label", "修改建议"],
+    [".risk-action b", "检查建议"], [".panel > p:not(.action) > .label", "主要疑虑"],
+    [".read-comparison > summary", "对比各次评读与证据"],
+    [".claim-tools > a", "查看引言引文"], ["#claims > summary", data.total == null ? "正文核查的主张" : "对比主张"],
+    [".section-head .quiet", "为什么正文检查不计分？"],
+    [".variation > h3", "评分差异"],
+    [".grading > summary", "评分标准（0–4）"],
+  ]) {
+    for (const el of all(selector, full)) {
+      el.dataset.en ??= el.textContent;
+      el.textContent = t(el.dataset.en, cn);
+    }
+  }
+  for (const el of all(".citations > summary", full)) {
+    el.dataset.en ??= el.textContent;
+    el.textContent = t(el.dataset.en, el.dataset.en.replace("Source passages", "引文"));
+  }
+  full.querySelector("[data-expand]").dispatchEvent(new Event("language"));
+}
+function header() {
+  const tabs = Object.entries(titles()).filter(([id]) => id !== "paper" || units.length);
+  const themeTitle = t("Appearance", "外观") + " · " + modes()[mode];
+  const finder = t("Find", "查找");
+  return `<header id="reader-head"><div>
+    <a href="#home" class="wordmark" aria-label="Prebuttal">${logo}<span>Prebuttal</span></a>
+    <div role="navigation" aria-label="${t("Report views", "报告视图")}">
+      ${tabs.map(([id, label]) => `<a href="#${id}" ${view === id ? 'aria-current="page"' : ""}>${label}</a>`).join("")}
+    </div>
+    <div class="tools">
+      ${button("find", ico("find") + `<span>${finder} <kbd>⌘ K</kbd></span>`, finder)}
+      ${button("language", t("中文", "EN"), t("切换到中文", "Switch to English"))}
+      ${button("theme", `<i aria-hidden="true"></i>`, themeTitle)}
+      ${button("help", ico("help") + `<span>${t("Help", "帮助")}</span><b>•••</b>`, t("Help and settings", "帮助与设置"))}
+    </div></div></header>`;
+}
+function show(title, content) {
+  sheet.innerHTML = `<div class="between"><h2 id="sheet-title">${esc(title)}</h2>
+    ${iconButton("close", "x", t("Close", "关闭"))}</div><div class="sheet-body">${content}</div>`;
+  if (!sheet.open) sheet.showModal();
+  sheet.scrollTop = 0;
+}
+function appearance() {
+  return `<div class="appearance">${Object.entries(modes()).map(([value, label]) =>
+    `<button type="button" data-do="mode-${value}" aria-pressed="${value === mode}">${label}</button>`).join("")}</div>`;
+}
+function help() {
+  show(t("Help and settings", "帮助与设置"), `<h3>${t("Appearance", "外观")}</h3>${appearance()}
+    <p>${t("Language changes the controls. Paper text, review evidence and audit records stay in their original language.",
+      "语言切换只影响界面。论文、评审原文、证据及审计记录保留原始语言。")}</p>
+    <p>${esc(full.querySelector(".mast .caption").textContent)}</p>
+    <div class="row">${button("find", ico("find") + t("Find", "查找") + " · ⌘ / Ctrl K")}
+    ${button("print", t("Print full report", "打印完整报告"))}
+    ${link("audit", t("Technical audit", "技术审计"))}</div>
+    ${notes.length ? button("guide", ico("info") + t("Annotation key", "标注说明")) : ""}`);
+}
+function guide() {
+  show(t("Annotation key", "标注说明"), `<p><b class="revision">${ico("edit")} ${labels().revision}</b>
+    ${t("Body checks link to their cited passages.", "正文检查定位到所引用的段落。")}</p>
+    ${firstLabel ? `<p class="question"><b>? ${labels().question} · A ${labels().assumption}</b></p>
+      <p>${t("Select a number for one note, or select the shared highlight to read both.",
+        "点击编号查看单条批注，点击重叠的高亮原文同时查看多条反馈。")}</p>` : ""}
+    <p>${t("Start on the overview to follow revision priority. Select a passage to follow manuscript order.",
+      "从总览进入，按修订优先级浏览。点选原文，按批注顺序浏览。")}</p>
+    ${firstLabel ? link("first-read", reading() + " · " + coverage()) : ""}`);
+}
+
+function search() {
+  const title = t("Find passages and feedback", "查找段落与反馈");
+  show(title, `<input id="find-text" type="search" aria-label="${title}" placeholder="${title}">
+    <div id="matches"></div>`);
+  const field = $("find-text");
+  const results = [
+    ...units.map(u => ["jump-" + u.id, u.label, u.text]),
+    ...order.map(n => ["pick-" + n.id, noteName(n), [n.title, n.question, n.text].filter(Boolean).join(" ")]),
+    ...all(".intro-grid .panel, .clear-entry", full).map(n => ["", n.id, n.textContent]),
+  ];
+  function update() {
+    const q = field.value.trim().toLowerCase();
+    const matches = results.flatMap(([action, key, text]) => {
+      const at = text.toLowerCase().indexOf(q);
+      if (at < 0 && !key.toLowerCase().includes(q)) return [];
+      const snippet = `<b>${esc(key)}</b> ${esc(text.slice(Math.max(0, at - 42), at + 115))}`;
+      return action ? button(action, snippet) : link(key, snippet);
+    });
+    $("matches").innerHTML = matches.join("") || t("No matches", "未找到结果");
+  }
+  field.addEventListener("input", update);
+  field.focus();
+  update();
+}
+function evidence(n) {
+  show(noteName(n) + " · " + t("Evidence", "证据"), `<div id="passages"></div>${link(n.anchor, titles().full)}`);
+  for (const figure of n.evidence) $("passages").append(copySource(figure));
+}
+function draft(n) {
+  show(t("Try edit", "试改"), `<p>${esc(n.text)}</p>
+    <textarea id="draft-text" rows="9" aria-label="${t("Draft", "试改内容")}">${esc(drafts.get(n.id) ?? n.place.text)}</textarea>
+    <p>${t("This draft lasts until you reload or close the page. The report stays unchanged.",
+      "试改内容仅保留到刷新或关闭网页，原报告不变。")}</p>
+    ${button("copy", ico("copy") + t("Copy draft", "复制草稿"))} <span id="copy-status" role="status"></span>`);
+  $("draft-text").oninput = event => drafts.set(n.id, event.target.value);
+}
+async function copyDraft() {
+  const field = $("draft-text");
+  const status = $("copy-status");
+  field.select();
+  try {
+    await navigator.clipboard.writeText(field.value);
+    status.textContent = t("Copied", "已复制");
+  } catch {
+    status.textContent = t("Press Ctrl+C or ⌘C to copy", "请按 Ctrl+C 或 ⌘C 复制");
+  }
+}
+// The original fragment IDs remain valid for bookmarks, links and printing.
+function route(refresh = false) {
+  sheet.close();
+  const hash = location.hash.slice(1);
+  const [, dest, number] = /^(priority|entry|passage)-(\d+)$/.exec(hash) || [null, hash];
+  const picked = dest === "priority" ? revisions[number - 1] :
+    dest === "entry" ? notes[number] : dest === "read" ? notes[0] : null;
+  const previous = view;
+  if (view === "home") homeY = window.scrollY;
+  if (view === "paper") position = $("paper-scroll").scrollTop;
+  const paper = units.length && (picked || hash === "paper" || dest === "passage");
+  view = paper ? "paper" : !hash || hash === "home" ? "home" : "full";
+  if (view === "full" && previous === "full" && !refresh && hash !== "full") return;
+  const y = window.scrollY;
+  const next = header() + (view === "home" ? overview() : paper ? manuscript() : "");
+  full.hidden = view !== "full";
+  root.dataset.view = view;
+  app.innerHTML = next;
+  if (view === "paper") {
+    bindPaper();
+    $("paper-scroll").scrollTop = position;
+    if (refresh && active.length) renderFeedback(visibleNotes().visible);
+    else if (picked) selectNotes([picked], dest === "priority");
+    else if (dest === "passage" && units[number]) jump(units[number]);
+    else followText();
+  } else if (view === "home") {
+    window.scrollTo(0, homeY);
+  } else if (refresh) {
+    window.scrollTo(0, y);
+  } else if (hash === "full") {
+    $("score-tab")?.click();
+    window.scrollTo(0, 0);
+  } else {
+    const target = $(hash);
+    if (target && full.contains(target)) {
+      requestAnimationFrame(() => target.scrollIntoView({block: target.matches("aside, mark") ? "center" : "start"}));
+    }
+  }
+}
+function navigate(id) {
+  sheet.close();
+  if (location.hash === "#" + id) route();
+  else location.hash = id;
+}
+function pick(n) {
+  sheet.close();
+  if (view === "paper") selectNotes([n]);
+  else navigate("entry-" + n.id);
+}
+function handle(event) {
+  const link = event.target.closest("a");
+  if (link) {
+    if (sheet.open) sheet.close();
+    if (link.hash === location.hash) route();
+    return;
+  }
+  const el = event.target.closest("[data-do], [data-pick]");
+  if (!el) return;
+  if (el.dataset.pick) return selectNotes([notes[el.dataset.pick]], false, false);
+  const [name, arg] = el.dataset.do.split("-");
+  const n = currentNote();
+  const workspace = $("workspace");
+  switch (name) {
+    case "close": sheet.close(); break;
+    case "help": help(); break;
+    case "find": search(); break;
+    case "print": sheet.close(); window.print(); break;
+    case "theme": show(t("Appearance", "外观"), appearance()); break;
+    case "mode": {
+      mode = arg;
+      theme();
+      save(prefs, {lang: t("en", "zh"), mode});
+      sheet.close();
+      const control = app.querySelector('[data-do="theme"]');
+      control.title = t("Appearance", "外观") + " · " + modes()[mode];
+      control.setAttribute("aria-label", control.title);
+      break;
+    }
+    case "language": {
+      const anchor = n && view === "paper" ? marker(n).getBoundingClientRect().top : null;
+      const offset = $("stream")?.scrollTop;
+      const tall = workspace?.classList.contains("tall");
+      const quiet = workspace?.classList.contains("quiet-reading");
+      zh = !zh;
+      save(prefs, {lang: t("en", "zh"), mode});
+      display();
+      route(true);
+      if (view === "paper") {
+        $("workspace").classList.toggle("tall", tall);
+        $("workspace").classList.toggle("quiet-reading", quiet);
+        if (anchor != null) $("paper-scroll").scrollTop += marker(n).getBoundingClientRect().top - anchor;
+        if (offset != null) $("stream").scrollTop = offset;
+        followText();
+      }
+      app.querySelector('[data-do="language"]').focus({preventScroll: true});
+      break;
+    }
+    case "compare": comparison(); break;
+    case "guide": guide(); break;
+    case "evidence": evidence(notes[arg]); break;
+    case "draft": draft(n); break;
+    case "copy": copyDraft(); break;
+    case "source": {
+      const u = units[arg] || current;
+      show(locationName(u), `<div class="source-view">${esc(u.text)}</div>`);
+      break;
+    }
+    case "contents":
+      show(t("Passages", "段落目录"), units.map(u => button("jump-" + u.id,
+        `<b>${esc(u.label)}</b><span>${esc(u.text)}</span>`, "", "summary-row")).join(""));
+      break;
+    case "notes":
+      show(t("All notes", "全部批注"), order.map(summaryRow).join(""));
+      break;
+    case "related":
+      show(reading(), notes[arg].place.entries.filter(x => !isEdit(x)).map(summaryRow).join(""));
+      break;
+    case "pick": pick(notes[arg]); break;
+    case "locate": selectNotes([notes[arg]], priority); break;
+    case "jump":
+      sheet.close();
+      if (view === "paper") jump(units[arg]);
+      else navigate("passage-" + arg);
+      break;
+    case "prev": step(-1); break;
+    case "next": step(1); break;
+    case "follow": locked = false; followText(); break;
+    case "expand":
+      workspace.classList.remove("quiet-reading");
+      workspace.classList.toggle("tall");
+      followText();
+      break;
+    case "restore":
+    case "collapse": {
+      const closed = workspace.classList.toggle("quiet-reading");
+      const toggle = app.querySelector('[data-do="collapse"]');
+      const label = closed ? t("Show feedback", "展开反馈") : t("Hide feedback", "收起反馈");
+      toggle.title = label;
+      toggle.setAttribute("aria-label", label);
+      followText();
+      break;
+    }
+  }
+}
+sheet.addEventListener("close", () => {
+  if (!sheet.open) sheet.replaceChildren();
+});
+sheet.addEventListener("change", event => {
+  const toggle = toggles[event.target.dataset.group];
+  if (toggle) {
+    toggle.click();
+    plot();
+    $("means").innerHTML = means();
+  }
+});
+app.addEventListener("change", event => {
+  if (event.target.id !== "reviewed") return;
+  const n = currentNote();
+  if (event.target.checked) reviewed.add(n.anchor);
+  else reviewed.delete(n.anchor);
+  const stored = save(reviewKey, [...reviewed]);
+  $("foot").querySelector("small").textContent = stored ? progress() : t("This session only", "仅本次有效");
+});
+sheet.addEventListener("click", event => {
+  if (event.target !== sheet) return handle(event);
+  const r = sheet.getBoundingClientRect();
+  if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) sheet.close();
+});
+app.addEventListener("click", handle);
+document.addEventListener("keydown", event => {
+  if (document.querySelector("dialog[open]") || event.defaultPrevented) return;
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    search();
+  }
+});
+window.addEventListener("hashchange", () => route());
+window.addEventListener("resize", () => { if (view === "paper") followText(); });
+system.addEventListener("change", theme);
+document.body.prepend(app);
+document.body.append(sheet);
+display();
+route();
+})();</script></body></html>

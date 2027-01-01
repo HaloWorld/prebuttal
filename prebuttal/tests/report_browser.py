@@ -8,7 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 
 def check_report(page):
-    page.goto(Path("pdf/report.html").resolve().as_uri())
+    page.goto(Path("pdf/report.html").resolve().as_uri() + "#full")
     expect(page.locator("header.mast .caption")).to_contain_text("Introduction protocol en-v1")
     expect(page.locator("#overview")).to_contain_text("English scoring prompt has not been validated")
     expect(page.get_by_role("heading", name="What to check first")).to_be_visible()
@@ -59,7 +59,7 @@ def check_report(page):
     expect(kept.locator(".risk-action")).to_be_visible()
     expect(kept.locator("blockquote").first).to_be_visible()
 
-    page.goto(Path("tex/report.html").resolve().as_uri())
+    page.goto(Path("tex/report.html").resolve().as_uri() + "#full")
     expect(page.get_by_text("too short", exact=False).first).to_be_visible()
     page.get_by_role("link", name="See why the body review is incomplete").click()
     expect(page.get_by_text("Resolve the introduction input issue", exact=False).first).to_be_in_viewport()
@@ -67,7 +67,7 @@ def check_report(page):
     expect(page.locator("[data-expand]")).to_be_hidden()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
-    page.goto(Path("nested/report.html").resolve().as_uri())
+    page.goto(Path("nested/report.html").resolve().as_uri() + "#full")
     page.get_by_role("button", name="Expand evidence").click()
     expect(page.locator("#intro-advance blockquote").first).to_contain_text(
         "We match the recording budget across environments."
@@ -78,7 +78,7 @@ def check_report(page):
     expect(page.get_by_role("dialog")).to_contain_text("accepts 1–3 sentences")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
-    page.goto(Path("codex/report.html").resolve().as_uri())
+    page.goto(Path("codex/report.html").resolve().as_uri() + "#full")
     expect(page.locator("header.mast .caption")).to_contain_text("Codex CLI")
     first = page.locator("#priorities li a").first
     target = page.locator(first.get_attribute("href"))
@@ -95,7 +95,7 @@ def check_report(page):
 
 
 def check_read_comparison(page):
-    page.goto(Path("transfer/report.html").resolve().as_uri())
+    page.goto(Path("transfer/report.html").resolve().as_uri() + "#full")
     score = page.locator("#scores")
     expect(score.locator("summary")).to_contain_text("Introduction mean (4 valid reads)")
     expect(score.locator(".standing")).to_be_hidden()
@@ -153,9 +153,9 @@ def check_read_comparison(page):
 
 
 def check_first_read(page):
-    page.goto(Path("ordinary/report.html").resolve().as_uri())
+    page.goto(Path("ordinary/report.html").resolve().as_uri() + "#full")
     original = page.locator("#overview").bounding_box()
-    page.goto(Path("reading/report.html").resolve().as_uri())
+    page.goto(Path("reading/report.html").resolve().as_uri() + "#full")
     overview = page.locator("#overview").bounding_box()
     assert (overview["x"], overview["width"]) == (original["x"], original["width"])
     scores = page.get_by_role("tab", name="Introduction score")
@@ -227,7 +227,7 @@ def check_first_read(page):
     expect(page.locator("#audit")).to_contain_text("First Read P05")
     expect(page.locator("#audit")).not_to_contain_text("Editorial review")
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
-    page.goto(Path("partial/report.html").resolve().as_uri())
+    page.goto(Path("partial/report.html").resolve().as_uri() + "#full")
     page.get_by_role("tab", name="First Read").click()
     expect(page.locator(".fr-status")).to_contain_text("First Read incomplete")
     expect(page.locator(".reader-meta")).to_contain_text("4 of 5 units")
@@ -276,6 +276,126 @@ def check_long_notes(page):
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
 
 
+def check_reader(page, lang, scheme):
+    page.goto(Path("reading/report.html").resolve().as_uri())
+    root = page.locator("html")
+    expect(root).to_have_attribute("lang", lang)
+    expect(root).to_have_attribute("data-theme", scheme)
+    expect(root).to_have_attribute("data-mode", "auto")
+    expect(page.locator("#desk .task").first).to_be_in_viewport()
+    expect(page.locator("#means .meter")).to_have_count(3)
+    expect(page.locator("#desk .result blockquote")).to_contain_text("Listeners can verify")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+    page.locator('[data-do="compare"]').click()
+    expect(page.locator("[data-group]")).to_have_count(6)
+    expect(page.locator("[data-group]:checked")).to_have_count(2)
+    page.locator('[data-group="2"]').check()
+    expect(page.locator("#plot .meter").first.locator("em")).to_have_count(3)
+    page.keyboard.press("Escape")
+    expect(page.locator("#means .meter")).to_have_count(4)
+    page.locator("#desk .task").first.click()
+    expect(page.locator("#rail")).to_contain_text("1 / 3")
+    expect(page.locator(".paragraph:has(.marker.chosen) .margin-id")).to_be_in_viewport(ratio=1)
+    expect(page.locator(".detail .thought")).to_contain_text("Check the conditions")
+    page.locator('[data-do^="evidence-"]').click()
+    expect(page.locator("#passages mark")).to_have_text("tested on a single recording environment")
+    page.keyboard.press("Escape")
+    page.locator("#reviewed").check()
+    page.locator('[data-do="draft"]').click()
+    page.locator("#draft-text").fill("<em>Temporary edit</em>")
+    page.keyboard.press("Escape")
+    page.locator('[data-do="next"]').click()
+    expect(page.locator("#rail")).to_contain_text("2 / 3")
+    expect(page.locator(".paragraph:has(.marker.chosen) .margin-id")).to_be_in_viewport(ratio=1)
+    expect(page.locator(".detail")).to_contain_text("B0001")
+    page.locator('[data-do="prev"]').click()
+    expect(page.locator("#reviewed")).to_be_checked()
+    page.locator('[data-do="draft"]').click()
+    expect(page.locator("#draft-text")).to_have_value("<em>Temporary edit</em>")
+    page.keyboard.press("Escape")
+
+    alternate = "dark" if scheme == "light" else "light"
+    page.emulate_media(color_scheme=alternate)
+    expect(root).to_have_attribute("data-theme", alternate)
+    page.locator('[data-do="help"]').click()
+    page.locator('[data-do="mode-light"]').click()
+    page.emulate_media(color_scheme="dark")
+    expect(root).to_have_attribute("data-theme", "light")
+    marker = page.locator(".marker.chosen")
+    before = marker.bounding_box()["y"]
+    page.locator('[data-do="language"]').click()
+    expect(root).to_have_attribute("lang", "en" if lang == "zh-CN" else "zh-CN")
+    expect(page.locator("#reviewed")).to_be_checked()
+    assert abs(marker.bounding_box()["y"] - before) < 2
+    page.reload()
+    expect(root).to_have_attribute("data-mode", "light")
+    expect(page.locator("#reviewed")).to_be_checked()
+    page.locator('[data-do="help"]').click()
+    page.locator('[data-do="mode-auto"]').click()
+    expect(root).to_have_attribute("data-theme", "dark")
+    page.locator('[data-do="language"]').click()
+    page.emulate_media(color_scheme=scheme)
+    page.locator('a[href="#home"]').last.click()
+    page.locator('a[href="#paper"]').click()
+    page.locator("#paper-scroll").evaluate("p => p.scrollTop = 0")
+    expect(page.locator(".detail")).to_have_count(1)
+    assert page.locator(".passage .ink").first.evaluate(
+        "el => getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)'")
+    page.locator("#pin-0").click()
+    expect(page.locator(".detail")).to_contain_text("unfamiliar rooms")
+    expect(page.locator("#rail")).to_contain_text("1 / 6")
+    page.locator('[data-do="next"]').click()
+    expect(page.locator(".detail")).to_contain_text("equal numbers of judgments")
+    expect(page.locator(".detail")).to_contain_text("The unit of balance is a person.")
+    page.locator('[data-do="follow"]').click()
+    page.locator("#paper-scroll").evaluate("p => p.scrollTop = p.scrollHeight")
+    expect(page.locator(".marker.chosen.revision")).to_have_count(1)
+    assert page.locator("#paper-scroll").evaluate("el => el.scrollWidth <= el.clientWidth")
+    page.locator('#reader-head [data-do="find"]').click()
+    page.locator("#find-text").fill("unfamiliar rooms")
+    page.locator("#matches button").first.click()
+    expect(page.locator("#pin-0")).to_be_in_viewport()
+    records = json.loads(Path("reading/report.json").read_bytes())["first_read"]["records"]
+    assert page.locator(".passage").all_text_contents()[:5] == [r["text"] for r in records]
+    page.emulate_media(media="print")
+    expect(page.locator("#reader")).to_be_hidden()
+    for selector in ["#overview", "#first-read", "#audit"]:
+        expect(page.locator(selector)).to_be_visible()
+    page.emulate_media(media="screen")
+    page.locator('a[href="#full"]').click()
+    expect(page.locator('[data-profile="A"]')).to_be_checked()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
+def check_shared_passage(page):
+    page.goto(Path("long-notes/report.html").resolve().as_uri() + "#paper")
+    shared = page.locator(".ink .ink.revision").first
+    expect(shared).to_have_text("test for speech quality")
+    shared.click()
+    expect(page.locator("#stream .detail")).to_have_count(2)
+    expect(page.locator(".marker.chosen")).to_have_count(2)
+    page.locator("#unit-0 .marker.revision").click()
+    expect(page.locator(".detail")).to_have_count(1)
+    expect(page.locator(".detail")).to_contain_text("Which conditions")
+    page.locator("#unit-0 .marker.question").click()
+    expect(page.locator(".detail")).to_have_count(1)
+    expect(page.locator(".detail")).to_contain_text("unfamiliar rooms")
+    page.goto(Path("illustrated/report.html").resolve().as_uri() + "#paper")
+    expect(page.locator(".passage math")).to_have_count(3)
+    expect(page.locator(".passage .fr-illustration")).to_have_count(1)
+    expect(page.locator(".passage td .ink")).to_have_text("Headset")
+    page.locator(".passage td .ink").click()
+    expect(page.locator("#stream math")).to_have_count(1)
+    page.goto(Path("partial/report.html").resolve().as_uri())
+    expect(page.locator('#desk a[href="#first-read"]')).to_contain_text("4 of 5")
+    page.goto(Path("ordinary/report.html").resolve().as_uri() + "#paper")
+    expect(page.locator(".paper-title").first).to_contain_text("Introduction excerpts")
+    page.goto(Path("tex/report.html").resolve().as_uri())
+    expect(page.locator("#desk .total")).to_contain_text("too short")
+    expect(page.locator("#desk .task")).to_have_count(0)
+
+
 def main():
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel=os.getenv("PLAYWRIGHT_CHANNEL"))
@@ -291,6 +411,25 @@ def main():
             assert not errors, errors
             print(f"Passed at {width}x{height}. Checked navigation, read comparisons, evidence, First Read notes, costs and recovery.")
             page.close()
+        for width, height in [(1366, 900), (390, 844), (320, 640)]:
+            for lang in ["en", "zh-CN"]:
+                for scheme in ["light", "dark"]:
+                    page = browser.new_page(viewport={"width": width, "height": height}, offline=True,
+                                            locale=lang, color_scheme=scheme)
+                    errors = []
+                    page.on("pageerror", lambda error, log=errors: log.append(str(error)))
+                    check_reader(page, lang, scheme)
+                    if lang == "en" and scheme == "light":
+                        check_shared_passage(page)
+                    assert not errors, errors
+                    print(f"Reader passed at {width}x{height}, {lang}, {scheme}.")
+                    page.close()
+        page = browser.new_page(offline=True, java_script_enabled=False)
+        page.goto(Path("reading/report.html").resolve().as_uri())
+        expect(page.locator("#overview")).to_be_visible()
+        expect(page.locator("#first-read")).to_be_visible()
+        expect(page.locator("#note-02")).to_contain_text("a person")
+        page.close()
         browser.close()
 
 
