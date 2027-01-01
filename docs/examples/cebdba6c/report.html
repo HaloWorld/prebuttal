@@ -493,20 +493,25 @@ dialog::backdrop { background: #17262688; }
   #desk .result blockquote { line-height: 1.5; }
   #reader-sheet > .between, #reader-sheet .sheet-body { padding-inline: 1rem; }
 }
-@media (max-width: 405px) {
-  #reader-head .wordmark svg { width: 1.35rem; }
-  #reader-head > div { gap: .4rem; }
+/* Leave room for wider system fonts and the full report's scrollbar. */
+@media (max-width: 440px) {
+  #reader-head .wordmark { display: none; }
+  #reader-head [role="navigation"] { gap: .52rem; }
+  #reader-head [role="navigation"] a { font-weight: 500; }
+  #reader-head [role="navigation"] a:last-child { white-space: normal; overflow-wrap: normal; }
+  #reader-head > div { gap: .2rem; }
+  #reader-head .tools { gap: 0; }
+  #reader-head button { min-width: 1.875rem; padding-inline: .12rem; }
+  #reader-head [data-do="help"] b { font-size: .65rem; }
 }
 @media (max-width: 370px) {
-  #reader-head .wordmark { display: none; }
-  #reader-head [role="navigation"] { gap: .55rem; }
-  #reader-head > div { gap: .2rem; }
-  #reader-head button { min-width: 1.8rem; }
   #desk .task strong { font-size: 0; }
 }
 @media (max-width: 350px) {
-  #reader-head [role="navigation"] a { font-size: .74rem; }
-  #reader-head button { padding-inline: .1rem; }
+  .mast h1 { white-space: nowrap; font-size: 1.24rem; }
+  .mast .info { font-size: .795rem; }
+  #reader-head [role="navigation"] { gap: .4rem; }
+  #reader-head [role="navigation"] a { font-size: .75rem; }
   #workspace #rail { padding-inline: .42rem; }
   #reader .square { width: 1.85rem; }
 }
