@@ -29,6 +29,22 @@ The command prints the path to `prebuttal-report/report.html`. Progress, warning
 
 **[Check the extraction offline](#check-a-pdf-before-sending-it).** Fractions, columns and figures can lose meaning in PDF text. For math-heavy work, prefer TeX or corrected text. Quotations refer to screened passages. Local screening removes front matter, acknowledgments and references and masks recognizable identity clues. Indirect self-citations can still identify a draft. [Input and evidence checks](../evaluation/evidence.md#four-independent-introduction-reads)
 
+## Choose a feedback language
+
+| Command | HTML | Markdown |
+| --- | --- | --- |
+| `prebuttal paper.pdf` | English comments | English comments |
+| `prebuttal paper.pdf --language zh` | Simplified Chinese comments | Simplified Chinese comments |
+| `prebuttal paper.pdf --language both --first-read` | Switch comments with **中文** or **EN** | Each comment in English and Chinese |
+
+All three options work with or without `--first-read`, `--intro-only` and `--backend codex`. In a single-language report the button changes only the interface. In a bilingual report it also changes the overview, search results, margin notes and full report. The browser remembers your interface preference when local storage is available.
+
+Prebuttal runs the usual English review once. It then sends the recorded comments to the same backend for translation. These include the claim, concerns, reasons, half-point explanations and revisions from every valid read, the body claims and findings, and any saved First Read interpretations, questions, assumptions and updates. The translator receives only these fields, which can include private details. No translation goes back into a reading step. The scores, risk levels, original quotations, passage IDs and reading history stay fixed. The scoring rubric and technical audit keep their original wording. Check nuanced translations against the English comments.
+
+**Additional usage.** Each section with comments needs a translation request on a cold cache. Long sections split into smaller requests. The audit lists them under **Chinese feedback**. Chinese and bilingual output share translation receipts. A missing or invalid translation leaves the English report available and returns exit code 1. Check the audit before retrying. Repeat the same command to reuse verified work.
+
+Use `--replay en-v1 --language both` to use cached assessments and translations only. Historical replays retain their original languages. With saved translations, `prebuttal --render prebuttal-report/report.json --language zh -o chinese` creates a Chinese view offline. It preserves the saved JSON. An English-only JSON file has no translation to select. Rerun the original manuscript command with `--language both` and the same cache to add Chinese comments.
+
 ## Use Codex CLI
 
 If your API quota runs out, you can explicitly select the [Codex CLI](https://developers.openai.com/codex/noninteractive/) reader. Install `codex` on your PATH and [sign in with ChatGPT](https://developers.openai.com/codex/auth/) using `codex login`. Verify that `codex login status` prints `Logged in using ChatGPT`. Your account needs access to `gpt-6.2-sol` and available Codex usage. We checked the CLI options with Codex 0.179.0 and completed a synthetic review with 0.180.0.
@@ -63,7 +79,7 @@ for blocks in (source.intro, source.body):
 
 ## Read the report
 
-The HTML opens offline on **Overview**. Use **中文** or **EN** to switch the interface language. The manuscript and review keep their original wording. The display follows the system theme until you choose light or dark. On a phone, open **•••** for appearance and help.
+The HTML opens offline on **Overview**. Use **中文** or **EN** to switch the interface language and any [bilingual feedback](#choose-a-feedback-language). Manuscript excerpts stay verbatim. The display follows the system theme until you choose light or dark. On a phone, open **•••** for appearance and help.
 
 1. **Is this the claim you meant to lead with?** **Main result** shows the claim selected by the read closest to the four dimension means. Open **Compare claims** to see other readings and the claims selected separately for the body check. **View sources** opens the cited evidence.
 2. **What would you change?** Choose a body finding in **Where to revise**. Follow its evidence, mark it reviewed or try an edit. **Next** follows the order of these findings. **Review priorities** opens the shorter list in **Full report**. That list includes high-risk findings, dimensions below 2 on every valid read and minor issues, in that order. It stops at three and can be empty.
@@ -73,7 +89,7 @@ The HTML opens offline on **Overview**. Use **中文** or **EN** to switch the i
 
 **Full report** includes all checks, scoring notes, original evidence and the technical audit. Print from any view to include the full report. To open an older review in the new interface, run `prebuttal previous/report.json --render -o reread` and open `reread/report.html`. Rendering a saved review makes no new model requests.
 
-Open **Scoring criteria (0–4)** under a recommendation to compare the cited passages with the [English scoring rubric](../prebuttal/rubric.en.md). The rubric explains when a half point is warranted and gives examples at the boundaries between scores. The introduction reader uses these same criteria in English. Feedback is in English and quoted passages retain their original wording.
+Open **Scoring criteria (0–4)** under a recommendation to compare the cited passages with the [English scoring rubric](../prebuttal/rubric.en.md). The rubric explains when a half point is warranted and gives examples at the boundaries between scores. The introduction reader uses these same criteria in English for every feedback language.
 
 The introduction score averages at least three valid reads out of four. Each read scores advance, mechanism, evidence and impact from 0 to 4. The body check leaves the total out of 16 unchanged. Open the score for reference groups. The historical papers had one read each. Their scores cannot establish your acceptance probability. The [confirmation study](../evaluation/evidence.md#independent-confirmation-on-200-manuscripts) used earlier reader instructions. **Score equivalence between the English prompt and earlier protocols has not been tested.** A score change across protocols could reflect the change in instructions. Use the same protocol when comparing revisions.
 
@@ -150,7 +166,7 @@ The CLI checks the English rubric and scoring instructions before a new review. 
 | Exit | Meaning |
 | --- | --- |
 | 0 | All requested checks completed |
-| 1 | Report saved with a missing assessment |
+| 1 | Review saved with a missing assessment or unavailable translation |
 | 2 | Input, download or output failed |
 | 130 | Interrupted |
 
@@ -187,7 +203,22 @@ else:
 
 `save` writes HTML, Markdown and JSON directly to the chosen directory. Use a fresh directory to keep earlier files. To reopen a report, load `report.json` with `json.load` and call `prebuttal.validate(report)`.
 
-**[Report formats](../prebuttal/report.schema.json).** Without First Read, API reviews use schema 2.1.0 and Codex reviews use 2.2.0. With First Read, both use 2.4.0. Codex reports set `quality.billing.backend` to `codex`. Their `new_usd` and receipt `usd` fields are always `null` because API rates do not apply. The billing status describes token usage completeness. The receipt model is the requested model and the response ID identifies the ephemeral thread. All three formats identify the scoring instructions in `intro_protocol` (`en-v1`, `v1-author` or `v1`). Older reports have no such field. Leave it unknown when reading those files.
+For a bilingual application, keep the original report and select a display view locally. The view resolves the representative read and its evidence like `introduction(report)`. Save the original report to retain the sealed transcript and all languages.
+
+```python
+from prebuttal import feedback_view, review, save
+
+report = review("paper.pdf", mode="full", first_read=True, language="both")
+save(report, "review")
+if report["feedback"]["status"] == "ready":
+    for language in ("en", "zh"):
+        view = feedback_view(report, language)
+        print(view["intro"]["claim"])
+```
+
+**[Report formats](../prebuttal/report.schema.json).** Requests for `zh` or `both` use schema 2.5.0. The original English comments stay in place. `feedback.language` records the requested mode. When `feedback.status` is `ready`, `feedback.zh` maps JSON Pointers such as `/intro/reads/0/items/support/revision` and `/first_read/records/0/answer/understanding` to Chinese text. Array indices start at zero. Missing reads and empty half-point fields have no translation. A withheld translation has an empty map and a reason. The billing list includes a `translation` row for each recorded request.
+
+By default, API reviews use schema 2.1.0 and Codex reviews use 2.2.0. With First Read, both use 2.4.0. Codex reports set `quality.billing.backend` to `codex`. Their `new_usd` and receipt `usd` fields are always `null` because API rates do not apply. The billing status describes token usage completeness. The receipt model is the requested model and the response ID identifies the ephemeral thread. All four formats identify the scoring instructions in `intro_protocol` (`en-v1`, `v1-author` or `v1`). Older reports have no such field. Leave it unknown when reading those files.
 
 Use `introduction(report)` for the representative claim, dimension means and citations across versions. The raw `intro.total` is still the score, or `null` when withheld. A ready report stores four ordered `intro.reads` with invalid slots set to `null`. Each dimension points to one-based positions in `intro.passages`. A quotation is `text[start:end]` in its screened block. Scope and result positions refer to that read’s selected support passages.
 

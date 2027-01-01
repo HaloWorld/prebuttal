@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import NamedTuple
 
 from . import batch, references
-from .model import AXES, INTRO, INTRO_PROTOCOL, LEVELS, canonical, report_view, sha
+from .feedback_render import Pair, display_view, html_text as esc, original
+from .model import AXES, INTRO, INTRO_PROTOCOL, LEVELS, canonical, sha
 from .references import read_profiles, read_rubric, standing
 from .rubric import STANDARD
 from .storage import write_bytes
@@ -24,6 +25,7 @@ CHECK_LABEL = {
 STAGE = {
     "v1": "Introduction", "claims": "Claim selection", "risks": "Body review",
     "first_read": "First Read", "editorial": "Editorial review",
+    "translation": "Chinese feedback",
 }
 ORIGIN = {
     "archive": "Archived receipt",
@@ -44,6 +46,8 @@ def public_reason(reason):
 
 
 def md_safe(s):
+    if isinstance(s, Pair):
+        return md_safe(s.en) + " / " + md_safe(s.zh)
     s = html.escape(s, quote=False)
     return re.sub(r"([\\\[\]()*_~\x60#!|])", r"\\\1", s).replace("\n", " ")
 
@@ -63,7 +67,6 @@ SHORT_LEVEL = {
     "external": "External detail",
     "clear": "No clear gap",
 }
-esc = html.escape
 NUMBERS = "①②③④"
 SHORT_INTRO = dict(zip(INTRO, ("Advance", "Mechanism", "Evidence", "Impact"), strict=True))
 BLOCK_LABELS = {"I": "Introduction block", "B": "Body block", "A": "Archived introduction block"}
@@ -78,6 +81,11 @@ def metadata(report):
     ]
     if "intro_protocol" in report:
         parts.append("Introduction protocol " + report["intro_protocol"])
+    if feedback := report.get("feedback"):
+        if feedback["status"] == "ready":
+            parts.append({"en": "English feedback", "zh": "中文评语", "both": "English / 中文评语"}[feedback["language"]])
+        else:
+            parts.append("Chinese feedback unavailable · 中文评语不可用，保留英文")
     if report["quality"]["billing"].get("backend") == "codex":
         parts.append("Codex CLI")
     if report.get("generated_at"):
@@ -103,6 +111,11 @@ def split_title(question):
 def finding_text(axis, finding):
     if finding.get("title"):
         return finding["title"], finding["question"]
+    if isinstance(finding["question"], Pair):
+        en, zh = map(split_title, finding["question"])
+        if not en[0] or not zh[0]:
+            return AXES[axis], finding["question"]
+        return Pair(en[0], zh[0]), Pair(en[1], zh[1]) if en[1] or zh[1] else ""
     title, text = split_title(finding["question"])
     return title or AXES[axis], text
 
@@ -113,7 +126,7 @@ def target_numbers(finding, targets):
     else:
         refs = set(re.findall(
             r"(?<![A-Za-z0-9_])[IAB][0-9]{3,}(?![A-Za-z0-9_])",
-            finding["question"] + " " + finding["action"],
+            original(finding["question"]) + " " + original(finding["action"]),
         ))
     return [
         i for i, t in enumerate(targets, 1)
@@ -521,11 +534,11 @@ def claim_summary(intro, body, *, md):
         if targets:
             out.append("### Selected separately for the body check" if md else "<h3>Selected separately for the body check</h3>")
             for i, t in enumerate(targets, 1):
-                title = f'{NUMBERS[i-1]} {t["claim"]}'
+                title = f'{NUMBERS[i-1]} ' + (md_safe(t["claim"]) if md else esc(t["claim"]))
                 if md:
-                    out.extend([f'<a id="target-{i}"></a>', md_safe(title), md_citations([t["citation"]])])
+                    out.extend([f'<a id="target-{i}"></a>', title, md_citations([t["citation"]])])
                 else:
-                    out.append(f'<details id="target-{i}" class="drawer"><summary>{esc(title)}</summary>'
+                    out.append(f'<details id="target-{i}" class="drawer"><summary>{title}</summary>'
                                f'{citation_cards([t["citation"]])}</details>')
         if others:
             out.append("### Other scoring reads" if md else "<h3>Other scoring reads</h3>")
@@ -762,6 +775,12 @@ def audit(report, *, md=False):
 
     paragraph("Manuscript " + report["source_id"])
     paragraph(BLOCK_KEY)
+    if feedback := report.get("feedback"):
+        if feedback["status"] == "withheld":
+            paragraph("Chinese feedback unavailable. " + feedback["reason"])
+        else:
+            paragraph("Chinese comments translate the recorded English feedback. "
+                      "Scores and quoted evidence come from the original review.")
     checks = [
         (name, CHECK_LABEL[quality[key]["anonymity"]], CHECK_LABEL[quality[key]["completeness"]])
         for key, name in (("introduction", "Introduction"), ("body", "Body"))
@@ -1217,7 +1236,8 @@ def md_body(body, records):
         level = f["level"]
         rows = clear if level == "clear" else out
         rows.append(f'<a id="{anchor}"></a>')
-        rows.append(f"<details><summary>{esc(title)}</summary>" if level == "clear" else "### " + md_safe(title))
+        summary = html.escape(title.en) + " / " + html.escape(title.zh) if isinstance(title, Pair) else esc(title)
+        rows.append(f"<details><summary>{summary}</summary>" if level == "clear" else "### " + md_safe(title))
         rows.append(" · ".join(filter(None, [LEVELS[level], AXES[axis], links])))
         if text:
             rows.append(md_safe(text))
@@ -1230,16 +1250,16 @@ def md_body(body, records):
     return out
 
 
-def layout(report):
+def layout(report, language=None):
     """Resolve scores, reference groups and ordered checks once for both formats."""
-    r = report_view(report)
+    r = display_view(report, language)
     profiles = read_profiles()
     accepted = next(p for p in profiles if p["id"] == "accepted")
     return r, profiles, accepted, risk_list(r["body"]), read_rubric()
 
 
-def markdown(report):
-    return _markdown(*layout(report))
+def markdown(report, *, language=None):
+    return _markdown(*layout(report, language))
 
 
 def _markdown(r, profiles, accepted, records, rubric):
@@ -1257,8 +1277,8 @@ def _markdown(r, profiles, accepted, records, rubric):
     return "\n\n".join(out) + "\n"
 
 
-def html_report(report, *, source=None, pdf=None):
-    return _html(*layout(report), source=source, pdf=pdf)
+def html_report(report, *, source=None, pdf=None, language=None):
+    return _html(*layout(report, language), source=source, pdf=pdf)
 
 
 def revision_locations(report, records):
@@ -1297,6 +1317,8 @@ def reader_index(report, profiles, records):
         "partial": bool(first and not first.get("seal_sha256")),
         "locations": revision_locations(report, records),
     }
+    if feedback := report.get("feedback"):
+        data["feedback"] = feedback["language"] if feedback["status"] == "ready" else "unavailable"
     if intro["status"] == "ready":
         data.update(
             total=intro["total"],
@@ -1350,10 +1372,10 @@ def _html(r, profiles, accepted, records, rubric, *, source=None, pdf=None):
     ])
 
 
-def save(report, out, *, source=None, pdf=None):
+def save(report, out, *, source=None, pdf=None, language=None):
     """Write the original data and optionally typeset the HTML from matching local files."""
     out = Path(out)
-    view = layout(report)
+    view = layout(report, language)
     files = {
         "report.json": json.dumps(report, ensure_ascii=False, allow_nan=False, indent=2) + "\n",
         "report.md": _markdown(*view),

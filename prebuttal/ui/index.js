@@ -23,7 +23,8 @@ function save(key, value) {
 }
 const system = matchMedia("(prefers-color-scheme: dark)");
 const saved = read(prefs);
-let zh = ["zh", "en"].includes(saved?.lang) ? saved.lang === "zh" : /^zh\b/i.test(navigator.language);
+let zh = ["zh", "en"].includes(saved?.lang) ? saved.lang === "zh" :
+  data.feedback === "zh" || /^zh\b/i.test(navigator.language);
 let mode = ["dark", "light"].includes(saved?.mode) ? saved.mode : "auto";
 const t = (en, cn) => zh ? cn : en;
 const reading = () => t(firstLabel, "初读");
@@ -60,6 +61,15 @@ const button = (action, content, label = "", cls = "") =>
 const iconButton = (action, name, label) => button(action, ico(name), label, "square");
 const link = (anchor, label) => `<a href="#${esc(anchor)}">${label} ${ico("right", 14)}</a>`;
 const afterLabel = node => node?.lastChild?.textContent.trim() || "";
+const feedbackLang = () => data.feedback === "zh" || (data.feedback === "both" && zh) ? "zh-CN" : "en";
+// The full report is also the source for search, printing and the manuscript margin.
+// Attach only the active variant so textContent never combines two languages.
+const variants = all("[data-feedback]", full).map(node => {
+  const [en, cn] = node.children;
+  cn.hidden = false;
+  cn.remove();
+  return {node, en, cn};
+});
 
 // Read each rendered annotation once. An excerpt remains an excerpt even when
 // there is no separate sequential reading in the saved report.
@@ -83,7 +93,7 @@ for (const source of all(".fr-unit", full)) {
     const number = node.dataset.number;
     const mark = source.querySelector(`[aria-describedby~="${node.id}"]`);
     annotate(place, {
-      number, anchor: node.id, node, text: node.querySelector(".thought").textContent,
+      number, anchor: node.id, node,
       type: node.classList[1], quote: mark?.textContent || "", updates: all(".update", node),
     });
   }
@@ -105,8 +115,6 @@ for (const node of all("article.risk", full)) {
   const match = units.find(u => u.kind === "intro" && u.label === label && u.text.includes(quote));
   const place = match || (evidence.length && passage(evidence[0], "body"));
   if (!place) continue;
-  const title = node.querySelector("h3").textContent;
-  const question = node.querySelector(".risk-explanation")?.textContent;
   const cited = evidence[0]?.querySelector("mark");
   let offset = 0;
   if (cited && !match) {
@@ -117,8 +125,7 @@ for (const node of all("article.risk", full)) {
     offset = range.toString().length;
   }
   revisions.push(annotate(place, {
-    number: revisions.length + 1, anchor: node.id, node, title, question,
-    text: afterLabel(node.querySelector(".risk-action")), type: "revision", level: node.dataset.level,
+    number: revisions.length + 1, anchor: node.id, node, type: "revision", level: node.dataset.level,
     evidence, quote: match ? quote : cited?.textContent || place.text,
     offset: match ? place.text.indexOf(quote) : offset,
   }));
@@ -128,6 +135,18 @@ for (const u of units) {
 }
 const order = units.flatMap(u => u.entries);
 const isEdit = n => n.type === "revision";
+function displayFeedback() {
+  for (const {node, en, cn} of variants) node.replaceChildren(zh ? cn : en);
+  for (const n of notes) {
+    if (isEdit(n)) {
+      n.title = n.node.querySelector("h3").textContent;
+      n.question = n.node.querySelector(".risk-explanation")?.textContent;
+      n.text = afterLabel(n.node.querySelector(".risk-action"));
+    } else {
+      n.text = n.node.querySelector(".thought").textContent;
+    }
+  }
+}
 const labels = () => ({
   revision: t("Revision", "修订"), question: t("Question", "疑问"),
   assumption: t("Assumption", "假设"), understanding: t("Understanding", "理解"),

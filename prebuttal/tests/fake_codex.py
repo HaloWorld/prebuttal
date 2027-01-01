@@ -45,6 +45,8 @@ def main(executable, *args):
     props = schema["properties"]
     stage = ("v1" if "judgments" in props else "claims" if "claims" in props else
              "risks" if "items" in props else "risk_citations")
+    if "translations" in props:
+        stage = "translation"
     if "understanding" in props:
         stage = "first_read"
         home = Path(os.environ["CODEX_HOME"]).resolve()

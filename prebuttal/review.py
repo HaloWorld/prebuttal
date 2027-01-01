@@ -7,6 +7,7 @@ from datetime import date
 from . import rubric
 from .aggregation import INTRO_RUNS, MIN_VALID_INTRO_RUNS, summarize
 from .citations import reselect_body_citations
+from .feedback import LANGUAGES, add_feedback
 from .inputs import load_input
 from .model import (
     AXES,
@@ -418,6 +419,7 @@ def review(
     replay=None,
     progress=None,
     first_read=False,
+    language="en",
 ):
     """Review a local path (including a LaTeX main file), public URL/ID, text or dict.
 
@@ -427,10 +429,15 @@ def review(
     transport="codex" uses the local Codex CLI with ChatGPT login and a separate cache key.
     Repeating a cached full review can make one request for failed body citations.
     first_read=True records one reader's questions, assumptions and changes in understanding.
+    language="zh" or "both" adds cached Chinese translations after the English review.
     An optional progress(message) callback receives the stages that actually run.
     """
     if mode not in ("intro", "full") or anonymity not in ("author", "strict"):
         raise ValueError("Choose a valid review mode and anonymity setting.")
+    if language not in LANGUAGES:
+        raise ValueError("Choose a feedback language of en, zh or both.")
+    if language != "en" and replay in ("v1", "v1-author"):
+        raise ValueError("Historical replays retain their original feedback language.")
     directory = cache_dir(cache)
     notify = progress if isinstance(progress, Progress) else Progress(progress)
     reader = Reader(directory, transport, offline, before_submit=notify.before_submit, replay=replay)
@@ -446,5 +453,8 @@ def review(
         from .first_read import add_first_read
 
         add_first_read(result, source, paper, reader.branch(), notify)
+        validate(result)
+    if language != "en":
+        add_feedback(result, language, reader.branch(), notify)
         validate(result)
     return result

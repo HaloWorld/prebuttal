@@ -79,6 +79,12 @@ The introduction-only replay in `intro-reading/` reuses the entire transcript. I
 
 Open `illustrated/` and follow question 01 to the headset row of the table. The device label alone says nothing about the scope of the bound in P01. The illustration belongs to P02 and the reader received only the caption. Check that the formulas in the text and note render, the literal ampersand stays in the first heading and narrow screens repeat the column labels beside the values. The locally rebuilt `rebuilt/` files should match byte for byte. The synthetic cases in `test_report_layout.py` also cover ambiguous PDF regions, images outside the manuscript directory and quotations spanning cells.
 
+## Feedback languages
+
+Open `both/report.html` and switch between English and Chinese. Follow the first body finding to B0002. The single recording environment warrants checking the scope of the transfer claim. It cannot establish that transfer failed. The passage and score should stay fixed while the question and action change language. Mark the finding reviewed, type a draft and switch back. Both should survive. Search for the Chinese wording of the P03 correction and check that it remains attached to the P02 assumption.
+
+For this synthetic case the installed check reuses the 11 English receipts and adds three scripted translation receipts. Both `both/` and `zh/` replay all 14 offline. Only the bilingual HTML switches the comments. Compare both Markdown files and the byte-for-byte rebuild in `both-rebuilt/`. The source tests also cover a failed translation, altered IDs and a missing cache. These fixtures check attribution and recovery. They cannot establish translation quality.
+
 ## Before releasing
 
 Record the package version, platform, scenario, observed outcome and remaining limits. Review at least one unfamiliar manuscript independently of the fixtures. Record whether you used a local report, a replay or a new model response. Obtain consent before sending manuscript data or incurring charges. A successful replay establishes rendering and recovery for that input. It cannot establish how often the model makes a sound judgment. Verify the published artifact separately if a release is requested.

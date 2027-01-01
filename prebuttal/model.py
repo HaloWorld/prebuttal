@@ -93,6 +93,10 @@ def report_view(report):
     _SCHEMA.validate(report)
     if (report["mode"] == "intro") != (report["body"]["status"] == "not_requested"):
         raise ValueError("The body status does not match the review mode.")
+    if "feedback" in report:
+        from .feedback import verify_feedback
+
+        verify_feedback(report)
     if "first_read" in report:
         from .first_read import verify_first_read
 
