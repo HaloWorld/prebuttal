@@ -27,8 +27,10 @@
   const expand = document.querySelector("[data-expand]");
   function updateExpand() {
     const allOpen = drawers.length > 0 && drawers.every(d => d.open);
-    expand.textContent = allOpen ? "− Evidence" : "+ Evidence";
-    expand.setAttribute("aria-label", allOpen ? "Collapse evidence" : "Expand evidence");
+    const zh = document.documentElement.lang === "zh-CN";
+    expand.textContent = (allOpen ? "− " : "+ ") + (zh ? "证据" : "Evidence");
+    expand.setAttribute("aria-label", zh ? (allOpen ? "收起证据" : "展开证据") :
+      (allOpen ? "Collapse evidence" : "Expand evidence"));
     expand.setAttribute("aria-expanded", String(allOpen));
     expand.disabled = !drawers.length;
   }
@@ -38,6 +40,7 @@
     updateExpand();
   });
   drawers.forEach(d => d.addEventListener("toggle", updateExpand));
+  expand.addEventListener("language", updateExpand);
   updateExpand();
 
   // Open enclosing disclosures before the browser scrolls to a linked promise.

@@ -63,9 +63,15 @@ for blocks in (source.intro, source.body):
 
 ## Read the report
 
-1. **Is this the claim you meant to lead with?** Each read scores one claim. The opening shows the choice of the read closest to the four dimension means. Open **Compare claims** to see other readings and the claims selected separately for the body check. A reader can notice a result and give another one priority. **Check intro sources** shows the evidence each read cited.
-2. **What would you change?** Follow a priority to its source. High-risk body findings come first, then dimensions below 2 on every valid read, then minor body issues. The list stops at three and can be empty.
-3. **Why did readers differ?** Open **Compare reads and evidence** on any dimension. Equal scores can hide opposite advice. Check the reasoning and click a passage ID. A verified quote can still be misinterpreted.
+The HTML opens offline on **Overview**. Use **中文** or **EN** to switch the interface language. The manuscript and review keep their original wording. The display follows the system theme until you choose light or dark. On a phone, open **•••** for appearance and help.
+
+1. **Is this the claim you meant to lead with?** **Main result** shows the claim selected by the read closest to the four dimension means. Open **Compare claims** to see other readings and the claims selected separately for the body check. **View sources** opens the cited evidence.
+2. **What would you change?** Choose a body finding in **Where to revise**. Follow its evidence, mark it reviewed or try an edit. **Next** follows the order of these findings. **Review priorities** opens the shorter list in **Full report**. That list includes high-risk findings, dimensions below 2 on every valid read and minor issues, in that order. It stops at three and can be empty.
+3. **Why did readers differ?** Select a dimension and open **Compare reads and evidence**. Equal scores can hide opposite advice. Check the reasoning and follow a passage ID. A verified quote can still be misinterpreted.
+
+**Compare scores** overlays any combination of the six reference groups. Accepted and rejected papers are selected initially. The browser can remember the interface language, theme, selections and reviewed items locally. Private browsing or browser restrictions on local files may limit persistence. **Try edit** keeps a draft in memory only. Copy it before closing or reloading the page. None of these actions changes the report files.
+
+**Full report** includes all checks, scoring notes, original evidence and the technical audit. Print from any view to include the full report. To open an older review in the new interface, run `prebuttal previous/report.json --render -o reread` and open `reread/report.html`. Rendering a saved review makes no new model requests.
 
 Open **Scoring criteria (0–4)** under a recommendation to compare the cited passages with the [English scoring rubric](../prebuttal/rubric.en.md). The rubric explains when a half point is warranted and gives examples at the boundaries between scores. The introduction reader uses these same criteria in English. Feedback is in English and quoted passages retain their original wording.
 
@@ -93,7 +99,11 @@ A fresh read of 12 units adds 12 requests. Each request includes all prior units
 
 ### Read the margin
 
-Open **First Read** beside **Introduction score**. The header counts every question, assumption and later update the reader recorded. Yellow marks a question. Green marks an assumption the reader supplied. Match the numbers to the notes beside the passage, or beneath it on a phone. If two notes share a highlight, each note quotes its own trigger. The Markdown report follows the same order.
+Open **Manuscript** to read the saved introduction in order. Amber highlights mark questions and assumptions. Green marks revisions from body checks. The margin follows the visible text. Select a number for one response or click shared wording to see the linked notes together. **Next** follows passage order after you select a highlight. **Follow text** resumes automatic selection.
+
+A body finding can point to the introduction when an introductory quote from the finding or an explicitly linked claim occurs exactly once in the saved reading. Otherwise the report opens the cited evidence. Without First Read, the manuscript view labels the available excerpts separately.
+
+In **Full report**, open **First Read** beside **Introduction score** for the original transcript. Its legend counts questions, assumptions and later updates. Yellow marks a question and green marks an assumption. Match the numbers to the notes beside the passage, or beneath it on a phone. If two notes share a highlight, each note quotes its own trigger. The Markdown report follows the same order.
 
 Updates appear under the original reaction. For example, a question in P02 might be partly resolved in P04 and reopened in P06. Both changes appear under the P02 question. A revision to a whole passage appears under **Original understanding**. **Related to** connects a new observation to earlier ones. A later definition alone cannot tell us when the reader understood it. Prebuttal only reports changes the reader recorded.
 
@@ -113,7 +123,7 @@ With a local TeX, Markdown or PDF manuscript, `--first-read` automatically uses 
 prebuttal --render draft-review/report.json --layout-source main.tex -o typeset
 ```
 
-Open `typeset/report.html` and choose **First Read**. No model, API key or response cache is needed. Usage figures describe the original review. The score, reading order, source quotations and audit stay intact. Only the HTML gains illustrations and typesetting. The Markdown and JSON retain the original notation.
+Open `typeset/report.html` and choose **Manuscript**. No model, API key or response cache is needed. Usage figures describe the original review. The score, reading order, source quotations and audit stay intact. Only the HTML gains illustrations and typesetting. The Markdown and JSON retain the original notation.
 
 - **TeX** gives the best results. Prebuttal renders delimited math in passages and notes as MathML, supports simple letter macros, styles theorem statements and separates regular tables into cells. It can match transcribed notation to a unique expression in the introduction. It never runs TeX. Keep the compiled PDF beside the source with the same base name or supply `--layout-pdf build/main.pdf` for figures drawn during compilation.
 - **Markdown** supports delimited math, pipe tables and inline image links. TeX graphics and Markdown images must be local PNG, JPEG, WebP or single-page PDF files inside the manuscript directory. Prebuttal embeds the pixels in the HTML. It never fetches remote images.

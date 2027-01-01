@@ -45,6 +45,9 @@ def _tree(tex, display):
                 node.text = unescape(node.text)
                 if node.tag == "mi" and node.text == "~":
                     node.tag, node.text = "mo", "∼"
+                # Some sized fences retain their TeX escape in the converter.
+                if node.tag == "mo" and node.text in (r"\{", r"\}"):
+                    node.text = node.text[1]
                 if "\\" in node.text:
                     return None
         return tree

@@ -1,4 +1,5 @@
 include prebuttal/first_read.css prebuttal/first_read.js
+recursive-include prebuttal/ui *.css *.js
 include prebuttal/report.css prebuttal/report.js prebuttal/report.schema.json prebuttal/rubric.en.md
 include prebuttal/standards/en-v1/reader.md
 recursive-include prebuttal/standards/v1 *.md *.json

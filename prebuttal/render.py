@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from . import batch, references
-from .model import AXES, INTRO, INTRO_PROTOCOL, LEVELS, report_view
+from .model import AXES, INTRO, INTRO_PROTOCOL, LEVELS, canonical, report_view, sha
 from .references import read_profiles, read_rubric, standing
 from .rubric import STANDARD
 from .storage import write_bytes
@@ -307,6 +307,8 @@ def citation_text(citation, escape):
 
 
 def citation_cards(citations):
+    from .report_math import math_text
+
     out = []
     for c in citations:
         hover, detail = "", ""
@@ -314,7 +316,7 @@ def citation_cards(citations):
             hover = f' title="Characters {c["start"]}–{c["end"]}"'
         else:
             detail = f'<span>Original figure · File hash {esc(c["source_sha256"][:12])}</span>'
-        quote = citation_text(c, esc)
+        quote = citation_text(c, math_text)
         out.append(
             f'<figure class="citation"><figcaption class="citation-head"{hover}>{block_badge(c["block"])}{detail}</figcaption>'
             f'<blockquote>{quote}</blockquote></figure>'
@@ -1259,7 +1261,58 @@ def html_report(report, *, source=None, pdf=None):
     return _html(*layout(report), source=source, pdf=pdf)
 
 
+def revision_locations(report, records):
+    """Only join a check to a passage via an unambiguous, cited introduction quote."""
+    units = report.get("first_read", {}).get("records", [])
+    if not units:
+        return {}
+    targets = report["body"].get("targets", [])
+    locations = {}
+    for _, anchor, finding in records:
+        if finding["level"] == "clear":
+            continue
+        candidates = list(finding["citations"])
+        if finding.get("targets"):
+            candidates.extend(targets[i - 1]["citation"] for i in target_numbers(finding, targets))
+        for citation in candidates:
+            quote = citation["quote"]
+            if not quote or not citation["block"].startswith("I"):
+                continue
+            matches = [u for u in units if quote in u["text"]]
+            if len(matches) == 1 and matches[0]["text"].find(quote) == matches[0]["text"].rfind(quote):
+                locations[anchor] = [matches[0]["id"], quote]
+                break
+    return locations
+
+
+def reader_index(report, profiles, records):
+    """Index the full report without embedding a second copy of the manuscript or receipts."""
+    intro = report["intro"]
+    first = report.get("first_read", {})
+    agg = intro.get("aggregation", {})
+    data = {
+        "key": sha(canonical(report))[:24],
+        "body": report["body"]["status"],
+        "units": first.get("unit_count"),
+        "partial": bool(first and not first.get("seal_sha256")),
+        "locations": revision_locations(report, records),
+    }
+    if intro["status"] == "ready":
+        data.update(
+            total=intro["total"],
+            dimensions={key: intro["items"][key]["score"] for key in INTRO},
+            reads=agg.get("run_totals", []),
+            representative=agg.get("medoid_run"),
+            profiles=[{k: p[k] for k in ("id", "label", "n", "total_mean", "dims")} for p in profiles],
+        )
+    # JSON is embedded in an HTML raw-text element, not an HTML attribute.
+    return json.dumps(data, allow_nan=False, separators=(",", ":")).replace("<", r"\u003c")
+
+
 def _html(r, profiles, accepted, records, rubric, *, source=None, pdf=None):
+    def ui(name):
+        return (ASSETS / "ui" / name).read_text(encoding="utf-8")
+
     tabs = panel_html = css = script = ""
     if first := r.get("first_read"):
         from .first_read_report import panel
@@ -1276,7 +1329,9 @@ def _html(r, profiles, accepted, records, rubric, *, source=None, pdf=None):
         '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
         f"<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; {image_policy}style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">",
         f'<title>Manuscript review · {esc(r["source_id"][:8])}</title><style>',
-        (ASSETS / "report.css").read_text(encoding="utf-8"), css, "</style></head><body><main>",
+        (ASSETS / "report.css").read_text(encoding="utf-8"), css, ui("report.css"), "</style>",
+        "<noscript><style>#first-read[hidden]{display:block!important}"
+        ".fr-bar,[data-expand],[data-standards]{display:none}</style></noscript></head><body><main>",
         f'<header class="mast"><div><h1>Prebuttal</h1><p class="caption">{esc(metadata(r))}</p></div>',
         open_standards("Rubric and evidence", "info"), "</header>", tabs,
         '<nav class="section-nav" aria-label="Report sections"><div class="nav-links">',
@@ -1287,7 +1342,11 @@ def _html(r, profiles, accepted, records, rubric, *, source=None, pdf=None):
         '<details class="audit" id="audit"><summary>Technical audit and receipts</summary>', audit(r), "</details>", panel_html, "</main>",
         standards(profiles, accepted, rubric=rubric, legacy="aggregation" not in r["intro"],
                   protocol=r.get("intro_protocol")), '<script type="text/javascript">',
-        (ASSETS / "report.js").read_text(encoding="utf-8"), script, "</script></body></html>\n",
+        (ASSETS / "report.js").read_text(encoding="utf-8"), script, "</script>",
+        '<script type="application/json" id="reader-data">', reader_index(r, profiles, records), "</script>",
+        '<script type="text/javascript">(() => {\n"use strict";\n',
+        ui("index.js"), ui("overview.js"), ui("manuscript.js"), ui("navigation.js"),
+        "})();</script></body></html>\n",
     ])
 
 
