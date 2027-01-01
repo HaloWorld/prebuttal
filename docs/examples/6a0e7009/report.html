@@ -1044,16 +1044,21 @@ function manuscript() {
   </div>`;
 }
 function visibleNotes() {
-  const pane = $("paper-scroll").getBoundingClientRect();
-  const line = pane.top + pane.height * .32;
+  const scroller = $("paper-scroll");
+  const pane = scroller.getBoundingClientRect();
+  // At the end of a short paper the last note may never reach the normal
+  // reading line. Move it down as the remaining scroll distance runs out.
+  const travel = scroller.scrollHeight - scroller.clientHeight;
+  const edge = Math.min(pane.height / 3, travel / 2);
+  const progress = edge ? .32 * Math.min(1, scroller.scrollTop / edge) +
+    .68 * Math.max(0, 1 - (travel - scroller.scrollTop) / edge) : 0;
+  const line = pane.top + pane.height * progress;
   let closest = Infinity;
   for (const u of units) {
     const r = placeNode(u).getBoundingClientRect();
     const distance = Math.max(r.top - line, line - r.bottom, 0);
     if (distance < closest) { current = u; closest = distance; }
   }
-  if (locked && currentNote()) current = currentNote().place;
-  $("place").textContent = current.label;
   const visible = order.filter(n => {
     const r = target(n).getBoundingClientRect();
     return r.bottom > pane.top && r.top < pane.bottom;
@@ -1062,6 +1067,8 @@ function visibleNotes() {
     const distance = item => Math.abs(marker(item).getBoundingClientRect().top - line);
     return !a || distance(n) < distance(a) ? n : a;
   }, null);
+  if (locked && visible.includes(currentNote())) current = currentNote().place;
+  $("place").textContent = current.label;
   return {visible, nearest};
 }
 function followText() {
